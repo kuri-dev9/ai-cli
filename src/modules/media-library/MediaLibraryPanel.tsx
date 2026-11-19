@@ -1,16 +1,19 @@
 import { useEffect, useState } from 'react';
 import type { DragEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ArrowDown, ArrowUp, ChevronDown, ChevronRight, Music, Pencil, RefreshCw, Trash2, X } from 'lucide-react';
+import {
+  ArrowDown, ArrowUp, ChevronDown, ChevronRight, ListMusic, ListPlus, Music, Pencil, RefreshCw, SkipBack, SkipForward, Trash2, X,
+} from 'lucide-react';
 
 import MediaFileEditModal from '@/modules/media-library/MediaFileEditModal';
 import MediaPlayer from '@/modules/media-library/MediaPlayer';
 import { useMediaFolderContents } from '@/modules/media-library/hooks/useMediaFolderContents';
+import { useMediaPlaylist } from '@/modules/media-library/hooks/useMediaPlaylist';
 import type { MediaFileEntry } from '@/modules/media-library/hooks/useMediaFolderContents';
 import { api } from '@/shared/api';
 import { useMediaFolders } from '@/shared/hooks/useMediaFolders';
 import { writeMediaFolders } from '@/shared/mediaFolders';
-import { formatMediaDate } from '@/modules/media-library/utils/mediaMeta';
+import { formatMediaShortDate } from '@/modules/media-library/utils/mediaMeta';
 
 type MediaLibraryPanelProps = {
   /** 폴더 목록을 어느 프로젝트에서 읽을지. */
@@ -120,7 +123,7 @@ export default function MediaLibraryPanel({
   openedFilePath,
   onClose,
 }: MediaLibraryPanelProps) {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const folders = useMediaFolders(projectId);
   const { contents, reload } = useMediaFolderContents(folders);
   // 지금 플레이어에 올라가 있는 한 곡. 한 번에 하나만 울린다.
@@ -128,6 +131,8 @@ export default function MediaLibraryPanel({
   // 같은 곡을 다시 고르면 플레이어를 새로 올려 처음부터 재생한다.
   const [playToken, setPlayToken] = useState(0);
   const [collapsedFolders, setCollapsedFolders] = useState<string[]>([]);
+  const playlist = useMediaPlaylist(projectId);
+  const [playlistOpen, setPlaylistOpen] = useState(true);
   const [sortKey, setSortKey] = useState<SortKey>('date');
   const [ascending, setAscending] = useState(false);
 
@@ -164,6 +169,7 @@ export default function MediaLibraryPanel({
       setCurrentPath((current) => (
         current === removedPath || current?.startsWith(`${removedPath}/`) ? null : current
       ));
+      playlist.removeUnder(removedPath);
       reload();
     } catch {
       setActionError(t('mediaLibrary.actionFailed'));
@@ -175,6 +181,7 @@ export default function MediaLibraryPanel({
   const handleFileChanged = (replacedPath: string | null) => {
     if (replacedPath) {
       setCurrentPath((current) => (current === replacedPath ? null : current));
+      playlist.removeUnder(replacedPath);
     }
     reload();
   };
@@ -252,6 +259,25 @@ export default function MediaLibraryPanel({
     setPlayToken((token) => token + 1);
   };
 
+  // 지금 곡이 재생목록에 있으면 몇 번째인지. 목록 밖에서 고른 곡이면 -1 이다.
+  const playlistIndex = currentPath === null ? -1 : playlist.paths.indexOf(currentPath);
+
+  // 재생목록 안의 곡이 끝나면 다음 곡으로 넘어간다. 목록 밖에서 고른 곡은
+  // 그 한 곡만 듣고 멈춘다 — 목록을 듣겠다고 한 적이 없다.
+  const playNextInPlaylist = () => {
+    const next = playlist.paths[playlistIndex + 1];
+    if (playlistIndex >= 0 && next) {
+      playFile(next);
+    }
+  };
+
+  const playPreviousInPlaylist = () => {
+    const previous = playlist.paths[playlistIndex - 1];
+    if (playlistIndex > 0 && previous) {
+      playFile(previous);
+    }
+  };
+
   // 바깥(채팅 본문 등)에서 연 파일도 같은 플레이어가 받는다.
   useEffect(() => {
     if (openedFilePath) {
@@ -269,6 +295,7 @@ export default function MediaLibraryPanel({
 
   const renderFile = (file: MediaFileEntry, depth: number) => {
     const isCurrent = currentPath === file.path;
+    const inPlaylist = playlist.paths.includes(file.path);
 
     return (
       <li
@@ -302,15 +329,28 @@ export default function MediaLibraryPanel({
           >
             <Music className={`h-3.5 w-3.5 shrink-0 ${isCurrent ? 'text-primary' : 'text-muted-foreground'}`} />
             <span className="min-w-0 flex-1 truncate">{file.name}</span>
-            {formatMediaDate(file.modifiedAt, i18n.language) && (
-              <span className="shrink-0 text-xs text-muted-foreground">
-                {formatMediaDate(file.modifiedAt, i18n.language)}
+            {formatMediaShortDate(file.modifiedAt) && (
+              <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
+                {formatMediaShortDate(file.modifiedAt)}
               </span>
             )}
           </button>
 
           {/* 평소에는 비켜 있다가 행에 손이 닿으면 나온다. 키보드로 짚어도
               보이도록 포커스에도 같이 걸어 둔다. */}
+          {/* 이미 담긴 곡은 버튼을 남겨 두되 눌러도 그대로다 — 담겼다는 표시를 겸한다. */}
+          <button
+            type="button"
+            onClick={() => playlist.add(file.path)}
+            className={`shrink-0 rounded-md p-1 hover:bg-background ${inPlaylist
+              ? 'text-primary'
+              : 'text-muted-foreground opacity-0 hover:text-foreground focus:opacity-100 group-hover:opacity-100'
+              }`}
+            title={t(inPlaylist ? 'mediaLibrary.inPlaylist' : 'mediaLibrary.addToPlaylist')}
+            aria-label={t(inPlaylist ? 'mediaLibrary.inPlaylist' : 'mediaLibrary.addToPlaylist')}
+          >
+            <ListPlus className="h-3.5 w-3.5" />
+          </button>
           <button
             type="button"
             onClick={() => setEditing(file)}
@@ -513,6 +553,120 @@ export default function MediaLibraryPanel({
 
       {/* 플레이어는 목록 밖, 패널 맨 아래에 붙여 둔다. 목록을 접거나 끝까지
           스크롤해도 지금 무엇이 울리는지가 제목과 함께 그대로 남는다. */}
+      {/* 재생목록. 목록과 플레이어 사이에 두고, 길어지면 제 안에서만 스크롤한다. */}
+      {playlist.paths.length > 0 && (
+        <div className="shrink-0 border-t border-border bg-background">
+          <div className="flex items-center gap-1 px-3 py-1.5">
+            <button
+              type="button"
+              onClick={() => setPlaylistOpen((open) => !open)}
+              aria-expanded={playlistOpen}
+              className="flex min-w-0 flex-1 items-center gap-1.5 text-left text-xs font-medium"
+            >
+              {playlistOpen
+                ? <ChevronDown className="h-3 w-3 shrink-0 text-muted-foreground" />
+                : <ChevronRight className="h-3 w-3 shrink-0 text-muted-foreground" />}
+              <ListMusic className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+              <span className="truncate">{t('mediaLibrary.playlist')}</span>
+              <span className="shrink-0 text-muted-foreground">
+                {playlistIndex >= 0 ? `${playlistIndex + 1}/${playlist.paths.length}` : playlist.paths.length}
+              </span>
+            </button>
+            {playlistIndex < 0 && (
+              <button
+                type="button"
+                onClick={() => playFile(playlist.paths[0])}
+                className="shrink-0 rounded-md px-1.5 py-0.5 text-xs text-primary hover:bg-muted"
+              >
+                {t('mediaLibrary.playPlaylist')}
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={playPreviousInPlaylist}
+              disabled={playlistIndex <= 0}
+              className="shrink-0 rounded-md p-1 text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-30"
+              title={t('mediaLibrary.previousTrack')}
+              aria-label={t('mediaLibrary.previousTrack')}
+            >
+              <SkipBack className="h-3.5 w-3.5" />
+            </button>
+            <button
+              type="button"
+              onClick={playNextInPlaylist}
+              disabled={playlistIndex < 0 || playlistIndex >= playlist.paths.length - 1}
+              className="shrink-0 rounded-md p-1 text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-30"
+              title={t('mediaLibrary.nextTrack')}
+              aria-label={t('mediaLibrary.nextTrack')}
+            >
+              <SkipForward className="h-3.5 w-3.5" />
+            </button>
+            <button
+              type="button"
+              onClick={playlist.clear}
+              className="shrink-0 rounded-md p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
+              title={t('mediaLibrary.clearPlaylist')}
+              aria-label={t('mediaLibrary.clearPlaylist')}
+            >
+              <Trash2 className="h-3.5 w-3.5" />
+            </button>
+          </div>
+          {playlistOpen && (
+            <ol className="max-h-40 overflow-y-auto pb-1" data-testid="media-playlist">
+              {playlist.paths.map((filePath, index) => {
+                const isCurrent = index === playlistIndex;
+                return (
+                  <li key={filePath} className="group flex min-w-0 items-center px-2">
+                    <button
+                      type="button"
+                      onClick={() => playFile(filePath)}
+                      aria-current={isCurrent ? 'true' : undefined}
+                      className={`flex min-w-0 flex-1 items-center gap-2 rounded-md px-2 py-1 text-left text-xs hover:bg-muted ${isCurrent ? 'bg-muted font-medium text-foreground' : 'text-muted-foreground'
+                        }`}
+                      title={filePath}
+                    >
+                      <span className="w-4 shrink-0 text-right tabular-nums">{index + 1}</span>
+                      <span className="min-w-0 flex-1 truncate">{filePath.split('/').pop()}</span>
+                    </button>
+                    <div className="flex shrink-0 items-center opacity-0 focus-within:opacity-100 group-hover:opacity-100">
+                      <button
+                        type="button"
+                        onClick={() => playlist.move(filePath, -1)}
+                        disabled={index === 0}
+                        className="rounded-md p-0.5 text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-30"
+                        title={t('mediaLibrary.moveUp')}
+                        aria-label={t('mediaLibrary.moveUp')}
+                      >
+                        <ArrowUp className="h-3 w-3" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => playlist.move(filePath, 1)}
+                        disabled={index === playlist.paths.length - 1}
+                        className="rounded-md p-0.5 text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-30"
+                        title={t('mediaLibrary.moveDown')}
+                        aria-label={t('mediaLibrary.moveDown')}
+                      >
+                        <ArrowDown className="h-3 w-3" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => playlist.remove(filePath)}
+                        className="rounded-md p-0.5 text-muted-foreground hover:bg-muted hover:text-foreground"
+                        title={t('mediaLibrary.removeFromPlaylist')}
+                        aria-label={t('mediaLibrary.removeFromPlaylist')}
+                      >
+                        <X className="h-3 w-3" />
+                      </button>
+                    </div>
+                  </li>
+                );
+              })}
+            </ol>
+          )}
+        </div>
+      )}
+
       {currentPath && (
         <div className="shrink-0 border-t border-border bg-background p-3">
           <div className="flex min-w-0 items-center gap-2 pb-1">
@@ -540,6 +694,7 @@ export default function MediaLibraryPanel({
             size={currentEntry?.size ?? null}
             modifiedAt={currentEntry?.modifiedAt ?? null}
             autoPlay
+            onEnded={playNextInPlaylist}
           />
         </div>
       )}

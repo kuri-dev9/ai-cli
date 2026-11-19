@@ -14,6 +14,8 @@ type MediaPlayerProps = {
   size?: number | null;
   modifiedAt?: string | null;
   autoPlay?: boolean;
+  /** 끝까지 재생했다. 재생목록이 다음 곡으로 넘어갈 때 쓴다. */
+  onEnded?: () => void;
 };
 
 /**
@@ -31,6 +33,7 @@ export default function MediaPlayer({
   size = null,
   modifiedAt = null,
   autoPlay = false,
+  onEnded,
 }: MediaPlayerProps) {
   const { t, i18n } = useTranslation();
   const [durationSeconds, setDurationSeconds] = useState<number | null>(null);
@@ -62,6 +65,7 @@ export default function MediaPlayer({
     onLoadedMetadata: (event: { currentTarget: HTMLMediaElement }) => {
       setDurationSeconds(event.currentTarget.duration);
     },
+    onEnded,
   };
 
   return (

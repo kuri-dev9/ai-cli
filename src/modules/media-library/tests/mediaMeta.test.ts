@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 
 import { test } from 'vitest';
 
-import { formatMediaDate, formatMediaDuration } from '@/modules/media-library/utils/mediaMeta';
+import { formatMediaDate, formatMediaDuration, formatMediaShortDate } from '@/modules/media-library/utils/mediaMeta';
 
 test('formatMediaDuration reads as a clock, padding only where it must', () => {
   assert.equal(formatMediaDuration(34), '0:34');
@@ -29,4 +29,11 @@ test('formatMediaDate returns null for a missing or unreadable value', () => {
   assert.equal(formatMediaDate(null, 'en-US'), null);
   assert.equal(formatMediaDate(undefined, 'en-US'), null);
   assert.equal(formatMediaDate('not a date', 'en-US'), null);
+});
+
+test('formatMediaShortDate keeps the row short and adds the year only when it differs', () => {
+  const now = new Date(2026, 10, 19, 12, 0);
+  assert.equal(formatMediaShortDate(new Date(2026, 10, 16, 9, 5).toISOString(), now), '11/16 09:05');
+  assert.equal(formatMediaShortDate(new Date(2025, 0, 2, 21, 30).toISOString(), now), '2025/01/02 21:30');
+  assert.equal(formatMediaShortDate('not a date', now), null);
 });

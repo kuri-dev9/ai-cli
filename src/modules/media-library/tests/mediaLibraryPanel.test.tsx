@@ -201,7 +201,8 @@ test('each entry shows when it was made', async () => {
   assert.ok(row);
   // The date sits beside the name, so the row says more than the filename does.
   assert.ok(row.textContent && row.textContent.length > 'song.flac'.length);
-  assert.ok(/2026/.test(row.textContent ?? ''), 'the row must carry the date');
+  // 올해 곡은 연도 없이 `10/03 19:00` 처럼 짧게 붙는다 — 제목이 주인공이다.
+  assert.match(row.textContent ?? '', /\d{2}\/\d{2} \d{2}:\d{2}$/, 'the row must carry a short date');
 });
 
 test('the list can be ordered by name or by date, newest first by default', async () => {
@@ -595,4 +596,59 @@ test('a connected folder can be taken off the list without touching the disk', a
 
   await waitFor(() => assert.equal(container.querySelectorAll('section').length, 1));
   assert.ok(!calls.some((call) => call.startsWith('DELETE')), 'unlinking must not delete anything');
+});
+
+/** 재생목록 행의 곡 이름들. */
+const playlistNames = (container: HTMLElement) =>
+  Array.from(container.querySelectorAll('[data-testid="media-playlist"] li button > span:last-child'))
+    .map((element) => element.textContent);
+
+/** 목록 행의 재생목록 추가 버튼 — 연필 바로 앞이다. */
+const addToPlaylistButton = (row: Element) => {
+  const buttons = row.querySelectorAll('button');
+  return buttons[buttons.length - 2];
+};
+
+test('tracks added to the playlist play one after another', async () => {
+  writeMediaFolders(PROJECT, ['/Users/me/tracks']);
+
+  const { container, findByText } = render(
+    <MediaLibraryPanel projectId={PROJECT} openedFilePath={null} onClose={() => undefined} />,
+  );
+
+  await findByText('song.flac');
+  const rows = Array.from(container.querySelectorAll('section li'));
+  // 날짜순이라 song 이 먼저다. another 를 먼저 담아 담은 순서가 지켜지는지 본다.
+  fireEvent.click(addToPlaylistButton(rows[1]));
+  fireEvent.click(addToPlaylistButton(rows[0]));
+  // 같은 곡을 다시 담아도 한 번만 들어간다.
+  fireEvent.click(addToPlaylistButton(rows[1]));
+
+  await waitFor(() => assert.deepEqual(playlistNames(container), ['another.flac', 'song.flac']));
+
+  fireEvent.click(container.querySelectorAll('[data-testid="media-playlist"] li button')[0]);
+  await waitFor(() => assert.ok(container.querySelector('audio')));
+  assert.equal(nowPlayingTitle(container)?.textContent, 'another.flac');
+
+  fireEvent.ended(container.querySelector('audio') as HTMLAudioElement);
+
+  await waitFor(() => assert.equal(nowPlayingTitle(container)?.textContent, 'song.flac'));
+});
+
+test('a track picked outside the playlist stops when it ends', async () => {
+  writeMediaFolders(PROJECT, ['/Users/me/tracks']);
+
+  const { container, findByText } = render(
+    <MediaLibraryPanel projectId={PROJECT} openedFilePath={null} onClose={() => undefined} />,
+  );
+
+  await findByText('song.flac');
+  const rows = Array.from(container.querySelectorAll('section li'));
+  fireEvent.click(addToPlaylistButton(rows[1]));
+
+  fireEvent.click(await findByText('song.flac'));
+  await waitFor(() => assert.ok(container.querySelector('audio')));
+  fireEvent.ended(container.querySelector('audio') as HTMLAudioElement);
+
+  assert.equal(nowPlayingTitle(container)?.textContent, 'song.flac');
 });

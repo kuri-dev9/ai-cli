@@ -37,6 +37,30 @@ export function formatMediaDate(value: string | null | undefined, locale: string
 }
 
 /**
+ * 목록 행에 붙이는 짧은 수정 시각: `11/16 09:00`. 올해가 아니면 `2025/11/16 09:00`.
+ *
+ * 행에서는 곡 제목이 주인공이라 날짜가 자리를 덜 먹어야 한다. 로캘 형식은
+ * 한국어에서 `2026년 11월 16일 오후 09:55` 까지 늘어나 제목을 밀어낸다.
+ */
+export function formatMediaShortDate(value: string | null | undefined, now: Date = new Date()): string | null {
+  if (!value) {
+    return null;
+  }
+
+  const parsed = new Date(value);
+  if (Number.isNaN(parsed.getTime())) {
+    return null;
+  }
+
+  const pad = (part: number) => String(part).padStart(2, '0');
+  const day = `${pad(parsed.getMonth() + 1)}/${pad(parsed.getDate())}`;
+  const time = `${pad(parsed.getHours())}:${pad(parsed.getMinutes())}`;
+  return parsed.getFullYear() === now.getFullYear()
+    ? `${day} ${time}`
+    : `${parsed.getFullYear()}/${day} ${time}`;
+}
+
+/**
  * 평균 비트레이트. 크기와 길이를 알면 나오므로 파일을 다시 읽지 않는다.
  *
  * 가변 비트레이트라면 구간마다 다르겠지만, 곡 하나를 가늠하는 데에는 평균이면
