@@ -255,6 +255,13 @@ export function createFileTreeRouter(
     }));
   }, logger));
 
+  // 채팅의 파일 이름 우클릭 메뉴 "Finder 에서 보기". 서버 컴퓨터의 파일 관리자를 연다.
+  router.post('/reveal', createRouteHandler(async (request, response) => {
+    const body = readBody(request);
+    const filePath = readRequiredString(body.path, 'path', 'Invalid file path');
+    response.json(await services.revealInFileManager(filePath));
+  }, logger));
+
   // Lets the panel hide conversion entirely where no converter is installed,
   // rather than offering a button that can only fail.
   router.get('/media/capabilities', createRouteHandler(async (_request, response) => {

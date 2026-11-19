@@ -17,6 +17,7 @@ import ProviderSelectionEmptyState from '@/modules/chat/transcript/ProviderSelec
 import ToolGroupContainer from '@/modules/chat/transcript/ToolGroupContainer';
 import LoadAllMessagesOverlay from '@/modules/chat/transcript/LoadAllMessagesOverlay';
 import ChatExportMenu from '@/modules/chat/transcript/ChatExportMenu';
+import { ProjectRootProvider } from '@/modules/chat/transcript/projectRoot';
 
 /**
  * How many of the newest rows mount with real content on the first commit,
@@ -173,6 +174,8 @@ function ChatMessagesPane({
   );
 
   return (
+    // 답변 속 상대 경로(`tracks/song.flac`)를 이 프로젝트 기준으로 풀 수 있게 한다.
+    <ProjectRootProvider root={selectedProject?.fullPath}>
     <div
       ref={scrollContainerRef}
       onWheel={onWheel}
@@ -364,6 +367,7 @@ function ChatMessagesPane({
       )}
       </div>
     </div>
+    </ProjectRootProvider>
   );
 }
 

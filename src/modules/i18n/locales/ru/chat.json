@@ -5,7 +5,9 @@
     "copyCode": "Копировать код",
     "playMedia": "Воспроизвести",
     "viewDocument": "Открыть",
-    "copyPath": "Копировать путь"
+    "copyPath": "Копировать путь",
+    "revealInFileManager": "Показать в Finder",
+    "revealFailed": "Не удалось открыть"
   },
   "copyMessage": {
     "copy": "Копировать сообщение",

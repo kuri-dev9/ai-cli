@@ -1204,3 +1204,59 @@ test('deleteMediaFolder refuses the workspace root itself', async () => {
     },
   );
 });
+
+function createRevealService(options: { existing: Record<string, boolean>; revealer?: boolean }) {
+  const workspaceRoot = path.resolve('reveal-root');
+  const revealed: Array<[string, boolean]> = [];
+  const fileSystem = createFakeFileSystem({
+    stat: async (candidatePath) => {
+      const relative = path.relative(workspaceRoot, candidatePath);
+      if (!(relative in options.existing)) {
+        throw Object.assign(new Error('missing'), { code: 'ENOENT' });
+      }
+      return createStats(options.existing[relative], 0o755);
+    },
+  });
+  const services = createFileTreeService({
+    ...createDependencies(fileSystem, workspaceRoot),
+    revealer: options.revealer === false ? undefined : {
+      reveal: async (targetPath, isDirectory) => {
+        revealed.push([targetPath, isDirectory]);
+      },
+    },
+  });
+  return { services, workspaceRoot, revealed };
+}
+
+test('revealInFileManager 는 있는 파일을 그대로 파일 관리자에 넘긴다', async () => {
+  const { services, workspaceRoot, revealed } = createRevealService({
+    existing: { 'tracks/song.flac': false },
+  });
+  const track = path.join(workspaceRoot, 'tracks/song.flac');
+
+  assert.deepEqual(await services.revealInFileManager(track), { success: true, path: track });
+  assert.deepEqual(revealed, [[track, false]]);
+});
+
+test('revealInFileManager 는 없어진 파일이면 남아 있는 가장 가까운 폴더를 연다', async () => {
+  const { services, workspaceRoot, revealed } = createRevealService({
+    existing: { tracks: true },
+  });
+
+  const result = await services.revealInFileManager(path.join(workspaceRoot, 'tracks/old/gone.flac'));
+  assert.equal(result.path, path.join(workspaceRoot, 'tracks'));
+  assert.deepEqual(revealed, [[path.join(workspaceRoot, 'tracks'), true]]);
+});
+
+test('revealInFileManager 는 파일 관리자를 열 수 없는 환경이면 501 로 답한다', async () => {
+  const { services, workspaceRoot } = createRevealService({ existing: {}, revealer: false });
+
+  await assert.rejects(
+    () => services.revealInFileManager(path.join(workspaceRoot, 'a.txt')),
+    (error: unknown) => {
+      assert.ok(error instanceof AppError);
+      assert.equal(error.statusCode, 501);
+      return true;
+    },
+  );
+});

@@ -5,7 +5,9 @@
     "copyCode": "Kodu kopyala",
     "playMedia": "Oynat",
     "viewDocument": "Görüntüle",
-    "copyPath": "Yolu kopyala"
+    "copyPath": "Yolu kopyala",
+    "revealInFileManager": "Finder’da göster",
+    "revealFailed": "Açılamadı"
   },
   "copyMessage": {
     "copy": "Mesajı kopyala",

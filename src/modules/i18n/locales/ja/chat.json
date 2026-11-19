@@ -5,7 +5,9 @@
     "copyCode": "コードをコピー",
     "playMedia": "再生",
     "viewDocument": "表示",
-    "copyPath": "パスをコピー"
+    "copyPath": "パスをコピー",
+    "revealInFileManager": "Finderで表示",
+    "revealFailed": "開けませんでした"
   },
   "copyMessage": {
     "copy": "メッセージをコピー",

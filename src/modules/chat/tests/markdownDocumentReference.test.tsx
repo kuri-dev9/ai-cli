@@ -7,9 +7,9 @@ import { Markdown } from '@/modules/chat/transcript/Markdown';
 import { PaletteOpsProvider, usePaletteOpsRegister } from '@/modules/command-palette';
 
 /**
- * 답변 속 파일 이름은 그 자리에 단추를 늘어놓지 않는다. 이름 위에 잠시 머물거나
- * 누르면 [보기] [경로 복사] 메뉴가 뜬다. 예전에는 `a.png`, `.svg`, `.py` 처럼
- * 이어진 이름 중 마지막 하나에만 단추가 붙어 어느 파일 것인지 헷갈렸다.
+ * 답변 속 파일 이름은 그 자리에 단추를 늘어놓지 않는다. 누르면 바로 보기로 열고,
+ * 우클릭하면 마우스 아래에 [보기] [경로 복사] [Finder 에서 보기] 메뉴가 뜬다.
+ * 마우스를 올리기만 해서는 아무것도 뜨지 않는다.
  */
 
 afterEach(() => {
@@ -36,8 +36,8 @@ const fileReferences = (container: HTMLElement) =>
   [...container.querySelectorAll<HTMLElement>('[aria-haspopup="menu"]')];
 
 const openAndView = (reference: HTMLElement) => {
-  fireEvent.click(reference);
-  fireEvent.click(screen.getByRole('menuitem', { name: /codeBlock.viewDocument|보기|View/ }));
+  fireEvent.contextMenu(reference, { clientX: 100, clientY: 100 });
+  fireEvent.click(screen.getByRole('menuitem', { name: /codeBlock.viewDocument|^보기$|^View$/ }));
 };
 
 test('이름 옆에 단추를 늘어놓지 않는다', () => {
@@ -47,21 +47,49 @@ test('이름 옆에 단추를 늘어놓지 않는다', () => {
   assert.equal(fileReferences(container).length, 1);
 });
 
-test('이름 위에 잠시 머물면 메뉴가 뜨고, 보기를 누르면 그 파일을 연다', () => {
+test('마우스를 올려 두기만 해서는 메뉴가 뜨지 않는다', () => {
   vi.useFakeTimers();
+  const { container } = renderMarkdown('`output/가이드_v1.0.docx` 를 만들었습니다.');
+  const [reference] = fileReferences(container);
+
+  fireEvent.mouseEnter(reference);
+  act(() => {
+    vi.advanceTimersByTime(2000);
+  });
+  assert.equal(screen.queryByRole('menu'), null);
+});
+
+test('누르면 메뉴 없이 바로 그 파일을 보기로 연다', () => {
+  const opened: string[] = [];
+  const { container } = renderMarkdown('`output/가이드_v1.0.docx` 를 만들었습니다.', opened);
+
+  fireEvent.click(fileReferences(container)[0]);
+  assert.equal(screen.queryByRole('menu'), null);
+  assert.deepEqual(opened, ['output/가이드_v1.0.docx']);
+});
+
+test('우클릭하면 마우스 바로 아래에 세 항목 메뉴가 뜨고, 보기를 누르면 닫힌다', () => {
   const opened: string[] = [];
   const { container } = renderMarkdown('`output/Probe_장애_대응_가이드_v1.0.docx` 를 새로 만들었습니다.', opened);
   const [reference] = fileReferences(container);
 
-  fireEvent.mouseEnter(reference);
-  assert.equal(screen.queryByRole('menu'), null, '지나가는 마우스에는 바로 뜨지 않는다');
-  act(() => {
-    vi.advanceTimersByTime(400);
-  });
-  screen.getByRole('menu');
+  fireEvent.contextMenu(reference, { clientX: 120, clientY: 80 });
+  const menu = screen.getByRole('menu');
+  assert.equal(menu.style.left, '120px');
+  assert.equal(menu.style.top, '82px');
+  assert.equal(screen.getAllByRole('menuitem').length, 3);
 
   fireEvent.click(screen.getAllByRole('menuitem')[0]);
   assert.deepEqual(opened, ['output/Probe_장애_대응_가이드_v1.0.docx']);
+  assert.equal(screen.queryByRole('menu'), null);
+});
+
+test('바깥을 누르면 메뉴가 닫힌다', () => {
+  const { container } = renderMarkdown('`docs/a.md`');
+  fireEvent.contextMenu(fileReferences(container)[0], { clientX: 10, clientY: 10 });
+  screen.getByRole('menu');
+
+  fireEvent.mouseDown(document.body);
   assert.equal(screen.queryByRole('menu'), null);
 });
 

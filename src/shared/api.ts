@@ -341,6 +341,8 @@ export const api = {
   // Whether a converter is installed, so the panel offers only what works.
   mediaCapabilities: (options: ApiRequestOptions = {}) =>
     get('/api/file-tree/media/capabilities', options),
+  // 서버 컴퓨터의 파일 관리자(Finder 등)에서 파일 위치를 연다.
+  revealInFileManager: (filePath: string) => post('/api/file-tree/reveal', { path: filePath }),
   saveFile: (projectId: string, filePath: string, content: string) =>
     put(`/api/file-tree/projects/${projectId}/file`, { filePath, content }),
   getFiles: (projectId: string, options: ApiRequestOptions = {}) =>

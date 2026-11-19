@@ -4,6 +4,7 @@ import { render, fireEvent } from '@testing-library/react';
 import { afterEach, beforeEach, test } from 'vitest';
 
 import { Markdown } from '@/modules/chat/transcript/Markdown';
+import { ProjectRootProvider } from '@/modules/chat/transcript/projectRoot';
 import { PaletteOpsProvider, usePaletteOpsRegister } from '@/modules/command-palette';
 import { storeAuthToken } from '@/shared/authToken';
 
@@ -105,4 +106,32 @@ test('a shell snippet that merely ends in a media extension is not a path', () =
 
   assert.equal(container.querySelector('button'), null);
   assert.ok(container.querySelector('code'));
+});
+
+test('상대 경로는 대화의 프로젝트 폴더 기준으로 바꿔서 재생한다', () => {
+  // 서버는 상대 경로를 자기 작업 폴더(ai-cli) 기준으로 풀어 파일을 못 찾았다.
+  const { container } = render(
+    <PaletteOpsProvider>
+      <ProjectRootProvider root="/Users/me/proj/SoriForge">
+        <Markdown>{'새 곡: `tracks/20261116-2148_한-정거장만-더.flac`'}</Markdown>
+      </ProjectRootProvider>
+    </PaletteOpsProvider>,
+  );
+
+  fireEvent.click(container.querySelector('button')!);
+  const src = new URL(container.querySelector('audio')?.getAttribute('src') ?? '', 'http://localhost');
+  assert.equal(src.searchParams.get('path'), '/Users/me/proj/SoriForge/tracks/20261116-2148_한-정거장만-더.flac');
+});
+
+test('재생 경로를 우클릭하면 보기 없이 경로 복사와 Finder 열기만 뜬다', () => {
+  const { container } = renderMarkdown('`/Users/me/tracks/song.flac`');
+
+  fireEvent.contextMenu(container.querySelector('button')!, { clientX: 5, clientY: 5 });
+  const items = [...document.querySelectorAll('[role="menuitem"]')];
+  assert.equal(items.length, 2);
+  assert.equal(container.querySelector('audio'), null, '우클릭은 재생기를 열지 않는다');
+
+  // 이 파일의 afterEach 가 body 를 비우기 전에 포털 메뉴를 닫아 둔다.
+  fireEvent.keyDown(window, { key: 'Escape' });
+  assert.equal(document.querySelector('[role="menu"]'), null);
 });

@@ -1113,6 +1113,17 @@ export type FileTreeMediaTranscoder = {
 };
 
 /**
+ * 서버가 도는 컴퓨터의 파일 관리자(Finder 등)에서 위치를 여는 경계.
+ *
+ * 외부 프로그램을 띄우는 일이라 트랜스코더와 같이 이 계약 뒤에 둔다. 서비스는
+ * 경로 검증만 하고 프로세스를 직접 띄우지 않는다.
+ */
+export type FileTreeFileRevealer = {
+  /** 파일이면 상위 폴더를 열고 그 파일을 선택한다. 폴더면 그 폴더를 연다. */
+  reveal(targetPath: string, isDirectory: boolean): Promise<void>;
+};
+
+/**
  * Project lookup boundary consumed by File Tree workflows.
  *
  * File Tree services resolve DB-assigned project ids through this contract and
@@ -1173,6 +1184,8 @@ export type FileTreeServiceDependencies = {
   logger: FileTreeLogger;
   /** Omitted where no converter is installed; conversion then reports itself unavailable. */
   transcoder?: FileTreeMediaTranscoder;
+  /** 생략하면 파일 관리자 열기는 지원하지 않는다고 답한다. */
+  revealer?: FileTreeFileRevealer;
 };
 
 /**
@@ -1274,6 +1287,11 @@ export type FileTreeServices = {
   ): Promise<{ success: true; path: string }>;
   /** What the media endpoints can do here, so the UI offers only what works. */
   mediaCapabilities(): Promise<{ transcode: boolean; formats: string[] }>;
+  /**
+   * 서버 컴퓨터의 파일 관리자에서 파일 위치를 연다. 경로가 아직 없거나 이름만
+   * 맞지 않으면 워크스페이스 안에서 가장 가까운 상위 폴더를 연다.
+   */
+  revealInFileManager(filePath: string): Promise<{ success: true; path: string }>;
   saveTextFile(projectId: string, filePath: string, content: string): Promise<{
     success: true;
     path: string;

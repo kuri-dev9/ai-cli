@@ -5,7 +5,9 @@
     "copyCode": "Copia codice",
     "playMedia": "Riproduci",
     "viewDocument": "Visualizza",
-    "copyPath": "Copia percorso"
+    "copyPath": "Copia percorso",
+    "revealInFileManager": "Mostra nel Finder",
+    "revealFailed": "Impossibile aprire"
   },
   "copyMessage": {
     "copy": "Copia messaggio",

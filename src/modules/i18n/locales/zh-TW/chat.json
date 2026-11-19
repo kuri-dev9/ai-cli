@@ -5,7 +5,9 @@
     "copyCode": "複製程式碼",
     "playMedia": "播放",
     "viewDocument": "檢視",
-    "copyPath": "複製路徑"
+    "copyPath": "複製路徑",
+    "revealInFileManager": "在 Finder 中顯示",
+    "revealFailed": "無法開啟"
   },
   "copyMessage": {
     "copy": "複製訊息",

@@ -27,6 +27,7 @@ function createFakeServices(overrides: Partial<FileTreeServices> = {}): FileTree
     moveMediaFile: unexpectedOperation,
     transcodeMediaFile: unexpectedOperation,
     mediaCapabilities: unexpectedOperation,
+    revealInFileManager: unexpectedOperation,
     saveTextFile: unexpectedOperation,
     listProjectFiles: unexpectedOperation,
     createEntry: unexpectedOperation,

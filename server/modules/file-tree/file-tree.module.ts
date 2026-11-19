@@ -11,6 +11,7 @@ import { projectsDb } from '@/modules/database/index.js';
 import { createFileTreeRouter } from '@/modules/file-tree/file-tree.routes.js';
 import { createFileTreeService } from '@/modules/file-tree/file-tree.service.js';
 import type {
+  FileTreeFileRevealer,
   FileTreeFileSystem,
   FileTreeLogger,
   FileTreeMediaTranscoder,
@@ -178,6 +179,41 @@ const fileTreeMediaTranscoder: FileTreeMediaTranscoder = {
   ),
 };
 
+/**
+ * 서버 컴퓨터의 파일 관리자에서 위치를 연다.
+ *
+ * 브라우저와 서버가 같은 컴퓨터일 때 쓰는 기능이다. 명령이 바로 끝나므로
+ * 종료 코드만 본다. 인자는 배열로 넘겨 셸을 거치지 않는다.
+ */
+const fileTreeRevealer: FileTreeFileRevealer = {
+  reveal(targetPath, isDirectory) {
+    let command: string;
+    let args: string[];
+    if (process.platform === 'darwin') {
+      // `-R` 은 상위 폴더를 열고 그 항목을 선택한다. 폴더는 안을 바로 연다.
+      command = 'open';
+      args = isDirectory ? [targetPath] : ['-R', targetPath];
+    } else if (process.platform === 'win32') {
+      command = 'explorer.exe';
+      args = isDirectory ? [targetPath] : [`/select,${targetPath}`];
+    } else {
+      // 리눅스 파일 관리자는 항목 선택을 공통으로 지원하지 않아 폴더만 연다.
+      command = 'xdg-open';
+      args = [isDirectory ? targetPath : path.dirname(targetPath)];
+    }
+
+    return new Promise((resolve, reject) => {
+      const child = spawn(command, args, { stdio: 'ignore' });
+      child.on('error', reject);
+      child.on('close', (code) => {
+        // explorer.exe 는 성공해도 1 을 돌려주는 일이 잦아 종료 코드를 믿지 않는다.
+        if (code === 0 || process.platform === 'win32') resolve();
+        else reject(new Error(`${command} exited with code ${code}`));
+      });
+    });
+  },
+};
+
 const fileTreeServices = createFileTreeService({
   fileSystem: fileTreeFileSystem,
   projects: fileTreeProjects,
@@ -186,6 +222,7 @@ const fileTreeServices = createFileTreeService({
   fileSystemConcurrency: readFileSystemConcurrency(),
   logger: fileTreeLogger,
   transcoder: fileTreeMediaTranscoder,
+  revealer: fileTreeRevealer,
 });
 
 const fileUploadMiddleware = multer({

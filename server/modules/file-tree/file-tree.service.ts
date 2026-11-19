@@ -900,6 +900,45 @@ export function createFileTreeService(dependencies: FileTreeServiceDependencies)
       return { transcode, formats: transcode ? [...MEDIA_TRANSCODE_FORMATS] : [] };
     },
 
+    async revealInFileManager(filePath) {
+      const revealer = dependencies.revealer;
+      if (!revealer) {
+        throw createFileTreeError('Opening the file manager is not supported here', 501, 'REVEAL_UNSUPPORTED');
+      }
+
+      const workspaceRoot = path.resolve(dependencies.workspace.rootPath);
+      let target = await resolveInsideWorkspace(filePath);
+      // 답변에 적힌 경로는 이미 옮겨졌거나 지워졌을 수 있다. 그래도 그 근처는
+      // 보여 줄 수 있도록 있는 데까지 거슬러 올라간다. 워크스페이스 밖으로는 나가지 않는다.
+      for (;;) {
+        let isDirectory: boolean | null = null;
+        try {
+          isDirectory = (await fileSystem.stat(target)).isDirectory();
+        } catch (error) {
+          const code = (error as NodeJS.ErrnoException | undefined)?.code;
+          if (code !== 'ENOENT' && code !== 'ENOTDIR') {
+            throw createFileTreeError('Permission denied', 403, 'PERMISSION_DENIED');
+          }
+        }
+
+        if (isDirectory !== null) {
+          try {
+            await revealer.reveal(target, isDirectory);
+          } catch (error) {
+            dependencies.logger.error('Could not open the file manager', error);
+            throw createFileTreeError('Could not open the file manager', 500, 'REVEAL_FAILED');
+          }
+          return { success: true as const, path: target };
+        }
+
+        const parent = path.dirname(target);
+        if (parent === target || target === workspaceRoot || !parent.startsWith(workspaceRoot)) {
+          throw createFileTreeError('File not found', 404, 'FILE_NOT_FOUND');
+        }
+        target = parent;
+      }
+    },
+
     async listMediaFiles(folderPath) {
       const resolvedFolder = await resolveInsideWorkspace(folderPath);
       try {

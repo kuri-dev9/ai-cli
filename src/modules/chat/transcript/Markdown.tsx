@@ -9,6 +9,8 @@ import { useTranslation } from 'react-i18next';
 
 import { getPreviewKind, isViewableFile, MermaidDiagram } from '@/modules/code-editor';
 import { FileReferenceMenu } from '@/modules/chat/transcript/FileReferenceMenu';
+import { useFileContextMenu } from '@/modules/chat/transcript/useFileContextMenu';
+import { useProjectPathResolver } from '@/modules/chat/transcript/projectRoot';
 import { MediaPlayer } from '@/modules/media-library';
 import { normalizeInlineCodeFences } from '@/modules/chat/utils/chatFormatting';
 import { orderedListIndent } from '@/modules/chat/utils/orderedListIndent';
@@ -137,9 +139,86 @@ type CodeBlockProps = {
 };
 
 // `node` is destructured out so react-markdown's hast node never reaches the DOM.
+type InlineMediaReferenceProps = {
+  reference: string;
+  playerOpen: boolean;
+  onToggle: () => void;
+  className?: string;
+  children?: React.ReactNode;
+};
+
+/**
+ * 답변 속 재생할 수 있는 경로. 누르면 바로 아래에 재생기를 열고, 우클릭하면
+ * [경로 복사] [Finder 에서 보기] 메뉴를 띄운다.
+ */
+const InlineMediaReference = ({ reference, playerOpen, onToggle, className, children }: InlineMediaReferenceProps) => {
+  const { t } = useTranslation('chat');
+  const resolvePath = useProjectPathResolver();
+  const { onContextMenu, menu } = useFileContextMenu(reference, { canView: false });
+
+  return (
+    // `span` throughout: this sits in a text flow, and `block` gives the
+    // player its own line without nesting a block element inside a phrase.
+    <span className="inline">
+      <button
+        type="button"
+        onClick={onToggle}
+        onContextMenu={onContextMenu}
+        aria-expanded={playerOpen}
+        className={`inline-flex items-center gap-1 whitespace-pre-wrap break-words rounded-md border border-border/70 bg-muted px-1.5 py-0.5 text-left font-mono text-[0.875em] text-blue-600 hover:underline dark:text-blue-400 ${className || ''
+          }`}
+        title={t('codeBlock.playMedia')}
+        aria-label={`${t('codeBlock.playMedia')}: ${reference}`}
+      >
+        <svg aria-hidden="true" className="h-3 w-3 shrink-0" viewBox="0 0 24 24" fill="currentColor">
+          {playerOpen ? <path d="M7 14l5-5 5 5z" /> : <path d="M8 5v14l11-7z" />}
+        </svg>
+        {children}
+      </button>
+      {menu}
+
+      {playerOpen && (
+        <span className="mt-1 block">
+          <MediaPlayer
+            // 상대 경로는 서버가 자기 작업 폴더 기준으로 풀어 못 찾는다. 프로젝트 기준으로 바꿔 넘긴다.
+            filePath={resolvePath(reference)}
+            kind={getPreviewKind(reference) === 'video' ? 'video' : 'audio'}
+            autoPlay
+          />
+        </span>
+      )}
+    </span>
+  );
+};
+
+/** 답변 속 파일 링크. 누르면 편집기로 열고, 우클릭하면 파일 메뉴를 띄운다. */
+const FileLink = ({ href, fileRef, children }: { href?: string; fileRef: string; children?: React.ReactNode }) => {
+  const { openFileInEditor } = usePaletteOps();
+  const filePath = stripLineSuffix(fileRef);
+  const { onContextMenu, menu } = useFileContextMenu(filePath);
+
+  return (
+    <>
+      <a
+        href={href || fileRef}
+        className="cursor-pointer text-blue-600 hover:underline dark:text-blue-400"
+        onClick={(event) => {
+          event.preventDefault();
+          openFileInEditor(filePath);
+        }}
+        onContextMenu={onContextMenu}
+      >
+        {children}
+      </a>
+      {menu}
+    </>
+  );
+};
+
 const CodeBlock = ({ node: _node, className, children, forceBlock, ...props }: CodeBlockProps) => {
   const { t } = useTranslation('chat');
   const { openFileInEditor } = usePaletteOps();
+  const resolvePath = useProjectPathResolver();
   const [copied, setCopied] = useState(false);
   const [playerOpen, setPlayerOpen] = useState(false);
   // Fenced blocks carry a trailing newline in the tree; trim it so the
@@ -154,34 +233,14 @@ const CodeBlock = ({ node: _node, className, children, forceBlock, ...props }: C
 
     if (mediaReference) {
       return (
-        // `span` throughout: this sits in a text flow, and `block` gives the
-        // player its own line without nesting a block element inside a phrase.
-        <span className="inline">
-          <button
-            type="button"
-            onClick={() => setPlayerOpen((open) => !open)}
-            aria-expanded={playerOpen}
-            className={`inline-flex items-center gap-1 whitespace-pre-wrap break-words rounded-md border border-border/70 bg-muted px-1.5 py-0.5 text-left font-mono text-[0.875em] text-blue-600 hover:underline dark:text-blue-400 ${className || ''
-              }`}
-            title={t('codeBlock.playMedia')}
-            aria-label={`${t('codeBlock.playMedia')}: ${mediaReference}`}
-          >
-            <svg aria-hidden="true" className="h-3 w-3 shrink-0" viewBox="0 0 24 24" fill="currentColor">
-              {playerOpen ? <path d="M7 14l5-5 5 5z" /> : <path d="M8 5v14l11-7z" />}
-            </svg>
-            {children}
-          </button>
-
-          {playerOpen && (
-            <span className="mt-1 block">
-              <MediaPlayer
-                filePath={mediaReference}
-                kind={getPreviewKind(mediaReference) === 'video' ? 'video' : 'audio'}
-                autoPlay
-              />
-            </span>
-          )}
-        </span>
+        <InlineMediaReference
+          reference={mediaReference}
+          playerOpen={playerOpen}
+          onToggle={() => setPlayerOpen((open) => !open)}
+          className={className}
+        >
+          {children}
+        </InlineMediaReference>
       );
     }
 
@@ -224,7 +283,8 @@ const CodeBlock = ({ node: _node, className, children, forceBlock, ...props }: C
         {blockMediaReference && (
           <button
             type="button"
-            onClick={() => openFileInEditor(blockMediaReference)}
+            // 상대 경로는 서버가 엉뚱한 폴더에서 찾으므로 프로젝트 기준으로 바꿔 넘긴다.
+            onClick={() => openFileInEditor(resolvePath(blockMediaReference))}
             className="rounded-md p-1 text-gray-500 transition-opacity hover:bg-gray-200 hover:text-gray-700 dark:text-gray-400 dark:hover:bg-gray-700 dark:hover:text-gray-200"
             title={t('codeBlock.playMedia')}
             aria-label={`${t('codeBlock.playMedia')}: ${blockMediaReference}`}
@@ -401,7 +461,6 @@ function MarkdownBodyRenderer({ children, breaks = false }: Omit<MarkdownProps, 
     [breaks, hasMath],
   );
   const rehypePlugins = useMemo(() => (hasMath ? [rehypeKatex] : EMPTY_PLUGINS), [hasMath]);
-  const { openFileInEditor } = usePaletteOps();
 
   const components = useMemo(
     () => ({
@@ -413,18 +472,7 @@ function MarkdownBodyRenderer({ children, breaks = false }: Omit<MarkdownProps, 
         const fileRef = looksLikeFilePath(href) ? href : looksLikeFilePath(linkText) ? linkText : undefined;
 
         if (fileRef && !isExternalHref(href)) {
-          return (
-            <a
-              href={href || fileRef}
-              className="cursor-pointer text-blue-600 hover:underline dark:text-blue-400"
-              onClick={(event) => {
-                event.preventDefault();
-                openFileInEditor(stripLineSuffix(fileRef));
-              }}
-            >
-              {linkChildren}
-            </a>
-          );
+          return <FileLink href={href} fileRef={fileRef}>{linkChildren}</FileLink>;
         }
 
         return (
@@ -439,7 +487,7 @@ function MarkdownBodyRenderer({ children, breaks = false }: Omit<MarkdownProps, 
         );
       },
     }),
-    [openFileInEditor],
+    [],
   );
 
   return (
