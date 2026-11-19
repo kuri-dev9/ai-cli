@@ -221,6 +221,12 @@ export function createFileTreeRouter(
     response.json(await services.deleteMediaFile(filePath));
   }, logger));
 
+  router.delete('/media/folder', createRouteHandler(async (request, response) => {
+    const body = readBody(request);
+    const folderPath = readRequiredString(body.path, 'path', 'Invalid folder path');
+    response.json(await services.deleteMediaFolder(folderPath));
+  }, logger));
+
   // Moving and renaming are the same filesystem operation, so one endpoint
   // serves both: the panel sends a folder, a name, or both at once.
   router.post('/media/move', createRouteHandler(async (request, response) => {

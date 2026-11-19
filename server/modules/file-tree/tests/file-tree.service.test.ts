@@ -633,7 +633,11 @@ test('openMediaFile rejects an empty path before touching the filesystem', async
  * Builds a service over a fake media folder tree so library listing can be
  * asserted without touching the real filesystem.
  */
-function createMediaLibraryService(tree: Record<string, Array<[string, boolean]>>, mimeByExtension: Record<string, string> = {}) {
+function createMediaLibraryService(
+  tree: Record<string, Array<[string, boolean]>>,
+  mimeByExtension: Record<string, string> = {},
+  fileSystemOverrides: Partial<FileTreeFileSystem> = {},
+) {
   const workspaceRoot = path.resolve('media-library-root');
   const statted: string[] = [];
   const fileSystem = createFakeFileSystem({
@@ -654,6 +658,7 @@ function createMediaLibraryService(tree: Record<string, Array<[string, boolean]>
       }
       return entries.map(([name, isDirectory]) => createDirectoryEntry(name, isDirectory));
     }),
+    ...fileSystemOverrides,
   });
   const base = createDependencies(fileSystem, workspaceRoot);
   const services = createFileTreeService({
@@ -1139,6 +1144,62 @@ test('transcodeMediaFile reports a destination folder that is not there', async 
     (error: unknown) => {
       assert.ok(error instanceof AppError);
       assert.equal(error.statusCode, 404);
+      return true;
+    },
+  );
+});
+
+test('deleteMediaFolder removes a folder that holds only media and OS litter', async () => {
+  const folder = path.resolve('media-library-root', 'tracks', '20261116');
+  const raw = path.join(folder, '_raw');
+  const removed: string[] = [];
+  const { services } = createMediaLibraryService({
+    [folder]: [['song.flac', false], ['.DS_Store', false], ['_raw', true]],
+    [raw]: [['song-raw.flac', false]],
+  }, AUDIO_MIME, {
+    removeDirectory: async (directoryPath) => {
+      removed.push(directoryPath);
+    },
+  });
+
+  const result = await services.deleteMediaFolder(folder);
+
+  assert.equal(result.path, folder);
+  assert.deepEqual(removed, [folder]);
+});
+
+test('deleteMediaFolder refuses a folder that holds anything but media', async () => {
+  // The media panel only ever shows playable files. Deleting a folder through
+  // it must not take along notes or project files the user never saw there.
+  const folder = path.resolve('media-library-root', 'tracks', 'mixed');
+  const removed: string[] = [];
+  const { services } = createMediaLibraryService({
+    [folder]: [['song.flac', false], ['notes.txt', false]],
+  }, AUDIO_MIME, {
+    removeDirectory: async (directoryPath) => {
+      removed.push(directoryPath);
+    },
+  });
+
+  await assert.rejects(
+    () => services.deleteMediaFolder(folder),
+    (error: unknown) => {
+      assert.ok(error instanceof AppError);
+      assert.equal(error.statusCode, 409);
+      return true;
+    },
+  );
+  assert.deepEqual(removed, []);
+});
+
+test('deleteMediaFolder refuses the workspace root itself', async () => {
+  const { services, workspaceRoot } = createMediaLibraryService({}, AUDIO_MIME);
+
+  await assert.rejects(
+    () => services.deleteMediaFolder(workspaceRoot),
+    (error: unknown) => {
+      assert.ok(error instanceof AppError);
+      assert.equal(error.statusCode, 403);
       return true;
     },
   );

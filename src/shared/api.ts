@@ -321,6 +321,9 @@ export const api = {
   listMediaFolder: (folderPath: string, options: ApiRequestOptions = {}) =>
     get(`/api/file-tree/media/list${query({ path: folderPath })}`, options),
   deleteMediaFile: (filePath: string) => del('/api/file-tree/media/file', { path: filePath }),
+  // Removes a folder inside a library with everything in it. The server refuses
+  // a folder that holds anything but playable media.
+  deleteMediaFolder: (folderPath: string) => del('/api/file-tree/media/folder', { path: folderPath }),
   // Moving and renaming are one call: either field may be left out, and leaving
   // out both is the one combination the server refuses.
   moveMediaFile: (

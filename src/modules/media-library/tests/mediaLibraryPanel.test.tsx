@@ -107,7 +107,7 @@ test('a file opened from outside plays in the same bottom player', async () => {
 
 /** 폴더 머리글 버튼. 라벨이 전체 경로라 텍스트 대신 구조로 찾는다. */
 const folderHeader = (container: HTMLElement) => {
-  const header = container.querySelector('section > button');
+  const header = container.querySelector('section > div > button');
   assert.ok(header, 'a connected folder must have a header');
   return header;
 };
@@ -493,4 +493,106 @@ test('converting asks where to save, and keeps the result out of a hidden folder
 
   // The original is untouched, so the window stays open and says where it went.
   await findByText('/Users/me/Music/song.mp4', { exact: false });
+});
+
+const nested = (relativePath: string, modifiedAt: string) => ({
+  name: relativePath.split('/').pop() ?? relativePath,
+  path: `/Users/me/tracks/${relativePath}`,
+  relativePath,
+  size: 4300000,
+  modifiedAt,
+  contentType: 'audio/flac',
+});
+
+const NESTED_TRACKS = {
+  files: [
+    nested('20261116/song.flac', '2026-11-16T10:00:00.000Z'),
+    nested('20261116/_raw/song-raw.flac', '2026-11-16T09:00:00.000Z'),
+  ],
+};
+
+test('tracks in subfolders are grouped under the folder and listed by name only', async () => {
+  writeMediaFolders(PROJECT, ['/Users/me/tracks']);
+  vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL) => {
+    const url = String(input);
+    if (url.includes('/api/file-tree/media/list')) {
+      return new Response(JSON.stringify(NESTED_TRACKS), { status: 200 });
+    }
+    return new Response(null, { status: 200 });
+  }));
+
+  const { container, findByText } = render(
+    <MediaLibraryPanel projectId={PROJECT} openedFilePath={null} onClose={() => undefined} />,
+  );
+
+  await findByText('song.flac');
+  // 행에는 폴더 경로 없이 파일 이름만 남는다.
+  assert.deepEqual(listedNames(container), ['song.flac', 'song-raw.flac']);
+  // 폴더는 머리글로 올라간다. 곡이 먼저, 하위 폴더가 뒤에 온다.
+  await findByText('20261116');
+  await findByText('_raw');
+});
+
+test('deleting a subfolder asks first, then removes it and stops a track playing inside', async () => {
+  writeMediaFolders(PROJECT, ['/Users/me/tracks']);
+  const deleteCalls: string[] = [];
+  vi.stubGlobal('confirm', () => true);
+  vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+    const url = String(input);
+    if (url.includes('/api/file-tree/media/folder')) {
+      deleteCalls.push(String(init?.body));
+      return new Response(JSON.stringify({ success: true }), { status: 200 });
+    }
+    if (url.includes('/api/file-tree/media/list')) {
+      return new Response(JSON.stringify(deleteCalls.length > 0 ? { files: [] } : NESTED_TRACKS), { status: 200 });
+    }
+    return new Response(null, { status: 200 });
+  }));
+
+  const { container, findByText, queryByText } = render(
+    <MediaLibraryPanel projectId={PROJECT} openedFilePath={null} onClose={() => undefined} />,
+  );
+
+  fireEvent.click(await findByText('song-raw.flac'));
+  await waitFor(() => assert.ok(container.querySelector('audio')));
+
+  const header = (await findByText('20261116')).closest('div');
+  assert.ok(header);
+  const buttons = header.querySelectorAll('button');
+  fireEvent.click(buttons[buttons.length - 1]);
+
+  await waitFor(() => assert.equal(deleteCalls.length, 1));
+  assert.equal(JSON.parse(deleteCalls[0]).path, '/Users/me/tracks/20261116');
+  await waitFor(() => assert.equal(queryByText('song.flac'), null));
+  assert.equal(container.querySelector('audio'), null, 'a track inside the deleted folder must stop');
+});
+
+test('a connected folder can be taken off the list without touching the disk', async () => {
+  writeMediaFolders(PROJECT, ['/Users/me/tracks', '/Users/me/gone']);
+  vi.stubGlobal('confirm', () => true);
+  const calls: string[] = [];
+  vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+    const url = String(input);
+    calls.push(`${init?.method ?? 'GET'} ${url}`);
+    if (url.includes('/api/file-tree/media/list')) {
+      return url.includes('gone')
+        ? new Response(null, { status: 404 })
+        : new Response(JSON.stringify(TRACKS), { status: 200 });
+    }
+    return new Response(null, { status: 200 });
+  }));
+
+  const { container, findByText } = render(
+    <MediaLibraryPanel projectId={PROJECT} openedFilePath={null} onClose={() => undefined} />,
+  );
+
+  await findByText('song.flac');
+  const sections = container.querySelectorAll('section');
+  assert.equal(sections.length, 2);
+  const headerButtons = sections[1].querySelector('div')?.querySelectorAll('button');
+  assert.ok(headerButtons);
+  fireEvent.click(headerButtons[headerButtons.length - 1]);
+
+  await waitFor(() => assert.equal(container.querySelectorAll('section').length, 1));
+  assert.ok(!calls.some((call) => call.startsWith('DELETE')), 'unlinking must not delete anything');
 });

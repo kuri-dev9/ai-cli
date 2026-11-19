@@ -52,6 +52,10 @@ const PLAYABLE_MEDIA_MIME_PREFIXES = ['audio/', 'video/'];
 const MAXIMUM_MEDIA_LIBRARY_DEPTH = 3;
 const MAXIMUM_MEDIA_LIBRARY_ENTRIES = 1_000;
 
+// Files an OS drops into any folder it has shown. They do not make a media
+// folder hold "something else", so deleting the folder takes them along.
+const MEDIA_FOLDER_LITTER_NAMES = new Set(['.DS_Store', 'Thumbs.db', 'desktop.ini']);
+
 // Formats a conversion may produce. Every one of them is something a browser
 // can hand to an <audio>/<video> element, so a converted file stays playable in
 // the same panel that asked for it.
@@ -419,6 +423,32 @@ export function createFileTreeService(dependencies: FileTreeServiceDependencies)
   }
 
   /**
+   * The first entry under a folder that is neither playable media, a folder,
+   * nor OS litter — the thing that makes deleting the whole folder unsafe.
+   * Deeper than the library walk ever goes counts as unsafe too: the panel
+   * never showed what is down there.
+   */
+  async function findNonMediaEntry(directoryPath: string, depth: number): Promise<string | null> {
+    for await (const entry of fileSystem.openDirectory(directoryPath)) {
+      const entryPath = path.join(directoryPath, entry.name);
+      if (entry.isDirectory()) {
+        if (depth >= MAXIMUM_MEDIA_LIBRARY_DEPTH) {
+          return entryPath;
+        }
+        const nested = await findNonMediaEntry(entryPath, depth + 1);
+        if (nested) {
+          return nested;
+        }
+        continue;
+      }
+      if (!MEDIA_FOLDER_LITTER_NAMES.has(entry.name) && !isPlayableMedia(entryPath)) {
+        return entryPath;
+      }
+    }
+    return null;
+  }
+
+  /**
    * Walks a media folder and collects the files a player can open.
    *
    * Bounded on both axes so pointing the setting at a huge tree cannot stall
@@ -687,6 +717,51 @@ export function createFileTreeService(dependencies: FileTreeServiceDependencies)
       }
 
       return { success: true as const, path: resolvedPath };
+    },
+
+    async deleteMediaFolder(folderPath) {
+      const resolvedFolder = await resolveInsideWorkspace(folderPath);
+      if (resolvedFolder === path.resolve(dependencies.workspace.rootPath)) {
+        throw createFileTreeError('Cannot delete the workspace root', 403, 'WORKSPACE_ROOT_DELETE_FORBIDDEN');
+      }
+
+      try {
+        const stats = await fileSystem.stat(resolvedFolder);
+        if (!stats.isDirectory()) {
+          throw createFileTreeError('Path is not a directory', 400, 'NOT_A_DIRECTORY');
+        }
+      } catch (error) {
+        if (error instanceof AppError) throw error;
+        throw createFileTreeError('Folder not found', 404, 'FOLDER_NOT_FOUND');
+      }
+
+      let blocker: string | null;
+      try {
+        blocker = await findNonMediaEntry(resolvedFolder, 0);
+      } catch (error) {
+        mapFileSystemError(error, {
+          EACCES: { message: 'Permission denied', statusCode: 403 },
+          EPERM: { message: 'Permission denied', statusCode: 403 },
+        });
+      }
+      if (blocker) {
+        throw createFileTreeError(
+          `Folder holds files other than media: ${path.relative(resolvedFolder, blocker)}`,
+          409,
+          'FOLDER_HAS_NON_MEDIA',
+        );
+      }
+
+      try {
+        await fileSystem.removeDirectory(resolvedFolder);
+      } catch (error) {
+        mapFileSystemError(error, {
+          EACCES: { message: 'Permission denied', statusCode: 403 },
+          EPERM: { message: 'Permission denied', statusCode: 403 },
+        });
+      }
+
+      return { success: true as const, path: resolvedFolder };
     },
 
     async moveMediaFile(filePath, targetFolderPath, newName) {

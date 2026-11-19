@@ -1244,6 +1244,13 @@ export type FileTreeServices = {
   /** Deletes one playable file. Same containment and media-only rules as playback. */
   deleteMediaFile(filePath: string): Promise<{ success: true; path: string }>;
   /**
+   * Deletes one folder inside a media library, with everything under it. Same
+   * containment rule as the file endpoints, and it refuses a folder holding
+   * anything but playable media (OS litter aside), so the media panel cannot
+   * be used to wipe out unrelated files.
+   */
+  deleteMediaFolder(folderPath: string): Promise<{ success: true; path: string }>;
+  /**
    * Moves one playable file into another folder, renames it, or both. A null
    * folder keeps it where it is; a null name keeps the one it has. Refuses to
    * overwrite: the file being replaced is a take no undo would bring back.
