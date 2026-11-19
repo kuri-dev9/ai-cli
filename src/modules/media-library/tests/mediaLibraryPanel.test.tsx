@@ -4,6 +4,8 @@ import { render, fireEvent, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, test, vi } from 'vitest';
 
 import MediaLibraryPanel from '@/modules/media-library/MediaLibraryPanel';
+import MiniPlayer from '@/modules/media-library/MiniPlayer';
+import { clearPlaylist, getPlaybackAudio, getPlaybackState, stopPlayback } from '@/modules/media-library/playback';
 import { writeMediaFolders } from '@/shared/mediaFolders';
 import { storeAuthToken } from '@/shared/authToken';
 
@@ -32,8 +34,17 @@ const TRACKS = {
   ],
 };
 
+/**
+ * 소리를 내는 전역 재생기의 엘리먼트. 화면 어디에도 붙어 있지 않으므로
+ * 컨테이너에서 찾지 않고 재생기에게 묻는다. 틀어 둔 곡이 없으면 null.
+ */
+const playerAudio = () => (getPlaybackState().current ? getPlaybackAudio() : null);
+
 beforeEach(() => {
   localStorage.clear();
+  // 재생기는 앱 전역이라 시험 사이에 남는다. 매번 비우고 시작한다.
+  stopPlayback();
+  clearPlaylist();
   // User settings keep an in-memory mirror that clearing storage does not
   // touch, so the list has to be emptied through its own API.
   writeMediaFolders(PROJECT, []);
@@ -64,12 +75,12 @@ test('a connected folder lists its tracks and plays the chosen one at the bottom
   // name, so the tail is what tells them apart.
   await waitFor(() => assert.ok(folderHeader(container).textContent?.includes('/Users/me/tracks')));
   const entry = await findByText('song.flac');
-  assert.equal(container.querySelector('audio'), null, 'nothing plays until asked');
+  assert.equal(playerAudio(), null, 'nothing plays until asked');
 
   fireEvent.click(entry);
 
   await waitFor(() => {
-    const audio = container.querySelector('audio');
+    const audio = playerAudio();
     assert.ok(audio, 'clicking an entry loads the player');
     const src = new URL(audio.getAttribute('src') ?? '', 'http://localhost');
     assert.equal(src.pathname, '/api/file-tree/media/content');
@@ -83,7 +94,7 @@ test('a project with no folders connected lists nothing', async () => {
   );
 
   await waitFor(() => assert.ok(container.textContent));
-  assert.equal(container.querySelector('audio'), null, 'an empty library plays nothing');
+  assert.equal(playerAudio(), null, 'an empty library plays nothing');
   assert.equal(container.querySelector('section'), null, 'no folder sections are listed');
 });
 
@@ -97,9 +108,9 @@ test('a file opened from outside plays in the same bottom player', async () => {
   );
 
   await waitFor(() => {
-    const audio = container.querySelector('audio');
+    const audio = playerAudio();
     assert.ok(audio, 'the file the workspace opened plays without being in a folder');
-    assert.equal(container.querySelectorAll('audio').length, 1, 'only one player exists');
+    assert.equal([playerAudio()].filter((audio): audio is HTMLAudioElement => audio !== null).length, 1, 'only one player exists');
     const src = new URL(audio.getAttribute('src') ?? '', 'http://localhost');
     assert.equal(src.searchParams.get('path'), '/Users/me/Music/tracks/new.flac');
   });
@@ -137,9 +148,9 @@ const openEditModal = async (container: HTMLElement) => {
 
 /** 하단 플레이어 위의 제목 줄. 목록 행이 아니라 플레이어 블록 안에 있다. */
 const nowPlayingTitle = (container: HTMLElement) => {
-  const audio = container.querySelector('audio');
-  assert.ok(audio, 'a player must be loaded');
-  return audio.closest('div.shrink-0')?.querySelector('p');
+  const controls = container.querySelector('[data-testid="playback-controls"]');
+  assert.ok(controls, 'a player must be loaded');
+  return controls.querySelector('p');
 };
 
 const listedNames = (container: HTMLElement) =>
@@ -154,13 +165,13 @@ test('collapsing a folder keeps a playing track alive', async () => {
   );
 
   fireEvent.click(await findByText('song.flac'));
-  await waitFor(() => assert.ok(container.querySelector('audio')));
+  await waitFor(() => assert.ok(playerAudio()));
 
   // Collapsing used to unmount the list, which took the player with it and cut
   // the music off. The list must only be hidden.
   fireEvent.click(folderHeader(container));
 
-  assert.ok(container.querySelector('audio'), 'the player must survive collapsing');
+  assert.ok(playerAudio(), 'the player must survive collapsing');
 });
 
 test('choosing another track replaces the one playing instead of stacking', async () => {
@@ -171,14 +182,14 @@ test('choosing another track replaces the one playing instead of stacking', asyn
   );
 
   fireEvent.click(await findByText('song.flac'));
-  await waitFor(() => assert.ok(container.querySelector('audio')));
+  await waitFor(() => assert.ok(playerAudio()));
 
   fireEvent.click(await findByText('another.flac'));
 
   // 행마다 플레이어를 펼치던 시절에는 두 곡이 같이 울렸고, 곡이 끝나면 어느
   // 플레이어가 무엇이었는지 알 수 없었다. 이제 플레이어는 하나뿐이다.
   await waitFor(() => {
-    const players = container.querySelectorAll('audio');
+    const players = [playerAudio()].filter((audio): audio is HTMLAudioElement => audio !== null);
     assert.equal(players.length, 1, 'only one track can play at a time');
     const src = new URL(players[0].getAttribute('src') ?? '', 'http://localhost');
     assert.equal(src.searchParams.get('path'), '/Users/me/tracks/another.flac');
@@ -258,7 +269,7 @@ test('deleting a track from the edit window asks first, then removes it and its 
   );
 
   fireEvent.click(await findByText('song.flac'));
-  await waitFor(() => assert.ok(container.querySelector('audio')));
+  await waitFor(() => assert.ok(playerAudio()));
 
   await openEditModal(container);
   fireEvent.click(editModalActions(container)[0]);
@@ -267,7 +278,7 @@ test('deleting a track from the edit window asks first, then removes it and its 
   assert.equal(confirmed.length, 1, 'an unrecoverable delete must be confirmed');
   assert.ok(deleteCalls[0].includes('/Users/me/tracks/song.flac'));
   await waitFor(() => assert.equal(queryByText('song.flac'), null));
-  assert.equal(container.querySelector('audio'), null, 'the deleted track must not keep playing');
+  assert.equal(playerAudio(), null, 'the deleted track must not keep playing');
 });
 
 test('a delete the server refuses leaves the track in place and says so', async () => {
@@ -289,7 +300,7 @@ test('a delete the server refuses leaves the track in place and says so', async 
   );
 
   fireEvent.click(await findByText('song.flac'));
-  await waitFor(() => assert.ok(container.querySelector('audio')));
+  await waitFor(() => assert.ok(playerAudio()));
 
   await openEditModal(container);
   fireEvent.click(editModalActions(container)[0]);
@@ -555,7 +566,7 @@ test('deleting a subfolder asks first, then removes it and stops a track playing
   );
 
   fireEvent.click(await findByText('song-raw.flac'));
-  await waitFor(() => assert.ok(container.querySelector('audio')));
+  await waitFor(() => assert.ok(playerAudio()));
 
   const header = (await findByText('20261116')).closest('div');
   assert.ok(header);
@@ -565,7 +576,7 @@ test('deleting a subfolder asks first, then removes it and stops a track playing
   await waitFor(() => assert.equal(deleteCalls.length, 1));
   assert.equal(JSON.parse(deleteCalls[0]).path, '/Users/me/tracks/20261116');
   await waitFor(() => assert.equal(queryByText('song.flac'), null));
-  assert.equal(container.querySelector('audio'), null, 'a track inside the deleted folder must stop');
+  assert.equal(playerAudio(), null, 'a track inside the deleted folder must stop');
 });
 
 test('a connected folder can be taken off the list without touching the disk', async () => {
@@ -627,10 +638,10 @@ test('tracks added to the playlist play one after another', async () => {
   await waitFor(() => assert.deepEqual(playlistNames(container), ['another.flac', 'song.flac']));
 
   fireEvent.click(container.querySelectorAll('[data-testid="media-playlist"] li button')[0]);
-  await waitFor(() => assert.ok(container.querySelector('audio')));
+  await waitFor(() => assert.ok(playerAudio()));
   assert.equal(nowPlayingTitle(container)?.textContent, 'another.flac');
 
-  fireEvent.ended(container.querySelector('audio') as HTMLAudioElement);
+  fireEvent.ended(getPlaybackAudio() as HTMLAudioElement);
 
   await waitFor(() => assert.equal(nowPlayingTitle(container)?.textContent, 'song.flac'));
 });
@@ -647,8 +658,38 @@ test('a track picked outside the playlist stops when it ends', async () => {
   fireEvent.click(addToPlaylistButton(rows[1]));
 
   fireEvent.click(await findByText('song.flac'));
-  await waitFor(() => assert.ok(container.querySelector('audio')));
-  fireEvent.ended(container.querySelector('audio') as HTMLAudioElement);
+  await waitFor(() => assert.ok(playerAudio()));
+  fireEvent.ended(getPlaybackAudio() as HTMLAudioElement);
 
   assert.equal(nowPlayingTitle(container)?.textContent, 'song.flac');
+});
+
+test('closing the panel keeps the track playing, and the mini player still shows it', async () => {
+  writeMediaFolders(PROJECT, ['/Users/me/tracks']);
+
+  const panel = render(
+    <MediaLibraryPanel projectId={PROJECT} openedFilePath={null} onClose={() => undefined} />,
+  );
+  fireEvent.click(await panel.findByText('song.flac'));
+  await waitFor(() => assert.equal(getPlaybackState().current?.path, '/Users/me/tracks/song.flac'));
+
+  // 패널이 내려가도(닫기, 다른 프로젝트로 이동) 재생기는 그대로다.
+  panel.unmount();
+  assert.equal(getPlaybackState().current?.path, '/Users/me/tracks/song.flac');
+
+  const mini = render(<MiniPlayer />);
+  const miniPlayer = mini.container.querySelector('[data-testid="mini-player"]');
+  assert.ok(miniPlayer);
+  assert.ok(miniPlayer.textContent?.includes('song.flac'));
+
+  // 미니 플레이어의 X 로 멈추면 플레이어가 내려간다.
+  const buttons = miniPlayer.querySelectorAll('button');
+  fireEvent.click(buttons[0]);
+  await waitFor(() => assert.equal(mini.container.querySelector('[data-testid="mini-player"]'), null));
+  assert.equal(getPlaybackState().current, null);
+});
+
+test('the mini player draws nothing while nothing is playing', () => {
+  const { container } = render(<MiniPlayer />);
+  assert.equal(container.innerHTML, '');
 });

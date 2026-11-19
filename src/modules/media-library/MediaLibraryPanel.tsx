@@ -2,13 +2,25 @@ import { useEffect, useState } from 'react';
 import type { DragEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
-  ArrowDown, ArrowUp, ChevronDown, ChevronRight, ListMusic, ListPlus, Music, Pencil, RefreshCw, SkipBack, SkipForward, Trash2, X,
+  ArrowDown, ArrowUp, ChevronDown, ChevronRight, ListMusic, ListPlus, Music, Pencil, RefreshCw, Trash2, X,
 } from 'lucide-react';
 
 import MediaFileEditModal from '@/modules/media-library/MediaFileEditModal';
 import MediaPlayer from '@/modules/media-library/MediaPlayer';
 import { useMediaFolderContents } from '@/modules/media-library/hooks/useMediaFolderContents';
-import { useMediaPlaylist } from '@/modules/media-library/hooks/useMediaPlaylist';
+import PlaybackControls from '@/modules/media-library/PlaybackControls';
+import {
+  addToPlaylist,
+  clearPlaylist,
+  forgetMediaUnder,
+  getPlaybackState,
+  movePlaylistEntry,
+  playlistIndexOf,
+  playMedia,
+  removeFromPlaylist,
+  stopPlayback,
+  usePlayback,
+} from '@/modules/media-library/playback';
 import type { MediaFileEntry } from '@/modules/media-library/hooks/useMediaFolderContents';
 import { api } from '@/shared/api';
 import { useMediaFolders } from '@/shared/hooks/useMediaFolders';
@@ -126,12 +138,15 @@ export default function MediaLibraryPanel({
   const { t } = useTranslation();
   const folders = useMediaFolders(projectId);
   const { contents, reload } = useMediaFolderContents(folders);
-  // 지금 플레이어에 올라가 있는 한 곡. 한 번에 하나만 울린다.
-  const [currentPath, setCurrentPath] = useState<string | null>(null);
-  // 같은 곡을 다시 고르면 플레이어를 새로 올려 처음부터 재생한다.
-  const [playToken, setPlayToken] = useState(0);
+  // 소리는 앱 전역 재생기가 낸다. 패널은 그 상태를 보여주고 조작할 뿐이라
+  // 패널을 닫거나 다른 프로젝트로 넘어가도 노래가 이어진다.
+  const playback = usePlayback();
+  // 영상은 그림이 화면에 붙어 있어야 하므로 예전처럼 패널 안에서 튼다.
+  const [videoPath, setVideoPath] = useState<string | null>(null);
+  // 같은 영상을 다시 고르면 플레이어를 새로 올려 처음부터 재생한다.
+  const [videoToken, setVideoToken] = useState(0);
+  const currentPath = videoPath ?? playback.current?.path ?? null;
   const [collapsedFolders, setCollapsedFolders] = useState<string[]>([]);
-  const playlist = useMediaPlaylist(projectId);
   const [playlistOpen, setPlaylistOpen] = useState(true);
   const [sortKey, setSortKey] = useState<SortKey>('date');
   const [ascending, setAscending] = useState(false);
@@ -155,6 +170,14 @@ export default function MediaLibraryPanel({
   const [draggingPath, setDraggingPath] = useState<string | null>(null);
   const [dropFolder, setDropFolder] = useState<string | null>(null);
 
+  // 사라졌거나 옮겨 간 파일을 플레이어와 재생목록에 남겨 두지 않는다.
+  const forgetRemoved = (removedPath: string) => {
+    forgetMediaUnder(removedPath);
+    setVideoPath((current) => (
+      current === removedPath || current?.startsWith(`${removedPath}/`) ? null : current
+    ));
+  };
+
   // `removedPath` 는 사라지거나 옮겨 갈 파일, 또는 통째로 지울 폴더다.
   const runFileAction = async (action: () => Promise<Response>, removedPath: string) => {
     setActionError(null);
@@ -165,11 +188,7 @@ export default function MediaLibraryPanel({
         setActionError(body?.error ?? t('mediaLibrary.actionFailed'));
         return;
       }
-      // 사라졌거나 옮겨 간 파일을 플레이어에 남겨 두지 않는다.
-      setCurrentPath((current) => (
-        current === removedPath || current?.startsWith(`${removedPath}/`) ? null : current
-      ));
-      playlist.removeUnder(removedPath);
+      forgetRemoved(removedPath);
       reload();
     } catch {
       setActionError(t('mediaLibrary.actionFailed'));
@@ -180,8 +199,7 @@ export default function MediaLibraryPanel({
   // 목록을 다시 읽고, 가리키던 파일이 사라진 플레이어만 접는다.
   const handleFileChanged = (replacedPath: string | null) => {
     if (replacedPath) {
-      setCurrentPath((current) => (current === replacedPath ? null : current));
-      playlist.removeUnder(replacedPath);
+      forgetRemoved(replacedPath);
     }
     reload();
   };
@@ -254,48 +272,43 @@ export default function MediaLibraryPanel({
     },
   });
 
+  // 플레이어가 크기·수정일을 다시 묻지 않도록 목록에서 아는 값을 찾아 넘긴다.
+  const findEntry = (filePath: string) => (contents ?? [])
+    .flatMap((folder) => folder.files)
+    .find((file) => file.path === filePath) ?? null;
+
   const playFile = (filePath: string) => {
-    setCurrentPath(filePath);
-    setPlayToken((token) => token + 1);
+    const entry = findEntry(filePath);
+    const isVideo = entry
+      ? kindOf(entry.contentType) === 'video'
+      : /\.(mp4|webm|mov|m4v|ogv)$/i.test(filePath);
+    if (isVideo) {
+      stopPlayback();
+      setVideoPath(filePath);
+      setVideoToken((token) => token + 1);
+      return;
+    }
+    setVideoPath(null);
+    playMedia(filePath, entry ? { name: entry.name, size: entry.size, modifiedAt: entry.modifiedAt } : {});
   };
 
   // 지금 곡이 재생목록에 있으면 몇 번째인지. 목록 밖에서 고른 곡이면 -1 이다.
-  const playlistIndex = currentPath === null ? -1 : playlist.paths.indexOf(currentPath);
+  const playlistIndex = videoPath ? -1 : playlistIndexOf(playback);
 
-  // 재생목록 안의 곡이 끝나면 다음 곡으로 넘어간다. 목록 밖에서 고른 곡은
-  // 그 한 곡만 듣고 멈춘다 — 목록을 듣겠다고 한 적이 없다.
-  const playNextInPlaylist = () => {
-    const next = playlist.paths[playlistIndex + 1];
-    if (playlistIndex >= 0 && next) {
-      playFile(next);
-    }
-  };
-
-  const playPreviousInPlaylist = () => {
-    const previous = playlist.paths[playlistIndex - 1];
-    if (playlistIndex > 0 && previous) {
-      playFile(previous);
-    }
-  };
-
-  // 바깥(채팅 본문 등)에서 연 파일도 같은 플레이어가 받는다.
+  // 바깥(채팅 본문 등)에서 연 파일도 같은 플레이어가 받는다. 다른 프로젝트에
+  // 다녀와 패널이 다시 올라올 때 이미 울리고 있는 곡을 처음부터 다시 틀지 않는다.
   useEffect(() => {
-    if (openedFilePath) {
-      setCurrentPath(openedFilePath);
-      setPlayToken((token) => token + 1);
+    if (openedFilePath && getPlaybackState().current?.path !== openedFilePath) {
+      playFile(openedFilePath);
     }
+    // 열어 달라는 경로가 바뀔 때만 반응한다. 목록이 다시 읽힐 때마다 틀면 안 된다.
   }, [openedFilePath]);
 
-  // 플레이어가 크기·수정일을 다시 묻지 않도록 목록에서 아는 값을 찾아 넘긴다.
-  const currentEntry = currentPath === null
-    ? null
-    : (contents ?? [])
-      .flatMap((folder) => folder.files)
-      .find((file) => file.path === currentPath) ?? null;
+  const videoEntry = videoPath ? findEntry(videoPath) : null;
 
   const renderFile = (file: MediaFileEntry, depth: number) => {
     const isCurrent = currentPath === file.path;
-    const inPlaylist = playlist.paths.includes(file.path);
+    const inPlaylist = playback.playlist.includes(file.path);
 
     return (
       <li
@@ -341,7 +354,7 @@ export default function MediaLibraryPanel({
           {/* 이미 담긴 곡은 버튼을 남겨 두되 눌러도 그대로다 — 담겼다는 표시를 겸한다. */}
           <button
             type="button"
-            onClick={() => playlist.add(file.path)}
+            onClick={() => addToPlaylist(file.path)}
             className={`shrink-0 rounded-md p-1 hover:bg-background ${inPlaylist
               ? 'text-primary'
               : 'text-muted-foreground opacity-0 hover:text-foreground focus:opacity-100 group-hover:opacity-100'
@@ -554,7 +567,7 @@ export default function MediaLibraryPanel({
       {/* 플레이어는 목록 밖, 패널 맨 아래에 붙여 둔다. 목록을 접거나 끝까지
           스크롤해도 지금 무엇이 울리는지가 제목과 함께 그대로 남는다. */}
       {/* 재생목록. 목록과 플레이어 사이에 두고, 길어지면 제 안에서만 스크롤한다. */}
-      {playlist.paths.length > 0 && (
+      {playback.playlist.length > 0 && (
         <div className="shrink-0 border-t border-border bg-background">
           <div className="flex items-center gap-1 px-3 py-1.5">
             <button
@@ -569,13 +582,13 @@ export default function MediaLibraryPanel({
               <ListMusic className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
               <span className="truncate">{t('mediaLibrary.playlist')}</span>
               <span className="shrink-0 text-muted-foreground">
-                {playlistIndex >= 0 ? `${playlistIndex + 1}/${playlist.paths.length}` : playlist.paths.length}
+                {playlistIndex >= 0 ? `${playlistIndex + 1}/${playback.playlist.length}` : playback.playlist.length}
               </span>
             </button>
             {playlistIndex < 0 && (
               <button
                 type="button"
-                onClick={() => playFile(playlist.paths[0])}
+                onClick={() => playFile(playback.playlist[0])}
                 className="shrink-0 rounded-md px-1.5 py-0.5 text-xs text-primary hover:bg-muted"
               >
                 {t('mediaLibrary.playPlaylist')}
@@ -583,27 +596,7 @@ export default function MediaLibraryPanel({
             )}
             <button
               type="button"
-              onClick={playPreviousInPlaylist}
-              disabled={playlistIndex <= 0}
-              className="shrink-0 rounded-md p-1 text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-30"
-              title={t('mediaLibrary.previousTrack')}
-              aria-label={t('mediaLibrary.previousTrack')}
-            >
-              <SkipBack className="h-3.5 w-3.5" />
-            </button>
-            <button
-              type="button"
-              onClick={playNextInPlaylist}
-              disabled={playlistIndex < 0 || playlistIndex >= playlist.paths.length - 1}
-              className="shrink-0 rounded-md p-1 text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-30"
-              title={t('mediaLibrary.nextTrack')}
-              aria-label={t('mediaLibrary.nextTrack')}
-            >
-              <SkipForward className="h-3.5 w-3.5" />
-            </button>
-            <button
-              type="button"
-              onClick={playlist.clear}
+              onClick={clearPlaylist}
               className="shrink-0 rounded-md p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
               title={t('mediaLibrary.clearPlaylist')}
               aria-label={t('mediaLibrary.clearPlaylist')}
@@ -613,7 +606,7 @@ export default function MediaLibraryPanel({
           </div>
           {playlistOpen && (
             <ol className="max-h-40 overflow-y-auto pb-1" data-testid="media-playlist">
-              {playlist.paths.map((filePath, index) => {
+              {playback.playlist.map((filePath, index) => {
                 const isCurrent = index === playlistIndex;
                 return (
                   <li key={filePath} className="group flex min-w-0 items-center px-2">
@@ -631,7 +624,7 @@ export default function MediaLibraryPanel({
                     <div className="flex shrink-0 items-center opacity-0 focus-within:opacity-100 group-hover:opacity-100">
                       <button
                         type="button"
-                        onClick={() => playlist.move(filePath, -1)}
+                        onClick={() => movePlaylistEntry(filePath, -1)}
                         disabled={index === 0}
                         className="rounded-md p-0.5 text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-30"
                         title={t('mediaLibrary.moveUp')}
@@ -641,8 +634,8 @@ export default function MediaLibraryPanel({
                       </button>
                       <button
                         type="button"
-                        onClick={() => playlist.move(filePath, 1)}
-                        disabled={index === playlist.paths.length - 1}
+                        onClick={() => movePlaylistEntry(filePath, 1)}
+                        disabled={index === playback.playlist.length - 1}
                         className="rounded-md p-0.5 text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-30"
                         title={t('mediaLibrary.moveDown')}
                         aria-label={t('mediaLibrary.moveDown')}
@@ -651,7 +644,7 @@ export default function MediaLibraryPanel({
                       </button>
                       <button
                         type="button"
-                        onClick={() => playlist.remove(filePath)}
+                        onClick={() => removeFromPlaylist(filePath)}
                         className="rounded-md p-0.5 text-muted-foreground hover:bg-muted hover:text-foreground"
                         title={t('mediaLibrary.removeFromPlaylist')}
                         aria-label={t('mediaLibrary.removeFromPlaylist')}
@@ -667,15 +660,17 @@ export default function MediaLibraryPanel({
         </div>
       )}
 
-      {currentPath && (
+      {/* 플레이어는 목록 밖, 패널 맨 아래에 붙여 둔다. 목록을 접거나 끝까지
+          스크롤해도 지금 무엇이 울리는지가 제목과 함께 그대로 남는다. */}
+      {videoPath ? (
         <div className="shrink-0 border-t border-border bg-background p-3">
           <div className="flex min-w-0 items-center gap-2 pb-1">
-            <p className="min-w-0 flex-1 truncate text-sm font-medium" title={currentPath}>
-              {currentEntry?.name ?? currentPath.split('/').pop()}
+            <p className="min-w-0 flex-1 truncate text-sm font-medium" title={videoPath}>
+              {videoEntry?.name ?? videoPath.split('/').pop()}
             </p>
             <button
               type="button"
-              onClick={() => setCurrentPath(null)}
+              onClick={() => setVideoPath(null)}
               className="shrink-0 rounded-md p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
               title={t('mediaLibrary.stopPlayback')}
               aria-label={t('mediaLibrary.stopPlayback')}
@@ -683,20 +678,17 @@ export default function MediaLibraryPanel({
               <X className="h-3.5 w-3.5" />
             </button>
           </div>
-          {/* 고른 곡이 바뀌면 플레이어를 새로 올린다 — 같은 곡을 다시 골랐을
-              때도 처음부터 들려야 하므로 토큰까지 열쇠에 넣는다. */}
           <MediaPlayer
-            key={`${currentPath}#${playToken}`}
-            filePath={currentPath}
-            kind={currentEntry
-              ? kindOf(currentEntry.contentType)
-              : (/\.(mp4|webm|mov|m4v|ogv)$/i.test(currentPath) ? 'video' : 'audio')}
-            size={currentEntry?.size ?? null}
-            modifiedAt={currentEntry?.modifiedAt ?? null}
+            key={`${videoPath}#${videoToken}`}
+            filePath={videoPath}
+            kind="video"
+            size={videoEntry?.size ?? null}
+            modifiedAt={videoEntry?.modifiedAt ?? null}
             autoPlay
-            onEnded={playNextInPlaylist}
           />
         </div>
+      ) : (
+        <PlaybackControls />
       )}
 
       {editing && (
