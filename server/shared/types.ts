@@ -1142,6 +1142,12 @@ export type FileTreeProjectGateway = {
 export type FileTreeWorkspaceGateway = {
   rootPath: string;
   validatePath(candidatePath: string): Promise<WorkspacePathValidationResult>;
+  /**
+   * 워크스페이스 밖이지만 읽기만 허용하는 폴더(시스템 임시 폴더 등).
+   * 에이전트가 결과물을 `/tmp` 에 쓰는 일이 잦아 보기·재생·위치 열기만 허용한다.
+   * 저장·삭제·이동은 여전히 워크스페이스·프로젝트 안에서만 된다.
+   */
+  readOnlyRoots?: readonly string[];
 };
 
 /**

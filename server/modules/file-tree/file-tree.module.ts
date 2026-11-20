@@ -97,6 +97,9 @@ const fileTreeProjects: FileTreeProjectGateway = {
 const fileTreeWorkspace: FileTreeWorkspaceGateway = {
   rootPath: WORKSPACES_ROOT,
   validatePath: (candidatePath) => validateWorkspacePath(candidatePath),
+  // 에이전트가 결과물을 흔히 쓰는 임시 폴더. 보기·재생·위치 열기만 허용한다.
+  // `os.tmpdir()` 는 macOS 에서 사용자별 `/var/folders/.../T` 다.
+  readOnlyRoots: [...new Set(['/tmp', '/var/tmp', os.tmpdir()])],
 };
 
 const fileTreeLogger: FileTreeLogger = {

@@ -423,6 +423,38 @@ export function createFileTreeService(dependencies: FileTreeServiceDependencies)
   }
 
   /**
+   * 읽기 전용 폴더(임시 폴더) 안의 기존 파일이면 실제 경로를, 아니면 null 을 돌려준다.
+   * 심볼릭 링크로 바깥(`/etc` 등)을 가리키는 경우를 막으려고 양쪽 모두 실제 경로로 비교한다.
+   * macOS 의 `/tmp` 는 `/private/tmp` 의 링크라서 이 비교가 꼭 필요하다.
+   */
+  async function resolveReadOnlyPath(inputPath: string): Promise<string | null> {
+    const roots = dependencies.workspace.readOnlyRoots ?? [];
+    if (roots.length === 0 || !path.isAbsolute(inputPath.trim())) {
+      return null;
+    }
+
+    let realTarget: string;
+    try {
+      realTarget = await fileSystem.realpath(path.resolve(inputPath.trim()));
+    } catch {
+      return null;
+    }
+
+    for (const root of roots) {
+      let realRoot: string;
+      try {
+        realRoot = await fileSystem.realpath(root);
+      } catch {
+        continue;
+      }
+      if (realTarget.startsWith(`${realRoot}${path.sep}`)) {
+        return realTarget;
+      }
+    }
+    return null;
+  }
+
+  /**
    * The first entry under a folder that is neither playable media, a folder,
    * nor OS litter — the thing that makes deleting the whole folder unsafe.
    * Deeper than the library walk ever goes counts as unsafe too: the panel
@@ -671,7 +703,8 @@ export function createFileTreeService(dependencies: FileTreeServiceDependencies)
 
     async readTextFile(projectId, filePath) {
       const projectRoot = await resolveProjectRoot(projectId);
-      const resolvedPath = resolvePathInsideProject(projectRoot, filePath);
+      const resolvedPath = await resolveReadOnlyPath(filePath)
+        ?? resolvePathInsideProject(projectRoot, filePath);
       try {
         const content = await fileSystem.readTextFile(resolvedPath);
         return { content, path: resolvedPath };
@@ -686,13 +719,13 @@ export function createFileTreeService(dependencies: FileTreeServiceDependencies)
     async openFile(projectId, filePath, options) {
       const projectRoot = await resolveProjectRoot(projectId);
       return openResolvedFile(
-        resolvePathInsideProject(projectRoot, filePath),
+        await resolveReadOnlyPath(filePath) ?? resolvePathInsideProject(projectRoot, filePath),
         options?.rangeHeader,
       );
     },
 
     async openMediaFile(filePath, options) {
-      const resolvedPath = await resolveInsideWorkspace(filePath);
+      const resolvedPath = await resolveReadOnlyPath(filePath) ?? await resolveInsideWorkspace(filePath);
       if (!isPlayableMedia(resolvedPath)) {
         throw createFileTreeError('File is not playable media', 415, 'NOT_PLAYABLE_MEDIA');
       }
@@ -904,6 +937,18 @@ export function createFileTreeService(dependencies: FileTreeServiceDependencies)
       const revealer = dependencies.revealer;
       if (!revealer) {
         throw createFileTreeError('Opening the file manager is not supported here', 501, 'REVEAL_UNSUPPORTED');
+      }
+
+      const readOnlyTarget = await resolveReadOnlyPath(filePath);
+      if (readOnlyTarget) {
+        try {
+          const isDirectory = (await fileSystem.stat(readOnlyTarget)).isDirectory();
+          await revealer.reveal(readOnlyTarget, isDirectory);
+        } catch (error) {
+          dependencies.logger.error('Could not open the file manager', error);
+          throw createFileTreeError('Could not open the file manager', 500, 'REVEAL_FAILED');
+        }
+        return { success: true as const, path: readOnlyTarget };
       }
 
       const workspaceRoot = path.resolve(dependencies.workspace.rootPath);

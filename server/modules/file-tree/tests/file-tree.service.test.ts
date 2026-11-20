@@ -1260,3 +1260,88 @@ test('revealInFileManager 는 파일 관리자를 열 수 없는 환경이면 50
     },
   );
 });
+
+/**
+ * 임시 폴더는 읽기만 허용한다. `/tmp` 는 `/private/tmp` 의 링크이고,
+ * `/tmp/link` 는 바깥의 `/etc/passwd` 를 가리키는 링크다.
+ */
+function createReadOnlyRootService() {
+  const projectRoot = path.resolve('read-only-project');
+  const realLinks: Record<string, string> = {
+    '/tmp': '/private/tmp',
+    '/tmp/k/view.md': '/private/tmp/k/view.md',
+    '/tmp/k/song.flac': '/private/tmp/k/song.flac',
+    '/tmp/link': '/etc/passwd',
+  };
+  const written: string[] = [];
+  const revealed: string[] = [];
+  const streamed: string[] = [];
+  const fileSystem = createFakeFileSystem({
+    createReadStream: (filePath) => {
+      streamed.push(filePath);
+      return Readable.from([]);
+    },
+    realpath: async (candidatePath) => {
+      const real = realLinks[candidatePath];
+      if (!real) throw Object.assign(new Error('missing'), { code: 'ENOENT' });
+      return real;
+    },
+    readTextFile: async (filePath) => `content of ${filePath}`,
+    writeTextFile: async (filePath) => {
+      written.push(filePath);
+    },
+    access: async () => undefined,
+    stat: async () => createStats(false, 0o644),
+  });
+  const services = createFileTreeService({
+    ...createDependencies(fileSystem, projectRoot),
+    resolveMimeType: () => 'audio/flac',
+    workspace: {
+      rootPath: projectRoot,
+      validatePath: async () => ({ valid: false, error: 'outside' }),
+      readOnlyRoots: ['/tmp'],
+    },
+    revealer: {
+      reveal: async (targetPath) => {
+        revealed.push(targetPath);
+      },
+    },
+  });
+  return { services, written, revealed, streamed };
+}
+
+test('임시 폴더의 문서는 프로젝트 밖이어도 읽을 수 있다', async () => {
+  const { services } = createReadOnlyRootService();
+
+  const result = await services.readTextFile('project-1', '/tmp/k/view.md');
+  assert.equal(result.path, '/private/tmp/k/view.md');
+  assert.equal(result.content, 'content of /private/tmp/k/view.md');
+});
+
+test('임시 폴더의 곡은 재생하고 Finder 에서 열 수 있다', async () => {
+  const { services, revealed, streamed } = createReadOnlyRootService();
+
+  await services.openMediaFile('/tmp/k/song.flac');
+  assert.deepEqual(streamed, ['/private/tmp/k/song.flac']);
+  await services.revealInFileManager('/tmp/k/view.md');
+  assert.deepEqual(revealed, ['/private/tmp/k/view.md']);
+});
+
+test('임시 폴더라도 저장은 막는다', async () => {
+  const { services, written } = createReadOnlyRootService();
+
+  await assert.rejects(
+    () => services.saveTextFile('project-1', '/tmp/k/view.md', 'x'),
+    (error: unknown) => error instanceof AppError && error.statusCode === 403,
+  );
+  assert.deepEqual(written, []);
+});
+
+test('임시 폴더 안의 링크가 바깥을 가리키면 읽지 않는다', async () => {
+  const { services } = createReadOnlyRootService();
+
+  await assert.rejects(
+    () => services.readTextFile('project-1', '/tmp/link'),
+    (error: unknown) => error instanceof AppError && error.statusCode === 403,
+  );
+});
