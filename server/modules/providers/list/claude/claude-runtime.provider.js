@@ -42,18 +42,6 @@ import { createCompleteMessage, createNormalizedMessage, getClaudeConfigFilePath
 /** 앱이 대신 맡는 내장 도구. 예약은 앱의 예약 저장소로 건다. */
 const APP_REPLACED_TOOLS = ['CronCreate', 'CronDelete', 'CronList', 'ScheduleWakeup'];
 
-/**
- * 앱 예약 쓰는 법. 실행이 끝나면 앱(scheduled-messages)이 답에서 이 줄을 읽어
- * 이 대화 앞으로 예약을 건다. 시각이 되면 할 일이 이 대화의 다음 메시지로 온다.
- */
-const APP_SCHEDULE_PROMPT = [
-  '# Scheduling (this app)',
-  'To do something later (at a time, or after a delay), do not use sleep/polling loops or cron tools.',
-  'Instead put a line in your reply: "[예약 14:50] <what to do>". The app sends <what to do> back to this conversation at that time.',
-  'Time forms: "14:50", "2026-11-03 14:50", "+10분", "+2시간" (server local time). To cancel one, write "[예약취소 #<id>]" with the id shown in the app\'s schedule list.',
-  'Only write the line when you mean to schedule; say in plain words what you scheduled.',
-].join('\n');
-
 const activeSessions = new Map();
 const pendingToolApprovals = new Map();
 // Sessions cancelled via abort-session. The abort handler already sent the
@@ -85,6 +73,30 @@ const TOOL_APPROVAL_TIMEOUT_MS = parseInt(process.env.CLAUDE_TOOL_APPROVAL_TIMEO
 // that never reports at all, so an abandoned session cannot leak a CLI process
 // forever. The timer resets on every message, so it measures silence, not total time.
 const BG_WAIT_CEILING_MS = 30 * 60 * 1000;
+
+// 앱 예약 쓰는 법. 실행이 끝나면 앱(scheduled-messages)이 답에서 이 줄을 읽어
+// 이 대화 앞으로 예약을 건다. 시각이 되면 할 일이 이 대화의 다음 메시지로 온다.
+//
+// 뒤쪽은 오래 걸리는 백그라운드 작업에 대한 힌트다.
+// 백그라운드 셸은 턴이 끝난 뒤 보고가 오기 전에 새 턴(사용자 메시지)에 밀리거나
+// 출력 없이 BG_WAIT_CEILING_MS 가 지나면 정리된다. 그러면 결과를 영영 받지 못해
+// 대화가 중간에 끊긴 것처럼 보인다. 무조건 자동 예약을 거는 대신, 모델이 스스로
+// 확인 예약을 남기고 작업은 세션 밖에서 살아남게 띄우도록 안내한다.
+const APP_SCHEDULE_PROMPT = [
+  '# Scheduling (this app)',
+  'To do something later (at a time, or after a delay), do not use sleep/polling loops or cron tools.',
+  'Instead put a line in your reply: "[예약 14:50] <what to do>". The app sends <what to do> back to this conversation at that time.',
+  'Time forms: "14:50", "2026-11-03 14:50", "+10분", "+2시간" (server local time). To cancel one, write "[예약취소 #<id>]" with the id shown in the app\'s schedule list.',
+  'Only write the line when you mean to schedule; say in plain words what you scheduled.',
+  '',
+  '## Long-running background work',
+  `In this app a background task's completion report is not guaranteed. Background shells and agents tied to this session are stopped when the user sends a new message before they report, or after about ${Math.round(BG_WAIT_CEILING_MS / 60000)} minutes without output.`,
+  'So when you end a turn while work you started will run longer than a few minutes, and you mean to continue once it is done:',
+  '- Also leave a check-back line, timed to when the work should be finished: "[예약 +25분] Check whether <job> finished (<where to look>) and continue with <next step>".',
+  '- Prefer starting such work so it outlives this session: the project\'s own job queue or service if it has one, or a detached process that writes its progress and result to a file. Name that file or status command in the check-back line.',
+  '- When the check fires and the work is not done yet, report briefly and schedule the next check. If it failed, say so and decide what to do.',
+  'Skip the check-back for work that will finish within a few minutes, and do not add a second one while one for the same job is still pending.',
+].join('\n');
 
 const TOOLS_REQUIRING_INTERACTION = new Set(['AskUserQuestion', 'ExitPlanMode']);
 
