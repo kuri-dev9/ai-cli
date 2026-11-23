@@ -533,6 +533,10 @@ export const api = {
       patch(`/api/providers/claude/accounts/${encodeURIComponent(id)}`, input),
     removeClaudeAccount: (id: string) =>
       del(`/api/providers/claude/accounts/${encodeURIComponent(id)}`),
+    claudeLocalModels: (baseUrl: string) =>
+      get(`/api/providers/claude/local-endpoint/models?baseUrl=${encodeURIComponent(baseUrl)}`),
+    connectClaudeLocalModel: (input: { baseUrl: string; model: string }) =>
+      post('/api/providers/claude/local-endpoint/accounts', input),
     claudeAccountUsage: (id: string) =>
       get(`/api/providers/claude/accounts/${encodeURIComponent(id)}/usage`),
 

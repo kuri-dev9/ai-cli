@@ -552,7 +552,18 @@
       "defaultConfigDir": "Default (~/.claude)",
       "labelPlaceholder": "Name (e.g. claude-work)",
       "configDirPlaceholder": "CLAUDE_CONFIG_DIR path (leave blank for default ~/.claude)",
-      "save": "Add"
+      "save": "Add",
+      "local": {
+        "open": "+ Connect local model",
+        "description": "Connect a model from a local server such as Ollama as a Claude account. Pick this account when starting a room or chat.",
+        "refresh": "Refresh model list",
+        "noModels": "No models installed. Pull one first with ollama pull.",
+        "unreachable": "Could not reach the local server: {{error}}",
+        "connectFailed": "Failed to connect: {{error}}",
+        "contextHint": "Claude Code prompts are long, so set the Ollama context to 64k or more (OLLAMA_CONTEXT_LENGTH=65536).",
+        "connect": "Connect",
+        "connecting": "Connecting..."
+      }
     }
   },
   "permissions": {

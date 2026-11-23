@@ -1,6 +1,7 @@
 import express, { type Request, type Response } from 'express';
 
 import { claudeAccountService } from '@/modules/providers/services/claude-account.service.js';
+import { claudeLocalEndpointService } from '@/modules/providers/services/claude-local-endpoint.service.js';
 import { claudeRateLimitService } from '@/modules/providers/services/claude-rate-limit.service.js';
 import { codexRateLimitService } from '@/modules/providers/services/codex-rate-limit.service.js';
 import { claudeUsageService } from '@/modules/providers/services/claude-usage.service.js';
@@ -938,6 +939,24 @@ router.post(
   asyncHandler(async (req: Request, res: Response) => {
     const input = parseClaudeAccountCreatePayload(req.body);
     const account = claudeAccountService.addAccount(input);
+    res.status(201).json(createApiSuccessResponse(account));
+  }),
+);
+
+/** 로컬 Anthropic 호환 서버(Ollama 등)에 설치된 모델 목록. */
+router.get(
+  '/claude/local-endpoint/models',
+  asyncHandler(async (req: Request, res: Response) => {
+    res.json(createApiSuccessResponse(await claudeLocalEndpointService.listModels(req.query.baseUrl)));
+  }),
+);
+
+/** 고른 로컬 모델 전용 Claude 집을 만들어 계정으로 등록한다. */
+router.post(
+  '/claude/local-endpoint/accounts',
+  asyncHandler(async (req: Request, res: Response) => {
+    const body = (req.body && typeof req.body === 'object' ? req.body : {}) as Record<string, unknown>;
+    const account = await claudeLocalEndpointService.connect(body);
     res.status(201).json(createApiSuccessResponse(account));
   }),
 );
