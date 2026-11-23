@@ -532,3 +532,47 @@ test('codex app-server records the requested directory in a forked thread', { co
     await rm(root, { recursive: true, force: true });
   }
 });
+
+// ── 프로젝트 경로 변경 ────────────────────────────────────
+
+test('프로젝트 경로를 바꾸면 그 대화를 새 폴더로 옮겨 다음 동기화가 옛 폴더로 되돌리지 않는다', async () => {
+  await withMovableClaude(async ({ root, sourceProject, forkCalls }) => {
+    // 사용자가 폴더 이름을 바꾸고 프로젝트 경로를 새 폴더로 고쳤다.
+    const renamedProject = path.join(root, 'renamed');
+    const sourceRow = projectsDb.getProjectPath(sourceProject);
+    assert.ok(sourceRow);
+    projectsDb.updateProjectPathById(sourceRow.project_id, renamedProject);
+
+    const result = await sessionsService.relocateProjectSessions(sourceProject, renamedProject);
+
+    assert.deepEqual(result, { relocated: 1, failed: 0 });
+    assert.equal(forkCalls.length, 1);
+    assert.equal(forkCalls[0].projectPath, sourceProject);
+    assert.equal(forkCalls[0].targetProjectPath, renamedProject);
+
+    const moved = sessionsDb.getSessionById(SESSION_ID);
+    assert.equal(moved?.project_path, renamedProject);
+    assert.equal(moved?.provider_session_id, 'native-moved');
+    // 옛 기록은 다시 잡지 않는다. 잡히면 세션이 없는 폴더로 되돌아간다.
+    assert.equal(sessionsDb.isProviderSessionSuperseded('native-source', 'claude'), true);
+  });
+});
+
+test('동기화가 먼저 돌아 옛 경로로 되돌아간 대화도 옮긴다', async () => {
+  await withMovableClaude(async ({ root, sourceProject, forkCalls }) => {
+    const renamedProject = path.join(root, 'renamed');
+    // 세션은 옛 경로에 그대로 있다(경로 변경 뒤 동기화가 되돌려 놓은 상태).
+    const result = await sessionsService.relocateProjectSessions(sourceProject, renamedProject);
+
+    assert.deepEqual(result, { relocated: 1, failed: 0 });
+    assert.equal(forkCalls[0].targetProjectPath, renamedProject);
+    assert.equal(sessionsDb.getSessionById(SESSION_ID)?.project_path, renamedProject);
+  });
+});
+
+test('옮길 수 없는 provider 의 대화는 건너뛰고 실패로 세지 않는다', async () => {
+  await withMovableClaude(async ({ root, sourceProject }) => {
+    const result = await sessionsService.relocateProjectSessions(sourceProject, path.join(root, 'renamed'));
+    assert.deepEqual(result, { relocated: 0, failed: 0 });
+  }, { disableFork: true });
+});

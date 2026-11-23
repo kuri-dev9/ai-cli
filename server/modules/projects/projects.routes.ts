@@ -4,6 +4,7 @@ import { createProject, updateProjectDisplayName, updateProjectPath } from '@/mo
 import { startCloneProject } from '@/modules/projects/services/project-clone.service.js';
 import { inspectCloneTarget } from '@/modules/projects/services/project-clone-preflight.service.js';
 import { getProjectTaskMaster } from '@/modules/projects/services/projects-has-taskmaster.service.js';
+import { sessionsService } from '@/modules/providers/index.js';
 import { AppError, asyncHandler, createApiSuccessResponse } from '@/shared/utils.js';
 import { getArchivedProjectsWithSessions, getProjectSessionsPage, getProjectsWithSessions } from '@/modules/projects/services/projects-with-sessions-fetch.service.js';
 import { deleteOrArchiveProject, restoreArchivedProject } from '@/modules/projects/services/project-delete.service.js';
@@ -267,13 +268,17 @@ router.put(
     const projectId = typeof req.params.projectId === 'string' ? req.params.projectId : '';
     const requestBody = req.body as { path?: unknown; syncDisplayName?: unknown };
     const newPath = typeof requestBody.path === 'string' ? requestBody.path : '';
-    const { project } = await updateProjectPath({
+    const { project, previousPath } = await updateProjectPath({
       projectId,
       newPath,
       syncDisplayName: requestBody.syncDisplayName !== false,
     });
 
-    res.json(createApiSuccessResponse({ project }));
+    // 대화 기록에는 옛 폴더가 적혀 있어 그대로 두면 다음 동기화 때 옛 경로로
+    // 되돌아간다. 기록을 새 폴더 쪽으로 옮겨 그 폴더에서 이어지게 한다.
+    const sessions = await sessionsService.relocateProjectSessions(previousPath, project.fullPath);
+
+    res.json(createApiSuccessResponse({ project, sessions }));
   }),
 );
 

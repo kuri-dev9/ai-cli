@@ -429,6 +429,87 @@ export const sessionsService = {
   },
 
   /**
+   * 프로젝트 경로를 바꾼 뒤, 그 프로젝트의 대화가 새 폴더에서 이어지게 한다.
+   *
+   * 경로 변경은 DB 의 경로만 바꾼다. 그런데 대화 기록에는 옛 폴더가 적혀 있어
+   * 다음 동기화 때 세션이 옛 경로로 되돌아가고, 없는 폴더에서 Claude 를
+   * 띄우다 "native binary not found" 로 실패했다. 그래서 대화 옮기기와
+   * 똑같이 기록을 새 폴더 쪽으로 복사하고, 옛 기록은 다시 잡지 않게 표시한다.
+   *
+   * 한 대화가 실패해도 나머지는 계속 옮긴다. 옮기지 못한 대화 수를 돌려준다.
+   */
+  async relocateProjectSessions(
+    fromPath: string,
+    toPath: string,
+  ): Promise<{ relocated: number; failed: number }> {
+    let relocated = 0;
+    let failed = 0;
+    if (!fromPath || !toPath || fromPath === toPath) {
+      return { relocated, failed };
+    }
+
+    // 경로를 바꾸면 ON UPDATE CASCADE 로 세션이 이미 새 경로에 붙어 있다.
+    // 동기화가 먼저 돌아 옛 경로로 되돌아간 세션도 함께 본다.
+    const candidates = [
+      ...sessionsDb.getSessionsByProjectPathIncludingArchived(toPath),
+      ...sessionsDb.getSessionsByProjectPathIncludingArchived(fromPath),
+    ];
+    const seen = new Set<string>();
+
+    for (const session of candidates) {
+      if (seen.has(session.session_id)) continue;
+      seen.add(session.session_id);
+      if (!session.provider_session_id || !session.jsonl_path) continue;
+
+      const provider = session.provider as LLMProvider;
+      let resolved;
+      try {
+        resolved = providerRegistry.resolveProvider(provider);
+      } catch {
+        continue;
+      }
+      if (!resolved.fork) continue;
+
+      try {
+        // 옛 폴더를 작업 위치로 붙잡혀 있던 프로세스는 복사 전에 정리한다.
+        try {
+          await resolved.runtime.abort(session.session_id);
+        } catch {
+          // 붙잡힌 프로세스가 없거나 이미 끝났다. 복사는 그대로 한다.
+        }
+        const moved = await resolved.fork.forkSession({
+          providerSessionId: session.provider_session_id,
+          jsonlPath: session.jsonl_path,
+          projectPath: fromPath,
+          targetProjectPath: toPath,
+          title: session.custom_name ?? undefined,
+        });
+        sessionsDb.markProviderSessionSuperseded({
+          providerSessionId: session.provider_session_id,
+          provider,
+          sessionId: session.session_id,
+          jsonlPath: session.jsonl_path,
+        });
+        sessionsDb.repointSessionToProviderSession(session.session_id, {
+          providerSessionId: moved.providerSessionId,
+          jsonlPath: moved.jsonlPath,
+          projectPath: toPath,
+        });
+        await broadcastSessionUpserted(session.session_id);
+        relocated += 1;
+      } catch (error) {
+        failed += 1;
+        console.warn('[Sessions] 경로를 바꾼 프로젝트의 대화를 새 폴더로 옮기지 못했습니다', {
+          sessionId: session.session_id,
+          error: error instanceof Error ? error.message : String(error),
+        });
+      }
+    }
+
+    return { relocated, failed };
+  },
+
+  /**
    * Resolves the provider-native id only for an explicit user copy action.
    * Normal session payloads continue to expose only the stable app id.
    */

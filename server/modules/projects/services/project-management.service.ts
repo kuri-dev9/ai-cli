@@ -208,7 +208,7 @@ const defaultUpdatePathDependencies: UpdateProjectPathDependencies = {
 export async function updateProjectPath(
   input: UpdateProjectPathInput,
   dependencies: UpdateProjectPathDependencies = defaultUpdatePathDependencies,
-): Promise<{ project: ProjectApiView }> {
+): Promise<{ project: ProjectApiView; previousPath: string }> {
   const existingProject = dependencies.getProjectById(input.projectId);
   if (!existingProject) {
     throw new AppError('Project not found', {
@@ -237,7 +237,7 @@ export async function updateProjectPath(
   const resolvedProjectPath = normalizeProjectPath(pathValidation.resolvedPath);
 
   if (resolvedProjectPath === existingProject.project_path) {
-    return { project: mapProjectRowToApiView(existingProject) };
+    return { project: mapProjectRowToApiView(existingProject), previousPath: existingProject.project_path };
   }
 
   const conflictingProject = dependencies.getProjectByPath(resolvedProjectPath);
@@ -267,5 +267,6 @@ export async function updateProjectPath(
       project_path: resolvedProjectPath,
       custom_project_name: displayName,
     }),
+    previousPath: existingProject.project_path,
   };
 }
