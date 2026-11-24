@@ -22,12 +22,31 @@
     "copy": "Copy",
     "copied": "Copied",
     "revoke": "Revoke",
-    "publicUrl": "Public address (optional)",
+    "publicUrl": "Custom public URL (optional)",
     "publicUrlPlaceholder": "e.g. https://my-tunnel.example.com",
-    "publicUrlHint": "The address people outside use to reach this server, such as a tunnel. Leave empty to use the current address ({{origin}}).",
+    "publicUrlHint": "If you already run a tunnel or domain, enter it here. It takes precedence over the tunnel above.",
     "loadFailed": "Could not load share links",
     "createFailed": "Could not create the link",
-    "revokeFailed": "Could not revoke the link"
+    "revokeFailed": "Could not revoke the link",
+    "noAddress": "No public address yet. Start the tunnel or enter a URL.",
+    "mode": {
+      "label": "Share scope",
+      "lan": "Same network",
+      "public": "Internet"
+    },
+    "lan": {
+      "hint": "Only people on the same Wi-Fi or office network can open it. Link address: {{origin}}",
+      "firewallBlocked": "This Mac's firewall blocks all incoming connections, so other devices cannot open the link. Turn it off in System Settings → Network → Firewall → Options, or use Internet mode."
+    },
+    "tunnel": {
+      "title": "Public tunnel (cloudflared)",
+      "description": "Creates a temporary address reachable from anywhere. The address changes when the server restarts.",
+      "start": "Start tunnel",
+      "stop": "Stop",
+      "starting": "Opening tunnel... (up to 45s)",
+      "failed": "Could not open the tunnel: {{error}}",
+      "stopFailed": "Could not stop the tunnel"
+    }
   },
   "guest": {
     "untitled": "Shared conversation",

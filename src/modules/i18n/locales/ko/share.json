@@ -22,12 +22,31 @@
     "copy": "복사",
     "copied": "복사됨",
     "revoke": "끊기",
-    "publicUrl": "외부 주소 (선택)",
+    "publicUrl": "외부 주소 직접 입력 (선택)",
     "publicUrlPlaceholder": "예: https://my-tunnel.example.com",
-    "publicUrlHint": "터널 등으로 바깥에서 접속하는 주소입니다. 비워 두면 지금 주소({{origin}})로 링크를 만듭니다.",
+    "publicUrlHint": "쓰고 있는 터널이나 도메인이 있으면 넣으세요. 넣으면 위의 터널 대신 이 주소로 링크를 만듭니다.",
     "loadFailed": "공유 링크를 불러오지 못했습니다",
     "createFailed": "링크를 만들지 못했습니다",
-    "revokeFailed": "링크를 끊지 못했습니다"
+    "revokeFailed": "링크를 끊지 못했습니다",
+    "noAddress": "바깥 주소가 없습니다. 터널을 켜거나 주소를 넣어 주세요.",
+    "mode": {
+      "label": "공유 범위",
+      "lan": "같은 망",
+      "public": "바깥"
+    },
+    "lan": {
+      "hint": "같은 Wi-Fi·사내망에 있는 사람만 열 수 있습니다. 링크 주소: {{origin}}",
+      "firewallBlocked": "이 Mac의 방화벽이 \"들어오는 연결 모두 차단\" 상태라 다른 기기에서 링크가 열리지 않습니다. 시스템 설정 → 네트워크 → 방화벽 → 옵션에서 이 항목을 꺼 주세요. 끌 수 없으면 \"바깥\" 모드를 쓰세요."
+    },
+    "tunnel": {
+      "title": "공개 터널 (cloudflared)",
+      "description": "켜면 인터넷 어디서나 열리는 임시 주소가 생깁니다. 서버를 재시작하면 주소가 바뀝니다.",
+      "start": "터널 켜기",
+      "stop": "끄기",
+      "starting": "터널을 여는 중... (최대 45초)",
+      "failed": "터널을 열지 못했습니다: {{error}}",
+      "stopFailed": "터널을 끄지 못했습니다"
+    }
   },
   "guest": {
     "untitled": "공유된 대화",

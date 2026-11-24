@@ -1,3 +1,4 @@
+import { execFile } from 'node:child_process';
 import os from 'node:os';
 
 import express from 'express';
@@ -16,6 +17,7 @@ import {
   readGuestSnapshot,
   sendGuestMessage,
 } from '@/modules/session-share/services/session-share.service.js';
+import { shareTunnelService } from '@/modules/session-share/services/share-tunnel.service.js';
 import { AppError, asyncHandler } from '@/shared/utils.js';
 
 /**
@@ -96,6 +98,31 @@ export function readLanHost(
   return null;
 }
 
+/**
+ * macOS 방화벽이 "들어오는 연결 모두 차단" 이면 LAN 주소로 만든 링크는 열리지
+ * 않는다(연결만 받고 바로 끊는다). 화면이 미리 알려 줄 수 있게 그 상태만 읽는다.
+ * macOS 가 아니거나 읽지 못하면 false — 모르는 걸 막혔다고 하지 않는다.
+ */
+export function readLanBlocked(): Promise<boolean> {
+  if (process.platform !== 'darwin') {
+    return Promise.resolve(false);
+  }
+  return new Promise((resolve) => {
+    execFile(
+      '/usr/libexec/ApplicationFirewall/socketfilterfw',
+      ['--getblockall'],
+      { timeout: 2_000 },
+      (error, stdout) => resolve(!error && /blocking all/i.test(String(stdout))),
+    );
+  });
+}
+
+/** 터널이 이어 줄 이 서버 주소. 지금 요청이 들어온 프로토콜·포트를 그대로 쓴다. */
+function readTunnelTarget(req: Request): string {
+  const port = process.env.SERVER_PORT || String(req.socket.localPort ?? '');
+  return `${req.protocol}://localhost:${port}`;
+}
+
 export function createSessionShareRouter() {
   const router = express.Router();
 
@@ -106,9 +133,27 @@ export function createSessionShareRouter() {
       res.json({
         shares: sessionSharesDb.listActiveBySession(sessionId).map(toShareResponse),
         lanHost: readLanHost(),
+        lanBlocked: await readLanBlocked(),
+        tunnel: shareTunnelService.getStatus(),
       });
     }),
   );
+
+  /** 바깥 공유용 터널. 켜기는 주소가 나올 때까지 기다렸다가 돌려준다. */
+  router.get('/tunnel', (_req, res) => {
+    res.json({ tunnel: shareTunnelService.getStatus() });
+  });
+
+  router.post(
+    '/tunnel',
+    asyncHandler(async (req, res) => {
+      res.json({ tunnel: await shareTunnelService.start(readTunnelTarget(req)) });
+    }),
+  );
+
+  router.delete('/tunnel', (_req, res) => {
+    res.json({ tunnel: shareTunnelService.stop() });
+  });
 
   router.post(
     '/',

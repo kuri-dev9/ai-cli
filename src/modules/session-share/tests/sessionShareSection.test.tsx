@@ -17,6 +17,7 @@ import { buildShareUrl, resolveShareOrigin } from '@/modules/session-share/Sessi
 
 const state = vi.hoisted(() => ({
   shares: [] as Array<Record<string, unknown>>,
+  lanBlocked: false,
 }));
 
 const calls = vi.hoisted(() => ({
@@ -24,6 +25,7 @@ const calls = vi.hoisted(() => ({
   revoke: vi.fn(),
   sync: vi.fn(),
   copy: vi.fn(),
+  startTunnel: vi.fn(),
 }));
 
 const jsonResponse = (body: unknown, status = 200) => new Response(JSON.stringify(body), {
@@ -41,7 +43,17 @@ vi.mock('@/shared/api', async () => {
         savePreferences: async () => jsonResponse({}),
       },
       sessionShares: {
-        list: async () => jsonResponse({ shares: state.shares }),
+        list: async () => jsonResponse({
+          shares: state.shares,
+          lanHost: '192.168.25.77',
+          lanBlocked: state.lanBlocked,
+          tunnel: { state: 'off', url: null, error: null },
+        }),
+        startTunnel: async () => {
+          calls.startTunnel();
+          return jsonResponse({ tunnel: { state: 'on', url: 'https://abc-def.trycloudflare.com', error: null } });
+        },
+        stopTunnel: async () => jsonResponse({ tunnel: { state: 'off', url: null, error: null } }),
         create: async (body: Record<string, unknown>) => {
           calls.create(body);
           return jsonResponse({
@@ -74,6 +86,7 @@ vi.mock('@/shared/utils', async () => {
 
 beforeEach(() => {
   state.shares = [];
+  state.lanBlocked = false;
   Object.values(calls).forEach((mock) => mock.mockClear());
   localStorage.clear();
 });
@@ -98,11 +111,35 @@ test('localhost 로 연 화면이면 링크 기본 주소를 같은 망 주소�
   assert.equal(resolveShareOrigin(remote, '192.168.25.77'), 'https://ai.example.com');
 });
 
+test('같은 망 모드는 이 PC 의 LAN 주소로 링크를 만들고, 방화벽이 막으면 알린다', async () => {
+  state.lanBlocked = true;
+  renderSection('acceptEdits');
+  await screen.findByText('열려 있는 링크가 없습니다.');
+  await screen.findByText(/들어오는 연결 모두 차단/);
+
+  fireEvent.click(screen.getByRole('button', { name: '링크 만들기' }));
+  await waitFor(() => assert.deepEqual(calls.copy.mock.calls.at(-1), [`${window.location.protocol}//192.168.25.77${window.location.port ? `:${window.location.port}` : ''}/share/new-token`]));
+});
+
+test('바깥 모드는 터널을 켜기 전에는 링크를 만들지 않고, 켜면 터널 주소로 만든다', async () => {
+  renderSection('acceptEdits');
+  await screen.findByText('열려 있는 링크가 없습니다.');
+
+  fireEvent.click(screen.getByRole('radio', { name: '바깥' }));
+  assert.equal((screen.getByRole('button', { name: '링크 만들기' }) as HTMLButtonElement).disabled, true);
+
+  fireEvent.click(screen.getByRole('button', { name: '터널 켜기' }));
+  await screen.findByText('https://abc-def.trycloudflare.com');
+  fireEvent.click(screen.getByRole('button', { name: '링크 만들기' }));
+  await waitFor(() => assert.deepEqual(calls.copy.mock.calls.at(-1), ['https://abc-def.trycloudflare.com/share/new-token']));
+});
+
 test('링크를 만들면 이 세션의 권한으로 만들고 바로 복사한다', async () => {
   renderSection('acceptEdits');
   await screen.findByText('열려 있는 링크가 없습니다.');
 
-  fireEvent.change(screen.getByLabelText('외부 주소 (선택)'), { target: { value: 'https://tunnel.example.com' } });
+  fireEvent.click(screen.getByRole('radio', { name: '바깥' }));
+  fireEvent.change(screen.getByLabelText('외부 주소 직접 입력 (선택)'), { target: { value: 'https://tunnel.example.com' } });
   fireEvent.change(screen.getByLabelText('유효 기간'), { target: { value: '168' } });
   fireEvent.click(screen.getByRole('button', { name: '링크 만들기' }));
 

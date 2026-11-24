@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Check, Copy, Link2, Loader2, Unlink } from 'lucide-react';
+import { AlertTriangle, Check, Copy, Globe, Link2, Loader2, Unlink, Wifi } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
 import { api, readApiJson } from '@/shared/api';
@@ -25,6 +25,38 @@ type ShareLink = {
 /** 고를 수 있는 유효 기간(시간). 서버(`SHARE_EXPIRY_HOURS`)와 같은 값만 보낸다. */
 const EXPIRY_CHOICES = ['1', '24', '168', 'never'] as const;
 type ExpiryChoice = (typeof EXPIRY_CHOICES)[number];
+
+type TunnelStatus = {
+  state: 'off' | 'starting' | 'on' | 'error';
+  url: string | null;
+  error: string | null;
+};
+
+const TUNNEL_OFF: TunnelStatus = { state: 'off', url: null, error: null };
+
+/**
+ * 링크를 누구에게 주느냐에 따라 주소가 다르다.
+ * - `lan`: 같은 망(사무실 Wi-Fi 등). 이 PC 의 LAN 주소로 만든다.
+ * - `public`: 바깥. 서버가 띄우는 터널 주소, 또는 직접 넣은 외부 주소로 만든다.
+ */
+type ShareMode = 'lan' | 'public';
+const SHARE_MODE_KEY = 'sessionShare.mode';
+
+function readShareMode(): ShareMode {
+  try {
+    return localStorage.getItem(SHARE_MODE_KEY) === 'public' ? 'public' : 'lan';
+  } catch {
+    return 'lan';
+  }
+}
+
+function writeShareMode(mode: ShareMode): void {
+  try {
+    localStorage.setItem(SHARE_MODE_KEY, mode);
+  } catch {
+    // 저장하지 못해도 이번 화면에서는 고른 모드로 만든다.
+  }
+}
 
 /** 터널 주소는 세션마다 다르지 않다. 한 번 넣으면 이 브라우저에 남긴다. */
 const PUBLIC_BASE_URL_KEY = 'sessionShare.publicBaseUrl';
@@ -85,15 +117,28 @@ export default function SessionShareSection({ sessionId, permissionMode, permiss
   const [error, setError] = useState<string | null>(null);
   const [copiedId, setCopiedId] = useState<number | null>(null);
   const [lanHost, setLanHost] = useState<string | null>(null);
-  const shareOrigin = resolveShareOrigin(window.location, lanHost);
+  const [lanBlocked, setLanBlocked] = useState(false);
+  const [mode, setMode] = useState<ShareMode>(readShareMode);
+  const [tunnel, setTunnel] = useState<TunnelStatus>(TUNNEL_OFF);
+  const lanOrigin = resolveShareOrigin(window.location, lanHost);
+  // 바깥 모드에서 주소가 아직 없으면 링크를 만들지 않는다. 같은 망 주소로 몰래
+  // 바꿔 주면 받은 사람이 못 여는 링크를 보내게 된다.
+  const publicOrigin = publicBaseUrl.trim() || tunnel.url || null;
+  const linkBase = mode === 'lan' ? lanOrigin : publicOrigin;
+  const shareUrl = (token: string) => (linkBase ? buildShareUrl(token, '', linkBase) : null);
 
   const load = useCallback(async () => {
     try {
-      const payload = await readApiJson<{ shares?: ShareLink[]; lanHost?: string | null }>(
-        await api.sessionShares.list(sessionId),
-      );
+      const payload = await readApiJson<{
+        shares?: ShareLink[];
+        lanHost?: string | null;
+        lanBlocked?: boolean;
+        tunnel?: TunnelStatus;
+      }>(await api.sessionShares.list(sessionId));
       setShares(Array.isArray(payload.shares) ? payload.shares : []);
       setLanHost(typeof payload.lanHost === 'string' && payload.lanHost ? payload.lanHost : null);
+      setLanBlocked(payload.lanBlocked === true);
+      setTunnel(payload.tunnel ?? TUNNEL_OFF);
     } catch {
       setShares([]);
       setError(t('section.loadFailed'));
@@ -119,6 +164,30 @@ export default function SessionShareSection({ sessionId, permissionMode, permiss
       .catch(() => {});
   }, [permissionMode, sessionId, shares]);
 
+  const changeMode = (next: ShareMode) => {
+    setMode(next);
+    writeShareMode(next);
+  };
+
+  const startTunnel = async () => {
+    setTunnel({ state: 'starting', url: null, error: null });
+    try {
+      const payload = await readApiJson<{ tunnel: TunnelStatus }>(await api.sessionShares.startTunnel());
+      setTunnel(payload.tunnel);
+    } catch (tunnelError) {
+      setTunnel({ state: 'error', url: null, error: tunnelError instanceof Error ? tunnelError.message : String(tunnelError) });
+    }
+  };
+
+  const stopTunnel = async () => {
+    try {
+      const payload = await readApiJson<{ tunnel: TunnelStatus }>(await api.sessionShares.stopTunnel());
+      setTunnel(payload.tunnel);
+    } catch {
+      setError(t('section.tunnel.stopFailed'));
+    }
+  };
+
   const create = async () => {
     setIsCreating(true);
     setError(null);
@@ -130,7 +199,8 @@ export default function SessionShareSection({ sessionId, permissionMode, permiss
       }));
       setShares((previous) => [payload.share, ...(previous ?? [])]);
       // 만들자마자 복사해 둔다. 링크를 만든 이유가 곧 누군가에게 보내는 것이다.
-      if (await copyTextToClipboard(buildShareUrl(payload.share.token, publicBaseUrl, shareOrigin))) {
+      const url = shareUrl(payload.share.token);
+      if (url && await copyTextToClipboard(url)) {
         setCopiedId(payload.share.id);
       }
     } catch {
@@ -151,7 +221,8 @@ export default function SessionShareSection({ sessionId, permissionMode, permiss
   };
 
   const copy = async (share: ShareLink) => {
-    if (await copyTextToClipboard(buildShareUrl(share.token, publicBaseUrl, shareOrigin))) {
+    const url = shareUrl(share.token);
+    if (url && await copyTextToClipboard(url)) {
       setCopiedId(share.id);
     }
   };
@@ -178,20 +249,80 @@ export default function SessionShareSection({ sessionId, permissionMode, permiss
         )}
       </div>
 
-      <div className="space-y-1">
-        <label className="block space-y-1">
-          <span className="text-xs font-medium text-foreground">{t('section.publicUrl')}</span>
-          <Input
-            value={publicBaseUrl}
-            onChange={(event) => setPublicBaseUrl(event.target.value)}
-            onBlur={() => writePublicBaseUrl(publicBaseUrl.trim())}
-            placeholder={t('section.publicUrlPlaceholder')}
-            className="h-9 text-sm"
-          />
-        </label>
-        <p className="text-[11px] text-muted-foreground">
-          {t('section.publicUrlHint', { origin: shareOrigin })}
-        </p>
+      <div className="space-y-2">
+        <div role="radiogroup" aria-label={t('section.mode.label')} className="grid grid-cols-2 gap-1 rounded-md bg-muted/50 p-1">
+          {(['lan', 'public'] as const).map((value) => (
+            <button
+              key={value}
+              type="button"
+              role="radio"
+              aria-checked={mode === value}
+              onClick={() => changeMode(value)}
+              className={`flex items-center justify-center gap-1.5 rounded px-2 py-1.5 text-xs font-medium transition-colors ${
+                mode === value ? 'bg-background text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'
+              }`}
+            >
+              {value === 'lan' ? <Wifi className="h-3.5 w-3.5" /> : <Globe className="h-3.5 w-3.5" />}
+              {t(`section.mode.${value}`)}
+            </button>
+          ))}
+        </div>
+
+        {mode === 'lan' ? (
+          <div className="space-y-1">
+            <p className="text-[11px] text-muted-foreground">{t('section.lan.hint', { origin: lanOrigin })}</p>
+            {lanBlocked && (
+              <p className="flex items-start gap-1.5 text-[11px] text-amber-700 dark:text-amber-300">
+                <AlertTriangle className="mt-0.5 h-3.5 w-3.5 flex-shrink-0" />
+                {t('section.lan.firewallBlocked')}
+              </p>
+            )}
+          </div>
+        ) : (
+          <div className="space-y-2">
+            <div className="flex items-center gap-2 rounded-md border border-border/60 px-3 py-2">
+              <div className="min-w-0 flex-1 text-[11px]">
+                <p className="font-medium text-foreground">{t('section.tunnel.title')}</p>
+                {tunnel.state === 'on' && tunnel.url ? (
+                  <p className="truncate font-mono text-muted-foreground" title={tunnel.url}>{tunnel.url}</p>
+                ) : tunnel.state === 'starting' ? (
+                  <p className="text-muted-foreground">{t('section.tunnel.starting')}</p>
+                ) : tunnel.state === 'error' ? (
+                  <p className="text-red-600 dark:text-red-400">{t('section.tunnel.failed', { error: tunnel.error ?? '' })}</p>
+                ) : (
+                  <p className="text-muted-foreground">{t('section.tunnel.description')}</p>
+                )}
+              </div>
+              {tunnel.state === 'on' ? (
+                <Button type="button" size="sm" variant="outline" className="h-7 flex-shrink-0 px-2 text-xs" onClick={() => void stopTunnel()}>
+                  {t('section.tunnel.stop')}
+                </Button>
+              ) : (
+                <Button
+                  type="button"
+                  size="sm"
+                  className="h-7 flex-shrink-0 px-2 text-xs"
+                  disabled={tunnel.state === 'starting'}
+                  onClick={() => void startTunnel()}
+                >
+                  {tunnel.state === 'starting' && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                  {t('section.tunnel.start')}
+                </Button>
+              )}
+            </div>
+            <label className="block space-y-1">
+              <span className="text-xs font-medium text-foreground">{t('section.publicUrl')}</span>
+              <Input
+                value={publicBaseUrl}
+                onChange={(event) => setPublicBaseUrl(event.target.value)}
+                onBlur={() => writePublicBaseUrl(publicBaseUrl.trim())}
+                placeholder={t('section.publicUrlPlaceholder')}
+                className="h-9 text-sm"
+              />
+            </label>
+            <p className="text-[11px] text-muted-foreground">{t('section.publicUrlHint')}</p>
+          </div>
+        )}
       </div>
 
       <div className="flex gap-2">
@@ -211,7 +342,7 @@ export default function SessionShareSection({ sessionId, permissionMode, permiss
           type="button"
           size="sm"
           className="h-9 flex-shrink-0"
-          disabled={isCreating}
+          disabled={isCreating || !linkBase}
           onClick={() => void create()}
         >
           {isCreating ? <Loader2 className="h-4 w-4 animate-spin" /> : <Link2 className="h-4 w-4" />}
@@ -235,8 +366,8 @@ export default function SessionShareSection({ sessionId, permissionMode, permiss
                 className="flex items-center gap-2 rounded-md border border-border/60 px-2 py-1.5"
               >
                 <div className="min-w-0 flex-1">
-                  <div className="truncate font-mono text-[11px] text-foreground" title={buildShareUrl(share.token, publicBaseUrl, shareOrigin)}>
-                    {buildShareUrl(share.token, publicBaseUrl, shareOrigin)}
+                  <div className="truncate font-mono text-[11px] text-foreground" title={shareUrl(share.token) ?? undefined}>
+                    {shareUrl(share.token) ?? t('section.noAddress')}
                   </div>
                   <div className="text-[11px] text-muted-foreground">
                     {share.expiresAt
@@ -249,6 +380,7 @@ export default function SessionShareSection({ sessionId, permissionMode, permiss
                   size="sm"
                   variant="outline"
                   className="h-7 flex-shrink-0 px-2 text-xs"
+                  disabled={!linkBase}
                   onClick={() => void copy(share)}
                 >
                   {copiedId === share.id ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}

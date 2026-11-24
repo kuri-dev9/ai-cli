@@ -696,6 +696,9 @@ export const api = {
     create: (body: { sessionId: string; permissionMode: string; expiresInHours: number | null }) =>
       post('/api/session-shares', body),
     revoke: (id: number) => del(`/api/session-shares/${id}`),
+    // 바깥 공유용 터널(cloudflared quick tunnel). 서버에 하나만 뜬다.
+    startTunnel: () => post('/api/session-shares/tunnel', {}),
+    stopTunnel: () => del('/api/session-shares/tunnel'),
     // 세션 권한이 바뀌면 열린 링크도 따라가게 한다. 링크가 없으면 아무 일도 없다.
     syncPermission: (sessionId: string, permissionMode: string) =>
       put('/api/session-shares/permission', { sessionId, permissionMode }),
