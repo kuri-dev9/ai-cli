@@ -49,6 +49,19 @@ function writePublicBaseUrl(value: string): void {
   }
 }
 
+const LOOPBACK_HOSTNAMES = new Set(['localhost', '127.0.0.1', '[::1]', '::1']);
+
+/**
+ * 외부 주소가 없을 때 쓸 기본 주소. 지금 화면을 `localhost` 로 열었으면 그 주소는
+ * 남이 못 여니, 서버가 알려 준 같은 망 주소(`lanHost`)로 바꾼다. 포트·프로토콜은 그대로 둔다.
+ */
+export function resolveShareOrigin(location: { protocol: string; hostname: string; port: string; origin: string }, lanHost: string | null): string {
+  if (!lanHost || !LOOPBACK_HOSTNAMES.has(location.hostname)) {
+    return location.origin;
+  }
+  return `${location.protocol}//${lanHost}${location.port ? `:${location.port}` : ''}`;
+}
+
 /** 링크 주소. 외부 주소를 넣었으면 그쪽, 아니면 지금 연 주소를 쓴다. */
 export function buildShareUrl(token: string, publicBaseUrl: string, origin: string = window.location.origin): string {
   const base = (publicBaseUrl.trim() || origin).replace(/\/+$/, '');
@@ -71,11 +84,16 @@ export default function SessionShareSection({ sessionId, permissionMode, permiss
   const [isCreating, setIsCreating] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [copiedId, setCopiedId] = useState<number | null>(null);
+  const [lanHost, setLanHost] = useState<string | null>(null);
+  const shareOrigin = resolveShareOrigin(window.location, lanHost);
 
   const load = useCallback(async () => {
     try {
-      const payload = await readApiJson<{ shares?: ShareLink[] }>(await api.sessionShares.list(sessionId));
+      const payload = await readApiJson<{ shares?: ShareLink[]; lanHost?: string | null }>(
+        await api.sessionShares.list(sessionId),
+      );
       setShares(Array.isArray(payload.shares) ? payload.shares : []);
+      setLanHost(typeof payload.lanHost === 'string' && payload.lanHost ? payload.lanHost : null);
     } catch {
       setShares([]);
       setError(t('section.loadFailed'));
@@ -112,7 +130,7 @@ export default function SessionShareSection({ sessionId, permissionMode, permiss
       }));
       setShares((previous) => [payload.share, ...(previous ?? [])]);
       // 만들자마자 복사해 둔다. 링크를 만든 이유가 곧 누군가에게 보내는 것이다.
-      if (await copyTextToClipboard(buildShareUrl(payload.share.token, publicBaseUrl))) {
+      if (await copyTextToClipboard(buildShareUrl(payload.share.token, publicBaseUrl, shareOrigin))) {
         setCopiedId(payload.share.id);
       }
     } catch {
@@ -133,7 +151,7 @@ export default function SessionShareSection({ sessionId, permissionMode, permiss
   };
 
   const copy = async (share: ShareLink) => {
-    if (await copyTextToClipboard(buildShareUrl(share.token, publicBaseUrl))) {
+    if (await copyTextToClipboard(buildShareUrl(share.token, publicBaseUrl, shareOrigin))) {
       setCopiedId(share.id);
     }
   };
@@ -172,7 +190,7 @@ export default function SessionShareSection({ sessionId, permissionMode, permiss
           />
         </label>
         <p className="text-[11px] text-muted-foreground">
-          {t('section.publicUrlHint', { origin: window.location.origin })}
+          {t('section.publicUrlHint', { origin: shareOrigin })}
         </p>
       </div>
 
@@ -217,8 +235,8 @@ export default function SessionShareSection({ sessionId, permissionMode, permiss
                 className="flex items-center gap-2 rounded-md border border-border/60 px-2 py-1.5"
               >
                 <div className="min-w-0 flex-1">
-                  <div className="truncate font-mono text-[11px] text-foreground" title={buildShareUrl(share.token, publicBaseUrl)}>
-                    {buildShareUrl(share.token, publicBaseUrl)}
+                  <div className="truncate font-mono text-[11px] text-foreground" title={buildShareUrl(share.token, publicBaseUrl, shareOrigin)}>
+                    {buildShareUrl(share.token, publicBaseUrl, shareOrigin)}
                   </div>
                   <div className="text-[11px] text-muted-foreground">
                     {share.expiresAt

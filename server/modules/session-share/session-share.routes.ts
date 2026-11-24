@@ -1,3 +1,5 @@
+import os from 'node:os';
+
 import express from 'express';
 import type { Request } from 'express';
 
@@ -71,6 +73,29 @@ function toShareResponse(row: SessionShareRow) {
   };
 }
 
+/**
+ * 같은 망의 다른 기기가 이 서버에 닿는 IPv4 주소. 주인이 `localhost` 로 열어 둔
+ * 화면에서 링크를 만들면 그 주소로는 남이 못 들어오므로, 화면이 이 값으로 바꿔 쓴다.
+ * 서버가 루프백에만 묶여 있으면 바깥에서 닿지 않으니 알려 주지 않는다.
+ */
+export function readLanHost(
+  bindHost: string | undefined = process.env.HOST,
+  interfaces: ReturnType<typeof os.networkInterfaces> = os.networkInterfaces(),
+): string | null {
+  const host = bindHost?.trim() || '0.0.0.0';
+  if (host !== '0.0.0.0' && host !== '::') {
+    return null;
+  }
+  for (const entries of Object.values(interfaces)) {
+    for (const entry of entries ?? []) {
+      if (entry.family === 'IPv4' && !entry.internal && !entry.address.startsWith('169.254.')) {
+        return entry.address;
+      }
+    }
+  }
+  return null;
+}
+
 export function createSessionShareRouter() {
   const router = express.Router();
 
@@ -78,7 +103,10 @@ export function createSessionShareRouter() {
     '/',
     asyncHandler(async (req, res) => {
       const sessionId = readSessionId(req.query.sessionId);
-      res.json({ shares: sessionSharesDb.listActiveBySession(sessionId).map(toShareResponse) });
+      res.json({
+        shares: sessionSharesDb.listActiveBySession(sessionId).map(toShareResponse),
+        lanHost: readLanHost(),
+      });
     }),
   );
 

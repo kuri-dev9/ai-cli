@@ -6,7 +6,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 
 import '@/modules/i18n';
 import { SessionShareSection } from '@/modules/session-share';
-import { buildShareUrl } from '@/modules/session-share/SessionShareSection';
+import { buildShareUrl, resolveShareOrigin } from '@/modules/session-share/SessionShareSection';
 
 /**
  * 세션 설정 안의 "외부 공유".
@@ -87,6 +87,15 @@ const renderSection = (permissionMode = 'default') => render(React.createElement
 test('링크 주소는 외부 주소가 있으면 그쪽으로 만든다', () => {
   assert.equal(buildShareUrl('tok', '', 'http://localhost:18200'), 'http://localhost:18200/share/tok');
   assert.equal(buildShareUrl('tok', 'https://tunnel.example.com/', 'http://localhost:18200'), 'https://tunnel.example.com/share/tok');
+});
+
+test('localhost 로 연 화면이면 링크 기본 주소를 같은 망 주소로 바꾼다', () => {
+  const local = { protocol: 'http:', hostname: 'localhost', port: '18200', origin: 'http://localhost:18200' };
+  assert.equal(resolveShareOrigin(local, '192.168.25.77'), 'http://192.168.25.77:18200');
+  assert.equal(resolveShareOrigin(local, null), 'http://localhost:18200');
+
+  const remote = { protocol: 'https:', hostname: 'ai.example.com', port: '', origin: 'https://ai.example.com' };
+  assert.equal(resolveShareOrigin(remote, '192.168.25.77'), 'https://ai.example.com');
 });
 
 test('링크를 만들면 이 세션의 권한으로 만들고 바로 복사한다', async () => {
