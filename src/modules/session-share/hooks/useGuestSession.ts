@@ -25,6 +25,10 @@ export type GuestSessionState = {
   status: GuestSessionStatus;
   title: string | null;
   expiresAt: string | null;
+  /** false 면 읽기만 하는 링크다. 입력창을 그리지 않는다. */
+  allowQuestions: boolean;
+  /** true 면 서버가 도구 내역 없이 답만 보낸다. 실행 중엔 "답을 쓰는 중" 만 보인다. */
+  answersOnly: boolean;
   hasMore: boolean;
   /** 기록에 남은 대화. */
   messages: GuestMessage[];
@@ -229,6 +233,8 @@ export function useGuestSession(token: string): GuestSessionState {
     status,
     title: snapshot?.title ?? null,
     expiresAt: snapshot?.expiresAt ?? null,
+    allowQuestions: snapshot?.allowQuestions !== false,
+    answersOnly: snapshot?.answersOnly === true,
     hasMore: snapshot?.hasMore ?? false,
     messages: snapshot?.messages ?? [],
     liveMessages,

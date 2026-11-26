@@ -134,6 +134,35 @@ test('바깥 모드는 터널을 켜기 전에는 링크를 만들지 않고, �
   await waitFor(() => assert.deepEqual(calls.copy.mock.calls.at(-1), ['https://abc-def.trycloudflare.com/share/new-token']));
 });
 
+test('바깥 링크는 기본이 읽기 전용·답변만이고, 고른 대로 만든다', async () => {
+  renderSection('acceptEdits');
+  await screen.findByText('열려 있는 링크가 없습니다.');
+
+  fireEvent.click(screen.getByRole('radio', { name: '바깥' }));
+  fireEvent.change(screen.getByLabelText('외부 주소 직접 입력 (선택)'), { target: { value: 'https://tunnel.example.com' } });
+  assert.equal((screen.getByRole('checkbox', { name: /질문 받기/ }) as HTMLInputElement).checked, false);
+  assert.equal((screen.getByRole('checkbox', { name: /답변만 보이기/ }) as HTMLInputElement).checked, true);
+
+  fireEvent.click(screen.getByRole('button', { name: '링크 만들기' }));
+  await waitFor(() => assert.equal(calls.create.mock.calls.length, 1));
+  assert.equal(calls.create.mock.calls[0][0].allowQuestions, false);
+  assert.equal(calls.create.mock.calls[0][0].answersOnly, true);
+
+  fireEvent.click(screen.getByRole('checkbox', { name: /질문 받기/ }));
+  fireEvent.click(screen.getByRole('button', { name: '링크 만들기' }));
+  await waitFor(() => assert.equal(calls.create.mock.calls.length, 2));
+  assert.equal(calls.create.mock.calls[1][0].allowQuestions, true);
+});
+
+test('같은 망 링크는 옵션 없이 예전처럼 만든다', async () => {
+  renderSection('acceptEdits');
+  await screen.findByText('열려 있는 링크가 없습니다.');
+
+  fireEvent.click(screen.getByRole('button', { name: '링크 만들기' }));
+  await waitFor(() => assert.equal(calls.create.mock.calls.length, 1));
+  assert.equal('allowQuestions' in calls.create.mock.calls[0][0], false);
+});
+
 test('링크를 만들면 이 세션의 권한으로 만들고 바로 복사한다', async () => {
   renderSection('acceptEdits');
   await screen.findByText('열려 있는 링크가 없습니다.');
@@ -148,6 +177,8 @@ test('링크를 만들면 이 세션의 권한으로 만들고 바로 복사한�
     sessionId: 'session-1',
     permissionMode: 'acceptEdits',
     expiresInHours: 168,
+    allowQuestions: false,
+    answersOnly: true,
   });
   await waitFor(() => assert.deepEqual(calls.copy.mock.calls.at(-1), ['https://tunnel.example.com/share/new-token']));
   await screen.findByRole('button', { name: '복사됨' });

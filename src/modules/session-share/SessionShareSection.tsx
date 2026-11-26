@@ -18,6 +18,9 @@ type ShareLink = {
   id: number;
   token: string;
   permissionMode: string;
+  /** 예전 서버가 준 링크엔 없다. 없으면 질문 받기·전부 보이기로 본다. */
+  allowQuestions?: boolean;
+  answersOnly?: boolean;
   expiresAt: string | null;
   createdAt: string;
 };
@@ -55,6 +58,34 @@ function writeShareMode(mode: ShareMode): void {
     localStorage.setItem(SHARE_MODE_KEY, mode);
   } catch {
     // 저장하지 못해도 이번 화면에서는 고른 모드로 만든다.
+  }
+}
+
+/**
+ * 바깥으로 여는 링크의 선택. 처음 보는 사람에게 가는 링크라 기본은 "읽기만,
+ * 답만" 이다. 한 번 바꾸면 이 브라우저에 남긴다.
+ */
+type PublicLinkOptions = { allowQuestions: boolean; answersOnly: boolean };
+const PUBLIC_LINK_OPTIONS_KEY = 'sessionShare.publicLinkOptions';
+const DEFAULT_PUBLIC_LINK_OPTIONS: PublicLinkOptions = { allowQuestions: false, answersOnly: true };
+
+function readPublicLinkOptions(): PublicLinkOptions {
+  try {
+    const parsed = JSON.parse(localStorage.getItem(PUBLIC_LINK_OPTIONS_KEY) ?? 'null') as Partial<PublicLinkOptions> | null;
+    return {
+      allowQuestions: typeof parsed?.allowQuestions === 'boolean' ? parsed.allowQuestions : DEFAULT_PUBLIC_LINK_OPTIONS.allowQuestions,
+      answersOnly: typeof parsed?.answersOnly === 'boolean' ? parsed.answersOnly : DEFAULT_PUBLIC_LINK_OPTIONS.answersOnly,
+    };
+  } catch {
+    return DEFAULT_PUBLIC_LINK_OPTIONS;
+  }
+}
+
+function writePublicLinkOptions(options: PublicLinkOptions): void {
+  try {
+    localStorage.setItem(PUBLIC_LINK_OPTIONS_KEY, JSON.stringify(options));
+  } catch {
+    // 저장하지 못해도 이번 링크는 고른 대로 만든다.
   }
 }
 
@@ -120,6 +151,7 @@ export default function SessionShareSection({ sessionId, permissionMode, permiss
   const [lanBlocked, setLanBlocked] = useState(false);
   const [mode, setMode] = useState<ShareMode>(readShareMode);
   const [tunnel, setTunnel] = useState<TunnelStatus>(TUNNEL_OFF);
+  const [publicOptions, setPublicOptions] = useState<PublicLinkOptions>(readPublicLinkOptions);
   const lanOrigin = resolveShareOrigin(window.location, lanHost);
   // 바깥 모드에서 주소가 아직 없으면 링크를 만들지 않는다. 같은 망 주소로 몰래
   // 바꿔 주면 받은 사람이 못 여는 링크를 보내게 된다.
@@ -164,6 +196,14 @@ export default function SessionShareSection({ sessionId, permissionMode, permiss
       .catch(() => {});
   }, [permissionMode, sessionId, shares]);
 
+  const changePublicOption = (key: keyof PublicLinkOptions, value: boolean) => {
+    setPublicOptions((previous) => {
+      const next = { ...previous, [key]: value };
+      writePublicLinkOptions(next);
+      return next;
+    });
+  };
+
   const changeMode = (next: ShareMode) => {
     setMode(next);
     writeShareMode(next);
@@ -196,6 +236,8 @@ export default function SessionShareSection({ sessionId, permissionMode, permiss
         sessionId,
         permissionMode,
         expiresInHours: expiry === 'never' ? null : Number(expiry),
+        // 같은 망 링크는 예전처럼 질문 받고 전부 보인다. 고르는 건 바깥 링크만.
+        ...(mode === 'public' ? publicOptions : {}),
       }));
       setShares((previous) => [payload.share, ...(previous ?? [])]);
       // 만들자마자 복사해 둔다. 링크를 만든 이유가 곧 누군가에게 보내는 것이다.
@@ -321,6 +363,32 @@ export default function SessionShareSection({ sessionId, permissionMode, permiss
               />
             </label>
             <p className="text-[11px] text-muted-foreground">{t('section.publicUrlHint')}</p>
+            <div className="space-y-1.5 rounded-md border border-border/60 px-3 py-2">
+              <label className="flex items-start gap-2 text-xs text-foreground">
+                <input
+                  type="checkbox"
+                  className="mt-0.5"
+                  checked={publicOptions.allowQuestions}
+                  onChange={(event) => changePublicOption('allowQuestions', event.target.checked)}
+                />
+                <span>
+                  {t('section.options.allowQuestions')}
+                  <span className="block text-[11px] text-muted-foreground">{t('section.options.allowQuestionsHint')}</span>
+                </span>
+              </label>
+              <label className="flex items-start gap-2 text-xs text-foreground">
+                <input
+                  type="checkbox"
+                  className="mt-0.5"
+                  checked={publicOptions.answersOnly}
+                  onChange={(event) => changePublicOption('answersOnly', event.target.checked)}
+                />
+                <span>
+                  {t('section.options.answersOnly')}
+                  <span className="block text-[11px] text-muted-foreground">{t('section.options.answersOnlyHint')}</span>
+                </span>
+              </label>
+            </div>
           </div>
         )}
       </div>
@@ -373,6 +441,8 @@ export default function SessionShareSection({ sessionId, permissionMode, permiss
                     {share.expiresAt
                       ? t('section.expiresAt', { date: formatDate(share.expiresAt) })
                       : t('section.noExpiry')}
+                    {share.allowQuestions === false && ` · ${t('section.options.readOnlyBadge')}`}
+                    {share.answersOnly === true && ` · ${t('section.options.answersOnlyBadge')}`}
                   </div>
                 </div>
                 <Button

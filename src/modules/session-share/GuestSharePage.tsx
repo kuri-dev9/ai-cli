@@ -166,7 +166,7 @@ export default function GuestSharePage({ token }: { token: string }) {
         <div className="mx-auto max-w-3xl">
           <h1 className="truncate text-base font-semibold">{title}</h1>
           <p className="text-xs text-muted-foreground">
-            {t('guest.subtitle')}
+            {session.allowQuestions ? t('guest.subtitle') : t('guest.subtitleReadOnly')}
             {session.expiresAt && ` · ${t('guest.expiresAt', { date: formatDate(session.expiresAt, i18n.language) })}`}
           </p>
         </div>
@@ -220,37 +220,39 @@ export default function GuestSharePage({ token }: { token: string }) {
         </div>
       </main>
 
-      <footer className="border-t border-border px-4 py-3">
-        <form onSubmit={(event) => void submit(event)} className="mx-auto max-w-3xl space-y-2">
-          {sendErrorText && (
-            <p className="text-sm text-red-600 dark:text-red-400">{sendErrorText}</p>
-          )}
-          {isTooLong && !sendErrorText && (
-            <p className="text-sm text-red-600 dark:text-red-400">
-              {t('guest.tooLong', { max: GUEST_MESSAGE_MAX_LENGTH })}
-            </p>
-          )}
-          <div className="flex items-end gap-2">
-            <textarea
-              value={input}
-              onChange={(event) => setInput(event.target.value)}
-              onKeyDown={handleKeyDown}
-              placeholder={t('guest.placeholder')}
-              aria-label={t('guest.placeholder')}
-              rows={2}
-              className="max-h-48 min-h-[44px] flex-1 resize-y rounded-md border border-input bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
-            />
-            <button
-              type="submit"
-              disabled={!canSend}
-              className="inline-flex h-10 items-center gap-1.5 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground disabled:opacity-50"
-            >
-              {session.isSending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
-              {session.isSending ? t('guest.sending') : t('guest.send')}
-            </button>
-          </div>
-        </form>
-      </footer>
+      {session.allowQuestions && (
+        <footer className="border-t border-border px-4 py-3">
+          <form onSubmit={(event) => void submit(event)} className="mx-auto max-w-3xl space-y-2">
+            {sendErrorText && (
+              <p className="text-sm text-red-600 dark:text-red-400">{sendErrorText}</p>
+            )}
+            {isTooLong && !sendErrorText && (
+              <p className="text-sm text-red-600 dark:text-red-400">
+                {t('guest.tooLong', { max: GUEST_MESSAGE_MAX_LENGTH })}
+              </p>
+            )}
+            <div className="flex items-end gap-2">
+              <textarea
+                value={input}
+                onChange={(event) => setInput(event.target.value)}
+                onKeyDown={handleKeyDown}
+                placeholder={t('guest.placeholder')}
+                aria-label={t('guest.placeholder')}
+                rows={2}
+                className="max-h-48 min-h-[44px] flex-1 resize-y rounded-md border border-input bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+              />
+              <button
+                type="submit"
+                disabled={!canSend}
+                className="inline-flex h-10 items-center gap-1.5 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground disabled:opacity-50"
+              >
+                {session.isSending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
+                {session.isSending ? t('guest.sending') : t('guest.send')}
+              </button>
+            </div>
+          </form>
+        </footer>
+      )}
     </div>
   );
 }

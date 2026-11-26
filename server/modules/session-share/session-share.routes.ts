@@ -70,6 +70,8 @@ function toShareResponse(row: SessionShareRow) {
     id: row.id,
     token: row.token,
     permissionMode: row.permission_mode,
+    allowQuestions: row.allow_questions !== 0,
+    answersOnly: row.answers_only !== 0,
     expiresAt: row.expires_at,
     createdAt: row.created_at,
   };
@@ -164,6 +166,9 @@ export function createSessionShareRouter() {
         userId: readRequestUserId(req),
         permissionMode: readPermissionMode(body.permissionMode),
         expiresInHours: readExpiresInHours(body.expiresInHours ?? null),
+        // 빠뜨리면 예전처럼: 질문 받고, 전부 보인다.
+        allowQuestions: body.allowQuestions !== false,
+        answersOnly: body.answersOnly === true,
       });
       res.status(201).json({ share: toShareResponse(share) });
     }),

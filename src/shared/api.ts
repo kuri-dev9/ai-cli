@@ -693,8 +693,13 @@ export const api = {
   // `modules/session-share/guestApi.ts` 에 있다.
   sessionShares: {
     list: (sessionId: string) => get(`/api/session-shares?sessionId=${encodeURIComponent(sessionId)}`),
-    create: (body: { sessionId: string; permissionMode: string; expiresInHours: number | null }) =>
-      post('/api/session-shares', body),
+    create: (body: {
+      sessionId: string;
+      permissionMode: string;
+      expiresInHours: number | null;
+      allowQuestions?: boolean;
+      answersOnly?: boolean;
+    }) => post('/api/session-shares', body),
     revoke: (id: number) => del(`/api/session-shares/${id}`),
     // 바깥 공유용 터널(cloudflared quick tunnel). 서버에 하나만 뜬다.
     startTunnel: () => post('/api/session-shares/tunnel', {}),

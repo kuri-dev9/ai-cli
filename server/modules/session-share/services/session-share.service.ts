@@ -103,6 +103,17 @@ function describeToolInput(input: unknown): string | null {
   return null;
 }
 
+/**
+ * 게스트에게 보이지 않아야 할 자리표시 글. 사용자가 실행을 끊었을 때 기록에
+ * 남는 것들이라 대화 내용이 아니다.
+ */
+const NOISE_TEXT_PATTERNS = [
+  /^No response requested\.?$/i,
+  /^\[Request interrupted by user[^\]]*\]$/i,
+];
+
+const isNoiseText = (content: string) => NOISE_TEXT_PATTERNS.some((pattern) => pattern.test(content.trim()));
+
 /** 기록 한 줄을 게스트 화면용으로 줄인다. 보여줄 것이 없으면 `null`. */
 export function toGuestMessage(message: NormalizedMessage): GuestMessage | null {
   const timestamp = message.timestamp ?? new Date().toISOString();
@@ -116,7 +127,7 @@ export function toGuestMessage(message: NormalizedMessage): GuestMessage | null 
       return null;
     }
     const content = (message.displayText ?? message.content ?? '').trim();
-    if (!content) {
+    if (!content || isNoiseText(content)) {
       return null;
     }
     return {
@@ -170,6 +181,8 @@ export function createSessionShare(input: {
   userId: number | null;
   permissionMode: SharePermissionMode;
   expiresInHours: number | null;
+  allowQuestions?: boolean;
+  answersOnly?: boolean;
 }): SessionShareRow {
   if (!sessionsDb.getSessionById(input.sessionId)) {
     throw new AppError(`Session "${input.sessionId}" was not found.`, {
@@ -187,20 +200,58 @@ export function createSessionShare(input: {
     permissionMode: input.permissionMode,
     createdBy: input.userId,
     expiresAt,
+    allowQuestions: input.allowQuestions,
+    answersOnly: input.answersOnly,
   });
+}
+
+
+/**
+ * "답만 보이기" 링크용으로 기록을 줄인다.
+ *
+ * 도구 줄과 오류는 빼고, 질문 하나에 대한 답은 그 턴의 마지막 글 하나만 남긴다.
+ * 도구를 쓰는 사이사이에 쓴 "이제 ~하겠습니다" 같은 중간 글은 바깥 사람에게는
+ * 잡음이다. 턴의 끝은 다음 질문이 나오거나 기록이 끝나는 곳이다.
+ */
+export function toAnswersOnly(messages: GuestMessage[]): GuestMessage[] {
+  const result: GuestMessage[] = [];
+  let lastAnswer: GuestMessage | null = null;
+  const flush = () => {
+    if (lastAnswer) {
+      result.push(lastAnswer);
+      lastAnswer = null;
+    }
+  };
+
+  for (const message of messages) {
+    if (message.kind !== 'text') {
+      continue;
+    }
+    if (message.role === 'user') {
+      flush();
+      result.push(message);
+    } else {
+      lastAnswer = message;
+    }
+  }
+  flush();
+  return result;
 }
 
 /** 게스트가 링크를 처음 열 때 받는 것: 세션 제목, 최근 대화, 지금 실행 상태. */
 export async function readGuestSnapshot(token: string, runtime: ProviderRuntimeGateway) {
   const { share, sessionId } = resolveActiveShare(token);
   const history = await sessionsService.fetchHistory(sessionId, { limit: GUEST_HISTORY_LIMIT, offset: 0 });
-  const messages = (history.messages as NormalizedMessage[])
+  const allMessages = (history.messages as NormalizedMessage[])
     .map(toGuestMessage)
     .filter((message): message is GuestMessage => message !== null);
+  const messages = share.answers_only ? toAnswersOnly(allMessages) : allMessages;
 
   return {
     title: readSessionTitle(sessionId),
     expiresAt: share.expires_at,
+    allowQuestions: share.allow_questions !== 0,
+    answersOnly: share.answers_only !== 0,
     messages,
     hasMore: history.hasMore,
     ...readRunState(sessionId),
@@ -220,7 +271,7 @@ export function readGuestEvents(
   runtime: ProviderRuntimeGateway,
   cursor: { runKey: string | null; afterSeq: number },
 ) {
-  const { sessionId } = resolveActiveShare(token);
+  const { share, sessionId } = resolveActiveShare(token);
   const state = readRunState(sessionId);
   // 다른 실행이 시작됐으면 처음부터 받는다. 들고 온 `seq` 는 앞 실행의 것이다.
   const afterSeq = cursor.runKey && cursor.runKey === state.runKey
@@ -229,6 +280,15 @@ export function readGuestEvents(
 
   const events: GuestLiveEvent[] = [];
   for (const event of chatRunRegistry.replayEvents(sessionId, afterSeq)) {
+    // "답만 보이기" 면 실행 중에는 질문만 보낸다. 어느 글이 마지막 답인지는
+    // 실행이 끝나야 알 수 있고, 끝나면 게스트 화면이 기록을 다시 읽는다.
+    if (share.answers_only) {
+      const message = toGuestMessage(event);
+      if (message?.kind === 'text' && message.role === 'user') {
+        events.push(message);
+      }
+      continue;
+    }
     if (event.kind === 'stream_delta' && event.content) {
       events.push({ kind: 'delta', content: event.content });
       continue;
@@ -276,6 +336,9 @@ export async function sendGuestMessage(
   runtime: ProviderRuntimeGateway,
 ): Promise<void> {
   const { share, sessionId } = resolveActiveShare(token);
+  if (share.allow_questions === 0) {
+    throw new AppError('This share link is read-only.', { code: 'SHARE_READ_ONLY', statusCode: 403 });
+  }
   const prompt = content.trim();
   if (!prompt) {
     throw new AppError('Message is empty.', { code: 'SHARE_MESSAGE_EMPTY', statusCode: 400 });

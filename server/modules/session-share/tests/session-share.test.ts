@@ -18,6 +18,7 @@ import {
   readGuestSnapshot,
   resolveActiveShare,
   sendGuestMessage,
+  toAnswersOnly,
   toGuestMessage,
 } from '@/modules/session-share/services/session-share.service.js';
 import { chatRunRegistry } from '@/modules/websocket/index.js';
@@ -243,4 +244,80 @@ test('게스트에게는 대화와 도구 이름만 내려가고 도구 결과�
     toGuestMessage({ ...base, id: 'c1', kind: 'text', role: 'user', content: '요약', isCompactSummary: true }),
     null,
   );
+});
+
+test('읽기 전용 링크는 질문을 거절하고, 처음 열 때 그 사실을 알려 준다', async () => {
+  await withIsolatedDatabase(async () => {
+    const { runtime, calls } = createFakeRuntime();
+    const share = createSessionShare({
+      sessionId: SESSION_ID,
+      userId: 1,
+      permissionMode: 'default',
+      expiresInHours: 1,
+      allowQuestions: false,
+      answersOnly: true,
+    });
+
+    await assert.rejects(sendGuestMessage(share.token, '질문', runtime as never), { code: 'SHARE_READ_ONLY' });
+    assert.equal(calls.length, 0);
+
+    const snapshot = await readGuestSnapshot(share.token, runtime as never);
+    assert.equal(snapshot.allowQuestions, false);
+    assert.equal(snapshot.answersOnly, true);
+
+    // 옵션을 주지 않은 링크는 예전처럼 질문을 받고 전부 보인다.
+    const plain = createSessionShare({ sessionId: SESSION_ID, userId: 1, permissionMode: 'default', expiresInHours: 1 });
+    const plainSnapshot = await readGuestSnapshot(plain.token, runtime as never);
+    assert.equal(plainSnapshot.allowQuestions, true);
+    assert.equal(plainSnapshot.answersOnly, false);
+  });
+});
+
+test('답변만 보이기는 도구 줄과 중간 글을 빼고 질문마다 마지막 답만 남긴다', () => {
+  const at = '2026-11-26T00:00:00.000Z';
+  const text = (id: string, role: 'user' | 'assistant', content: string) => ({ id, kind: 'text' as const, role, content, timestamp: at });
+
+  const result = toAnswersOnly([
+    text('u1', 'user', '스크립트 고쳐줘'),
+    { id: 't1', kind: 'tool', toolName: 'Bash', detail: 'cat run.bat', timestamp: at },
+    text('a1', 'assistant', 'Now simplify the updater.'),
+    { id: 't2', kind: 'tool', toolName: 'Bash', detail: 'python3 - <<EOF', timestamp: at },
+    text('a2', 'assistant', '고쳤습니다.'),
+    { id: 'e1', kind: 'error', content: 'oops', timestamp: at },
+    text('u2', 'user', '하나 더'),
+    text('a3', 'assistant', '마지막 답'),
+  ]);
+
+  assert.deepEqual(result.map((message) => message.id), ['u1', 'a2', 'u2', 'a3']);
+});
+
+test('실행을 끊었을 때 남는 자리표시 글은 게스트에게 보이지 않는다', () => {
+  const base = { sessionId: SESSION_ID, timestamp: '2026-11-26T00:00:00.000Z', provider: 'claude' as const };
+  assert.equal(toGuestMessage({ ...base, id: 'a', kind: 'text', role: 'assistant', content: 'No response requested.' }), null);
+  assert.equal(toGuestMessage({ ...base, id: 'u', kind: 'text', role: 'user', content: '[Request interrupted by user]' }), null);
+});
+
+test('답변만 보이기 링크는 실행 중에 질문만 내려보내고 도구·답 조각은 보내지 않는다', async () => {
+  await withIsolatedDatabase(async () => {
+    const { runtime, release } = createFakeRuntime();
+    const owner = createSessionShare({ sessionId: SESSION_ID, userId: 1, permissionMode: 'default', expiresInHours: 1 });
+    const viewer = createSessionShare({
+      sessionId: SESSION_ID,
+      userId: 1,
+      permissionMode: 'default',
+      expiresInHours: 1,
+      answersOnly: true,
+    });
+
+    await sendGuestMessage(owner.token, '이 함수 설명해줘', runtime as never);
+    await settle();
+
+    const full = readGuestEvents(owner.token, runtime as never, { runKey: null, afterSeq: 0 });
+    assert.ok(full.events.some((event) => event.kind === 'delta'));
+
+    const clean = readGuestEvents(viewer.token, runtime as never, { runKey: null, afterSeq: 0 });
+    assert.ok(clean.events.every((event) => event.kind === 'text' && event.role === 'user'));
+    release();
+    await settle();
+  });
 });

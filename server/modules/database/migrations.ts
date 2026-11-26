@@ -667,6 +667,12 @@ export const runMigrations = (db: Database) => {
     db.exec('CREATE INDEX IF NOT EXISTS idx_message_sources_session ON message_sources(session_id)');
     // 세션 공유 링크. 기존 설치에는 없던 표라 여기서 만든다.
     db.exec(SESSION_SHARES_TABLE_SCHEMA_SQL);
+    {
+      // 링크마다: 게스트 질문을 받을지, 도구 내역 없이 답만 보일지.
+      const shareColumns = getTableInfo(db, 'session_shares').map((column) => column.name);
+      addColumnToTableIfNotExists(db, 'session_shares', shareColumns, 'allow_questions', 'INTEGER NOT NULL DEFAULT 1');
+      addColumnToTableIfNotExists(db, 'session_shares', shareColumns, 'answers_only', 'INTEGER NOT NULL DEFAULT 0');
+    }
     // 팀 룸. 기존 설치에는 없던 표라 여기서 만든다.
     db.exec(ROOMS_TABLE_SCHEMA_SQL);
     db.exec(ROOM_PARTICIPANTS_TABLE_SCHEMA_SQL);

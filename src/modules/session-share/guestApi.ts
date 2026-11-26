@@ -30,6 +30,9 @@ export type GuestRunState = {
 export type GuestSnapshot = GuestRunState & {
   title: string | null;
   expiresAt: string | null;
+  /** 예전 서버엔 없다. 없으면 질문을 받는 링크로 본다. */
+  allowQuestions?: boolean;
+  answersOnly?: boolean;
   messages: GuestMessage[];
   hasMore: boolean;
 };

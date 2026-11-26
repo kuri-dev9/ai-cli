@@ -16,9 +16,13 @@ export type SessionShareRow = {
   expires_at: string | null;
   revoked_at: string | null;
   created_at: string;
+  /** 1 이면 게스트가 질문할 수 있다. */
+  allow_questions: number;
+  /** 1 이면 게스트에게 도구 내역·중간 글 없이 턴마다 마지막 답만 보인다. */
+  answers_only: number;
 };
 
-const COLUMNS = 'id, token, session_id, permission_mode, created_by, expires_at, revoked_at, created_at';
+const COLUMNS = 'id, token, session_id, permission_mode, created_by, expires_at, revoked_at, created_at, allow_questions, answers_only';
 
 /**
  * 지금 쓸 수 있는 링크인지.
@@ -43,13 +47,23 @@ export const sessionSharesDb = {
     permissionMode: string;
     createdBy: number | null;
     expiresAt: string | null;
+    allowQuestions?: boolean;
+    answersOnly?: boolean;
   }): SessionShareRow {
     const result = getConnection()
       .prepare(
-        `INSERT INTO session_shares (token, session_id, permission_mode, created_by, expires_at)
-         VALUES (?, ?, ?, ?, ?)`,
+        `INSERT INTO session_shares (token, session_id, permission_mode, created_by, expires_at, allow_questions, answers_only)
+         VALUES (?, ?, ?, ?, ?, ?, ?)`,
       )
-      .run(input.token, input.sessionId, input.permissionMode, input.createdBy, input.expiresAt);
+      .run(
+        input.token,
+        input.sessionId,
+        input.permissionMode,
+        input.createdBy,
+        input.expiresAt,
+        input.allowQuestions === false ? 0 : 1,
+        input.answersOnly ? 1 : 0,
+      );
     return this.getById(Number(result.lastInsertRowid))!;
   },
 

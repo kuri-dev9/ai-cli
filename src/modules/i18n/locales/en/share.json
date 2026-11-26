@@ -46,6 +46,14 @@
       "starting": "Opening tunnel... (up to 45s)",
       "failed": "Could not open the tunnel: {{error}}",
       "stopFailed": "Could not stop the tunnel"
+    },
+    "options": {
+      "allowQuestions": "Allow questions",
+      "allowQuestionsHint": "When off, the link is read-only: no input box, and the server rejects questions.",
+      "answersOnly": "Answers only",
+      "answersOnlyHint": "Hide tool activity and in-between notes; show only the final answer to each question.",
+      "readOnlyBadge": "Read-only",
+      "answersOnlyBadge": "Answers only"
     }
   },
   "guest": {
@@ -67,6 +75,7 @@
     "hasMore": "Earlier messages are not shown.",
     "expiresAt": "Link open until {{date}}",
     "empty": "No messages yet. Send the first question.",
-    "tool": "Tool used"
+    "tool": "Tool used",
+    "subtitleReadOnly": "Shared conversation · read-only"
   }
 }

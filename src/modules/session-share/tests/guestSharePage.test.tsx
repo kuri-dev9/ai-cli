@@ -174,3 +174,13 @@ test('작업 중이라 거절되면 그렇게 알린다', async () => {
   // 거절된 질문은 입력창에 남아 다시 보낼 수 있다.
   assert.equal((input as HTMLTextAreaElement).value, '하나 더');
 });
+
+test('읽기 전용 링크면 입력창 없이 읽기 전용이라고 알린다', async () => {
+  handler = () => ({ status: 200, body: snapshot({ allowQuestions: false, answersOnly: true }) });
+  render(React.createElement(GuestSharePage, { token: TOKEN }));
+
+  await screen.findByText('이 버그 봐줘');
+  await screen.findByText(/읽기 전용/);
+  assert.equal(screen.queryByRole('button', { name: '보내기' }), null);
+  assert.equal(screen.queryByLabelText(/질문을 입력하세요/), null);
+});
