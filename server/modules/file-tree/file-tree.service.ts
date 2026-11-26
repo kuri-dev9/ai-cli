@@ -17,6 +17,11 @@ const HARD_EXCLUDED_DIRECTORY_NAMES = new Set([
   'node_modules', '.git', '.svn', '.hg',
 ]);
 
+// 채팅의 상대 경로를 프로젝트 아래에서 찾아볼 때의 한도. 몇 단계 안쪽 하위
+// 프로젝트면 충분하고, 그 이상은 훑는 비용이 찾을 확률보다 크다.
+const MAXIMUM_RELATIVE_LOOKUP_DEPTH = 4;
+const MAXIMUM_RELATIVE_LOOKUP_DIRECTORIES = 2_000;
+
 const IGNORED_DIRECTORY_NAMES = new Set([
   ...HARD_EXCLUDED_DIRECTORY_NAMES,
   'dist', 'build', '.next', '.nuxt', '.cache', '.parcel-cache',
@@ -455,6 +460,95 @@ export function createFileTreeService(dependencies: FileTreeServiceDependencies)
   }
 
   /**
+   * 채팅에 나온 상대 경로가 프로젝트 루트 기준으로 없을 때 실제 파일을 찾는다.
+   *
+   * 에이전트는 프로젝트 루트가 아닌 곳(그 아래 하위 폴더, 또는 루트를 품은 상위
+   * 폴더)을 작업 폴더로 삼고 그 기준의 상대 경로를 말하는 일이 잦다. 앱은 그
+   * 경로를 늘 선택된 프로젝트 루트에 붙여 열기 때문에 "없는 파일" 이 된다.
+   * 그래서 루트 아래 하위 폴더를 얕은 곳부터 훑고, 그래도 없으면 워크스페이스
+   * 루트까지 위로 올라가며 같은 상대 경로가 있는지 본다. 처음 찾은 것을 쓴다.
+   * 큰 트리에서 서버가 멈추지 않도록 깊이와 훑는 폴더 수를 제한한다.
+   */
+  async function locateRelativeFile(projectRoot: string, relativePath: string): Promise<string | null> {
+    const trimmed = relativePath.trim();
+    if (!trimmed || path.isAbsolute(trimmed) || trimmed.split(/[\\/]/).includes('..')) {
+      return null;
+    }
+
+    const isExistingFile = async (candidate: string): Promise<boolean> => {
+      try {
+        return !(await fileSystem.stat(candidate)).isDirectory();
+      } catch {
+        return false;
+      }
+    };
+
+    const root = path.resolve(projectRoot);
+    let frontier = [root];
+    let visited = 0;
+    for (let depth = 0; depth <= MAXIMUM_RELATIVE_LOOKUP_DEPTH && frontier.length > 0; depth += 1) {
+      const next: string[] = [];
+      for (const directory of frontier) {
+        if (visited >= MAXIMUM_RELATIVE_LOOKUP_DIRECTORIES) {
+          break;
+        }
+        visited += 1;
+        // 루트 자신은 이미 호출한 쪽이 보고 없다고 한 곳이다.
+        if (directory !== root && await isExistingFile(path.join(directory, trimmed))) {
+          return path.join(directory, trimmed);
+        }
+        try {
+          for await (const entry of fileSystem.openDirectory(directory)) {
+            // 디렉터리 항목의 `isDirectory()` 는 링크를 따라가지 않으므로 링크로 된 폴더는 들어가지 않는다.
+            if (entry.isDirectory() && !IGNORED_DIRECTORY_NAMES.has(entry.name)) {
+              next.push(path.join(directory, entry.name));
+            }
+          }
+        } catch {
+          // 못 읽는 폴더는 건너뛴다.
+        }
+      }
+      frontier = next;
+    }
+
+    const workspaceRoot = path.resolve(dependencies.workspace.rootPath);
+    let ancestor = path.dirname(root);
+    while (ancestor.startsWith(`${workspaceRoot}${path.sep}`) || ancestor === workspaceRoot) {
+      const candidate = path.join(ancestor, trimmed);
+      if (await isExistingFile(candidate)) {
+        return candidate;
+      }
+      if (ancestor === workspaceRoot) {
+        break;
+      }
+      ancestor = path.dirname(ancestor);
+    }
+
+    return null;
+  }
+
+  /**
+   * 프로젝트 파일 경로를 실제 경로로 바꾼다. 그대로 있으면 그 경로, 없으면
+   * `locateRelativeFile` 이 찾은 경로, 그래도 없으면 원래 경로(읽는 쪽이 404 를 낸다).
+   */
+  async function resolveProjectFilePath(projectRoot: string, filePath: string): Promise<string> {
+    const readOnlyPath = await resolveReadOnlyPath(filePath);
+    if (readOnlyPath) {
+      return readOnlyPath;
+    }
+    const resolvedPath = resolvePathInsideProject(projectRoot, filePath);
+    try {
+      await fileSystem.stat(resolvedPath);
+      return resolvedPath;
+    } catch (error) {
+      if (readErrorCode(error) !== 'ENOENT' && readErrorCode(error) !== 'ENOTDIR') {
+        return resolvedPath;
+      }
+    }
+    return await locateRelativeFile(projectRoot, filePath) ?? resolvedPath;
+  }
+
+  /**
    * The first entry under a folder that is neither playable media, a folder,
    * nor OS litter — the thing that makes deleting the whole folder unsafe.
    * Deeper than the library walk ever goes counts as unsafe too: the panel
@@ -703,8 +797,7 @@ export function createFileTreeService(dependencies: FileTreeServiceDependencies)
 
     async readTextFile(projectId, filePath) {
       const projectRoot = await resolveProjectRoot(projectId);
-      const resolvedPath = await resolveReadOnlyPath(filePath)
-        ?? resolvePathInsideProject(projectRoot, filePath);
+      const resolvedPath = await resolveProjectFilePath(projectRoot, filePath);
       try {
         const content = await fileSystem.readTextFile(resolvedPath);
         return { content, path: resolvedPath };
@@ -718,10 +811,7 @@ export function createFileTreeService(dependencies: FileTreeServiceDependencies)
 
     async openFile(projectId, filePath, options) {
       const projectRoot = await resolveProjectRoot(projectId);
-      return openResolvedFile(
-        await resolveReadOnlyPath(filePath) ?? resolvePathInsideProject(projectRoot, filePath),
-        options?.rangeHeader,
-      );
+      return openResolvedFile(await resolveProjectFilePath(projectRoot, filePath), options?.rangeHeader);
     },
 
     async openMediaFile(filePath, options) {

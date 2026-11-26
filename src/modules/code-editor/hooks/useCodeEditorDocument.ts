@@ -35,7 +35,10 @@ export const useCodeEditorDocument = ({ file, projectPath }: UseCodeEditorDocume
   // the fallback to `projectPath` preserves older callers that didn't yet
   // propagate the identifier.
   const fileProjectId = file.projectId ?? projectPath;
-  const filePath = file.path;
+  // 채팅의 상대 경로는 서버가 프로젝트 안팎에서 실제 파일을 찾아 열 수 있다.
+  // 그때 돌려준 실제 경로로 다시 읽고 저장해야, 루트에 같은 이름의 새 파일을 만들지 않는다.
+  const [resolvedPath, setResolvedPath] = useState<{ requested: string; actual: string } | null>(null);
+  const filePath = resolvedPath?.requested === file.path ? resolvedPath.actual : file.path;
   const fileName = file.name;
   const fileDiffNewString = file.diffInfo?.new_string;
   const fileDiffOldString = file.diffInfo?.old_string;
@@ -83,7 +86,7 @@ export const useCodeEditorDocument = ({ file, projectPath }: UseCodeEditorDocume
           throw new Error('Missing project identifier');
         }
 
-        const response = await api.readFile(fileProjectId, filePath);
+        const response = await api.readFile(fileProjectId, file.path);
         if (!response.ok) {
           throw new Error(`Failed to load file: ${response.status} ${response.statusText}`);
         }
@@ -91,17 +94,20 @@ export const useCodeEditorDocument = ({ file, projectPath }: UseCodeEditorDocume
         const data = await response.json();
         loadedContentRef.current = data.content;
         setContent(data.content);
+        if (typeof data.path === 'string' && data.path && data.path !== file.path) {
+          setResolvedPath({ requested: file.path, actual: data.path });
+        }
       } catch (error) {
         const message = getErrorMessage(error);
         console.error('Error loading file:', error);
-        setContent(`// Error loading file: ${message}\n// File: ${fileName}\n// Path: ${filePath}`);
+        setContent(`// Error loading file: ${message}\n// File: ${fileName}\n// Path: ${file.path}`);
       } finally {
         setLoading(false);
       }
     };
 
     loadFileContent();
-  }, [file.diffInfo, file.name, fileDiffNewString, fileDiffOldString, fileName, filePath, fileProjectId]);
+  }, [file.diffInfo, file.name, file.path, fileDiffNewString, fileDiffOldString, fileName, fileProjectId]);
 
   // 문서로 연 파일은 Claude 가 Write·Edit·sed 등 무엇으로 고치든 화면이 따라가도록
   // 디스크를 주기적으로 다시 읽는다. 사용자가 고치는 중(버퍼가 디스크와 다름)이면
