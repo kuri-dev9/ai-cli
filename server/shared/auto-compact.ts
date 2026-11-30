@@ -24,6 +24,9 @@ export const COMPACTABLE_PROVIDERS: ReadonlySet<string> = new Set(['claude', 'co
 export const AUTO_COMPACT_MAX_EVERY_TURNS = 50;
 export const AUTO_COMPACT_MAX_TOKENS = 1_000_000;
 
+/** 새로 만드는 세션의 토큰 기준. 대화마다 손으로 맞추지 않아도 되게 한다. 설정에서 바꾸거나 끌 수 있다. */
+export const DEFAULT_SESSION_AUTO_COMPACT_TOKENS = 500_000;
+
 export type AutoCompactPolicy = {
   everyTurns: number;
   tokens: number;

@@ -8,6 +8,7 @@ import { closeConnection } from '@/modules/database/connection.js';
 import { initializeDatabase } from '@/modules/database/init-db.js';
 import { projectsDb } from '@/modules/database/repositories/projects.db.js';
 import { sessionsDb } from '@/modules/database/repositories/sessions.db.js';
+import { DEFAULT_SESSION_AUTO_COMPACT_TOKENS } from '@/shared/auto-compact.js';
 
 async function withIsolatedDatabase(runTest: () => void | Promise<void>): Promise<void> {
   const previousDatabasePath = process.env.DATABASE_PATH;
@@ -215,5 +216,20 @@ test('getLastActivityByProjectPath aggregates the newest session per project and
     assert.equal(byKey.get('/workspace/demo-project|codex'), '2026-09-03T10:00:00.000Z');
     assert.equal(byKey.get('/workspace/other-project|claude'), '2026-09-05T10:00:00.000Z');
     assert.equal(aggregates.length, 3);
+  });
+});
+
+test('새 세션은 토큰 기준이 기본값으로 켜져 있고, 끄면 끈 채로 남는다', async () => {
+  await withIsolatedDatabase(() => {
+    sessionsDb.createAppSession('session-app', 'claude', '/workspace/demo-project');
+    sessionsDb.createSession('session-cli', 'claude', '/workspace/demo-project');
+
+    assert.equal(sessionsDb.getAutoCompactState('session-app')?.tokens, DEFAULT_SESSION_AUTO_COMPACT_TOKENS);
+    assert.equal(sessionsDb.getAutoCompactState('session-app')?.everyTurns, 0);
+    assert.equal(sessionsDb.getAutoCompactState('session-cli')?.tokens, DEFAULT_SESSION_AUTO_COMPACT_TOKENS);
+
+    sessionsDb.setAutoCompactSettings('session-cli', { tokens: 0 });
+    sessionsDb.createSession('session-cli', 'claude', '/workspace/demo-project');
+    assert.equal(sessionsDb.getAutoCompactState('session-cli')?.tokens, 0);
   });
 });

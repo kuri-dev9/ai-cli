@@ -150,7 +150,8 @@ CREATE TABLE IF NOT EXISTS sessions (
     forked_from_session_id TEXT,
     -- 자동 대화 줄이기. N턴마다 / 맥락 토큰이 이만큼 차면 보내기 전에 /compact
     -- 를 먼저 돌린다. 0 이면 그 기준은 꺼짐. turns_since_compact 는 지난번에
-    -- 줄인 뒤로 쌓인 턴 수다.
+    -- 줄인 뒤로 쌓인 턴 수다. 새 세션의 토큰 기준은 INSERT 가
+    -- DEFAULT_SESSION_AUTO_COMPACT_TOKENS 로 채운다.
     auto_compact_every_turns INTEGER NOT NULL DEFAULT 0,
     auto_compact_tokens INTEGER NOT NULL DEFAULT 0,
     turns_since_compact INTEGER NOT NULL DEFAULT 0,
