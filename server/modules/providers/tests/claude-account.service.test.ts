@@ -79,7 +79,7 @@ test('updateAccount changes only the given fields', () => {
 });
 
 test('updateAccount with an empty configDir resets it to the default', () => {
-  const { service } = createHarness();
+  const { service } = createHarness('/Users/linalee/.claude');
   service.listAccounts();
   const added = service.addAccount({ label: 'work', configDir: '/Users/linalee/.claude-work' });
 
@@ -89,11 +89,34 @@ test('updateAccount with an empty configDir resets it to the default', () => {
 });
 
 test('updateAccount rejects clearing the label to empty', () => {
-  const { service } = createHarness();
+  const { service } = createHarness('/Users/linalee/.claude');
   service.listAccounts();
-  const added = service.addAccount({ label: 'work', configDir: null });
+  const added = service.addAccount({ label: 'work', configDir: '/Users/linalee/.claude-work' });
 
   assert.throws(() => service.updateAccount(added.id, { label: '   ' }));
+});
+
+test('addAccount rejects a configDir already used by another account, including two default (null) accounts', () => {
+  const { service } = createHarness();
+  service.listAccounts();
+
+  assert.throws(
+    () => service.addAccount({ label: 'work', configDir: null }),
+    (error: unknown) => error instanceof Error && 'code' in error
+      && (error as { code: unknown }).code === 'CLAUDE_ACCOUNT_DUPLICATE_CONFIG_DIR',
+  );
+});
+
+test('updateAccount rejects changing configDir to one already used by another account', () => {
+  const { service } = createHarness('/Users/linalee/.claude');
+  service.listAccounts();
+  const added = service.addAccount({ label: 'work', configDir: '/Users/linalee/.claude-work' });
+
+  assert.throws(
+    () => service.updateAccount(added.id, { configDir: '/Users/linalee/.claude' }),
+    (error: unknown) => error instanceof Error && 'code' in error
+      && (error as { code: unknown }).code === 'CLAUDE_ACCOUNT_DUPLICATE_CONFIG_DIR',
+  );
 });
 
 test('updateAccount on an unknown id throws', () => {

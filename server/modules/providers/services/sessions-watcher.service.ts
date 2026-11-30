@@ -4,24 +4,30 @@ import { promises as fsPromises } from 'node:fs';
 
 import chokidar, { type FSWatcher } from 'chokidar';
 
+import { claudeAccountService } from '@/modules/providers/services/claude-account.service.js';
 import { sessionSynchronizerService } from '@/modules/providers/services/session-synchronizer.service.js';
 import { broadcastSessionUpsertedBatch } from '@/modules/websocket/index.js';
 import type { LLMProvider } from '@/shared/types.js';
-import { getClaudeHomeDirectory } from '@/shared/utils.js';
 
 type WatcherEventType = 'add' | 'change';
 
 /**
- * Built per call instead of being a module constant: Claude's root depends on
- * `CLAUDE_CONFIG_DIR`, and a constant would bind whichever value existed when
- * this module was first imported.
+ * Built per call instead of being computed once: Claude's roots depend on
+ * `CLAUDE_CONFIG_DIR` and the registered account list, and a cached value
+ * would bind whichever state existed when this module was first imported.
+ *
+ * Claude gets one watch root per known config directory (active root, plus
+ * every registered account's once two or more are registered —
+ * `claude-account.service.ts`) instead of a single path, so a session running
+ * under a non-active account's directory still has its live transcript
+ * writes picked up instead of only being caught by the next full rescan.
  */
 function buildProviderWatchPaths(): Array<{ provider: LLMProvider; rootPath: string }> {
   return [
-    {
-      provider: 'claude',
-      rootPath: path.join(getClaudeHomeDirectory(), 'projects'),
-    },
+    ...claudeAccountService.listKnownConfigHomeDirectories().map((home) => ({
+      provider: 'claude' as const,
+      rootPath: path.join(home, 'projects'),
+    })),
     {
       provider: 'cursor',
       rootPath: path.join(os.homedir(), '.cursor', 'projects'),

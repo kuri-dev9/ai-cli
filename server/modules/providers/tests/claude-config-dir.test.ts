@@ -23,6 +23,9 @@ process.env.USERPROFILE = fixtureHome;
 const { sessionSynchronizerService } = await import(
   '@/modules/providers/services/session-synchronizer.service.js'
 );
+const { claudeAccountService } = await import(
+  '@/modules/providers/services/claude-account.service.js'
+);
 
 process.on('exit', () => {
   if (previousHome === undefined) {
@@ -215,6 +218,71 @@ test('synchronizeSessions drops indexed sessions left behind by a previous confi
       assert.equal(sessionsDb.getSessionById('stale-session'), null);
       assert.ok(sessionsDb.getSessionById('codex-session'), 'non-Claude rows must survive');
       assert.ok(sessionsDb.getSessionById('configured-session'));
+    });
+  });
+});
+
+test('synchronizeSessions keeps sessions from every registered Claude account, not just the active one', async () => {
+  await withIsolatedDatabase(async (workspace) => {
+    const activeHome = path.join(workspace, 'claude-active');
+    const otherHome = path.join(workspace, 'claude-other');
+    const projectPath = path.join(workspace, 'project');
+
+    await writeTranscript(activeHome, projectPath, 'active-session');
+    const otherTranscriptPath = await writeTranscript(otherHome, projectPath, 'other-account-session');
+
+    // Two registered accounts is the signal that multiple roots are meant to
+    // coexist — without it, a lone directory would just be the previous
+    // active root and must still be pruned (see the test above).
+    claudeAccountService.addAccount({ label: 'active', configDir: activeHome });
+    claudeAccountService.addAccount({ label: 'other', configDir: otherHome });
+
+    // A session whose provider subprocess ran under the *other* account's
+    // config dir, not the one currently active for this process.
+    sessionsDb.createSession(
+      'other-account-session',
+      'claude',
+      projectPath,
+      'Other account',
+      undefined,
+      undefined,
+      otherTranscriptPath,
+    );
+
+    await withConfigDirectory(activeHome, async () => {
+      const result = await sessionSynchronizerService.synchronizeSessions();
+
+      assert.deepEqual(result.failures, []);
+      assert.ok(sessionsDb.getSessionById('active-session'));
+      assert.ok(
+        sessionsDb.getSessionById('other-account-session'),
+        'a session from a different registered account must not be pruned just because another account is active',
+      );
+    });
+  });
+});
+
+test('synchronizeSessions discovers a transcript written under a non-active registered account, filling in its jsonl_path', async () => {
+  await withIsolatedDatabase(async (workspace) => {
+    const activeHome = path.join(workspace, 'claude-active');
+    const otherHome = path.join(workspace, 'claude-other');
+    const projectPath = path.join(workspace, 'project');
+
+    claudeAccountService.addAccount({ label: 'active', configDir: activeHome });
+    claudeAccountService.addAccount({ label: 'other', configDir: otherHome });
+
+    // Nothing pre-inserts a row for this one — it must be *discovered* purely
+    // by scanning the other account's directory, the way a real chat session
+    // under that account would be, instead of only being spared by pruning.
+    const otherTranscriptPath = await writeTranscript(otherHome, projectPath, 'discovered-other-session');
+
+    await withConfigDirectory(activeHome, async () => {
+      const result = await sessionSynchronizerService.synchronizeSessions();
+
+      assert.deepEqual(result.failures, []);
+      const indexed = sessionsDb.getSessionById('discovered-other-session');
+      assert.ok(indexed, 'a transcript under a non-active registered account must still be indexed');
+      assert.equal(indexed?.jsonl_path, otherTranscriptPath);
     });
   });
 });

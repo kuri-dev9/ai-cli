@@ -203,10 +203,16 @@ const defaultReadCredentials = async (configDir?: string | null): Promise<Claude
     }
   }
 
-  // 이 토큰은 설정 디렉터리에 묶여 있지 않다 — 파일·키체인에 못 찾은 계정의
-  // 마지막 수단이다. 여러 계정이 전부 이 길로 떨어지면 전부 같은 토큰을 쓰는
-  // 셈이라 구분이 안 되지만, 로그인한 적 없이 setup-token 하나만 돌리는
-  // 설치가 대개 하나뿐이라 실제로는 맞는다.
+  // 이 토큰은 설정 디렉터리에 묶여 있지 않다 — 그래서 지금 활성 설정과 *다른*
+  // 계정을 물어본 조회에는 쓰지 않는다. 여기서 그대로 쓰면 로그인한 적 없는
+  // 다른 계정이 조용히 이 토큰의 주인 계정 숫자를 자기 것인 양 보여주게 된다.
+  // 물어본 계정이 지금 활성 설정과 같은 디렉터리를 가리킨다면(= 이 토큰이
+  // 가리키는 그 계정 자신), 또는 계정을 가리지 않는 기본 조회(override
+  // 없음)라면, 로그인한 적 없이 setup-token 하나만 돌리는 설치를 위한 마지막
+  // 수단으로 쓴다.
+  if (override && getClaudeHomeDirectory(undefined, override) !== getClaudeHomeDirectory()) {
+    return null;
+  }
   const envToken = readOptionalString(process.env.CLAUDE_CODE_OAUTH_TOKEN);
   return envToken ? { accessToken: envToken } : null;
 };

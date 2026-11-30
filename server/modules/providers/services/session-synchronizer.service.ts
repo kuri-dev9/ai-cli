@@ -3,6 +3,7 @@ import { access } from 'node:fs/promises';
 
 import { appConfigDb, scanStateDb, sessionsDb } from '@/modules/database/index.js';
 import { providerRegistry } from '@/modules/providers/provider.registry.js';
+import { claudeAccountService } from '@/modules/providers/services/claude-account.service.js';
 import type { LLMProvider } from '@/shared/types.js';
 import { getClaudeHomeDirectory, isPathInsideDirectory } from '@/shared/utils.js';
 
@@ -40,13 +41,15 @@ const pathExists = async (target: string): Promise<boolean> => {
  * keeps an unmounted or not-yet-created home from being read as "every
  * transcript was deleted" and wiping the whole index.
  *
- * Claude rows are additionally dropped when their transcript lives outside the
- * active Claude config directory. `CLAUDE_CONFIG_DIR` is forwarded to the CLI
- * subprocess, so the CLI can only resume sessions under the active root:
- * leaving rows from a previous root in the index would list conversations that
- * open empty and cannot be continued. Only the database row is removed — the
- * transcript file itself is never touched, so pointing the variable back at
- * the old root re-indexes those sessions.
+ * Claude rows are additionally dropped when their transcript lives outside
+ * every known Claude config directory (`claudeAccountService
+ * .listKnownConfigHomeDirectories()` — the active root, plus every registered
+ * account's directory once two or more are registered). A session can run
+ * under any registered account, not just the process-wide active one, so
+ * checking only the active root would prune rows for every other account on
+ * the very next sync. Only the database row is removed — the transcript file
+ * itself is never touched, so re-activating that root re-indexes those
+ * sessions.
  */
 const pruneOrphanedSessions = async (): Promise<number> => {
   const knownDirectoryExists = new Map<string, boolean>();
@@ -57,12 +60,13 @@ const pruneOrphanedSessions = async (): Promise<number> => {
   // points somewhere unmounted or not yet created must not be read as "every
   // Claude session belongs to the wrong root".
   const activeClaudeRootExists = await pathExists(path.join(claudeHome, 'projects'));
+  const knownClaudeRoots = claudeAccountService.listKnownConfigHomeDirectories();
 
   for (const { session_id: sessionId, provider, jsonl_path: jsonlPath } of sessionsDb.getSessionsWithTranscriptPath()) {
     if (
       provider === 'claude'
       && activeClaudeRootExists
-      && !isPathInsideDirectory(jsonlPath, claudeHome)
+      && !knownClaudeRoots.some((root) => isPathInsideDirectory(jsonlPath, root))
     ) {
       if (sessionsDb.deleteSessionById(sessionId)) {
         pruned += 1;
@@ -111,10 +115,13 @@ let inFlightSynchronization: Promise<SessionSynchronizeResult> | null = null;
 async function runSessionSynchronization(): Promise<SessionSynchronizeResult> {
   // An incremental scan only looks at files created after the stored cursor, so
   // transcripts that already existed in a newly configured Claude root would
-  // never be indexed. Whenever the root changes, the cursor is ignored once and
-  // every provider is rescanned in full.
-  const claudeHome = getClaudeHomeDirectory();
-  const claudeHomeChanged = appConfigDb.get(CLAUDE_HOME_CONFIG_KEY) !== claudeHome;
+  // never be indexed. Whenever the set of known roots changes — the active
+  // `CLAUDE_CONFIG_DIR`, or the registered account list (a newly added account
+  // may have pre-existing transcripts older than the cursor) — the cursor is
+  // ignored once and every provider is rescanned in full.
+  const knownClaudeHomes = claudeAccountService.listKnownConfigHomeDirectories();
+  const claudeHomesKey = JSON.stringify([...knownClaudeHomes].sort());
+  const claudeHomeChanged = appConfigDb.get(CLAUDE_HOME_CONFIG_KEY) !== claudeHomesKey;
   const lastScanAt = claudeHomeChanged ? null : scanStateDb.getLastScannedAt();
   const scanBoundary = new Date();
   const processedByProvider: Record<LLMProvider, number> = {
@@ -151,7 +158,7 @@ async function runSessionSynchronization(): Promise<SessionSynchronizeResult> {
     // Recorded only after a clean pass, so a failed sync retries the full
     // rescan on the next run instead of leaving the new root half-indexed.
     if (claudeHomeChanged) {
-      appConfigDb.set(CLAUDE_HOME_CONFIG_KEY, claudeHome);
+      appConfigDb.set(CLAUDE_HOME_CONFIG_KEY, claudeHomesKey);
     }
   } else {
     console.warn(

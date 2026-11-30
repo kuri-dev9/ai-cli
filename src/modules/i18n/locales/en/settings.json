@@ -550,6 +550,7 @@
       "addFailed": "Could not add the account.",
       "updateFailed": "Could not update the account.",
       "defaultConfigDir": "Default (~/.claude)",
+      "duplicateConfigDirWarning": "This account shares a config folder with another account, so their usage may look identical. Use a different path for each.",
       "labelPlaceholder": "Name (e.g. claude-work)",
       "configDirPlaceholder": "CLAUDE_CONFIG_DIR path (leave blank for default ~/.claude)",
       "save": "Add",

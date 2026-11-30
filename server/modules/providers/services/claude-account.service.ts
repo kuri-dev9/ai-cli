@@ -18,7 +18,7 @@ import crypto from 'node:crypto';
 import path from 'node:path';
 
 import { appConfigDb } from '@/modules/database/index.js';
-import { AppError } from '@/shared/utils.js';
+import { AppError, getClaudeHomeDirectory } from '@/shared/utils.js';
 
 const ACCOUNTS_KEY = 'claude_accounts';
 
@@ -44,6 +44,17 @@ const normalizeConfigDir = (value: string | null | undefined): string | null => 
 /** 등록된 적 없는 집을 처음 볼 때 쓸 라벨. 경로가 있으면 그 디렉터리 이름, 없으면 기본값. */
 const defaultLabelFor = (configDir: string | null): string =>
   configDir ? path.basename(configDir) : '기본 계정';
+
+/**
+ * 두 계정이 같은 `configDir`(null 포함)을 가리키면 같은 `.claude` 홈을 읽게 되어
+ * 자격증명·사용량이 겹쳐 보인다 — 그래서 추가·수정 시점에 막는다.
+ */
+const findConfigDirConflict = (
+  accounts: ClaudeAccount[],
+  configDir: string | null,
+  excludeId?: string,
+): ClaudeAccount | undefined =>
+  accounts.find((account) => account.id !== excludeId && account.configDir === configDir);
 
 export function createClaudeAccountService(
   dependencies: Partial<ClaudeAccountServiceDependencies> = {},
@@ -98,6 +109,28 @@ export function createClaudeAccountService(
       return read().find((account) => account.id === id);
     },
 
+    /**
+     * 세션 색인(고아 정리·디스크 스캔·파일 감시)이 "지금 활성 루트 하나"로만
+     * 거르면, 다른 계정으로 돈 세션은 지워지거나 영영 못 찾는다 — 그래서 셋
+     * 다 이 목록을 공유한다.
+     *
+     * 등록된 계정이 둘 이상일 때만 그 전부를 더한다. 계정이 하나뿐이면 그건
+     * 이 모듈이 막 시드한 "지금 활성 루트" 그 자체라 더해 줄 정보가 없고,
+     * 오히려 `CLAUDE_CONFIG_DIR` 을 손으로 바꾸는 옛 방식에서 "지난 루트"가
+     * 그대로 유효한 것처럼 눌어붙는다(둘 이상 등록은 사용자가 여러 루트가
+     * 같이 있어야 한다고 분명히 밝힌 신호다).
+     */
+    listKnownConfigHomeDirectories(): string[] {
+      const accounts = read();
+      const homes = new Set<string>([getClaudeHomeDirectory()]);
+      if (accounts.length > 1) {
+        for (const account of accounts) {
+          homes.add(getClaudeHomeDirectory(undefined, account.configDir ?? undefined));
+        }
+      }
+      return [...homes];
+    },
+
     addAccount(input: { label: string; configDir: string | null }): ClaudeAccount {
       const label = input.label.trim();
       if (!label) {
@@ -108,10 +141,19 @@ export function createClaudeAccountService(
       }
 
       const accounts = read();
+      const configDir = normalizeConfigDir(input.configDir);
+      const conflict = findConfigDirConflict(accounts, configDir);
+      if (conflict) {
+        throw new AppError(
+          `"${conflict.label}" 계정이 이미 같은 설정 폴더를 쓰고 있습니다. 서로 다른 CLAUDE_CONFIG_DIR 경로를 입력해주세요.`,
+          { code: 'CLAUDE_ACCOUNT_DUPLICATE_CONFIG_DIR', statusCode: 400 },
+        );
+      }
+
       const account: ClaudeAccount = {
         id: generateId(),
         label,
-        configDir: normalizeConfigDir(input.configDir),
+        configDir,
       };
       writeAccountsRaw(JSON.stringify([...accounts, account]));
       return account;
@@ -137,10 +179,19 @@ export function createClaudeAccountService(
         });
       }
 
+      const configDir = changes.configDir !== undefined ? normalizeConfigDir(changes.configDir) : current.configDir;
+      const conflict = findConfigDirConflict(accounts, configDir, current.id);
+      if (conflict) {
+        throw new AppError(
+          `"${conflict.label}" 계정이 이미 같은 설정 폴더를 쓰고 있습니다. 서로 다른 CLAUDE_CONFIG_DIR 경로를 입력해주세요.`,
+          { code: 'CLAUDE_ACCOUNT_DUPLICATE_CONFIG_DIR', statusCode: 400 },
+        );
+      }
+
       const updated: ClaudeAccount = {
         id: current.id,
         label,
-        configDir: changes.configDir !== undefined ? normalizeConfigDir(changes.configDir) : current.configDir,
+        configDir,
       };
       const next = [...accounts];
       next[index] = updated;

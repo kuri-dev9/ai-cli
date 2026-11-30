@@ -212,13 +212,13 @@ function ClaudeAccountsManager() {
         configDir: editConfigDir.trim() || null,
       });
       if (!response.ok) {
-        throw new Error(`Request failed with ${response.status}`);
+        throw new Error(await readErrorMessage(response) ?? `Request failed with ${response.status}`);
       }
       setEditingId(null);
       await load();
     } catch (updateError) {
       console.error('Failed to update Claude account:', updateError);
-      setError(t('agents.claudeAccounts.updateFailed'));
+      setError(updateError instanceof Error ? updateError.message : t('agents.claudeAccounts.updateFailed'));
     } finally {
       setIsUpdating(false);
     }
@@ -237,7 +237,7 @@ function ClaudeAccountsManager() {
         configDir: newConfigDir.trim() || null,
       });
       if (!response.ok) {
-        throw new Error(`Request failed with ${response.status}`);
+        throw new Error(await readErrorMessage(response) ?? `Request failed with ${response.status}`);
       }
       setNewLabel('');
       setNewConfigDir('');
@@ -245,7 +245,7 @@ function ClaudeAccountsManager() {
       await load();
     } catch (addError) {
       console.error('Failed to add Claude account:', addError);
-      setError(t('agents.claudeAccounts.addFailed'));
+      setError(addError instanceof Error ? addError.message : t('agents.claudeAccounts.addFailed'));
     } finally {
       setIsSaving(false);
     }
@@ -254,6 +254,20 @@ function ClaudeAccountsManager() {
   if (isLoading) {
     return null;
   }
+
+  // 같은 configDir(기본 경로를 뜻하는 null 포함)을 쓰는 계정이 둘 이상이면
+  // 서로 자격증명·사용량이 겹쳐 보인다 — 목록에서 바로 알아챌 수 있게 표시한다.
+  const duplicateConfigDirs = new Set(
+    Object.entries(
+      accounts.reduce<Record<string, number>>((counts, account) => {
+        const key = account.configDir ?? '';
+        counts[key] = (counts[key] ?? 0) + 1;
+        return counts;
+      }, {}),
+    )
+      .filter(([, count]) => count > 1)
+      .map(([key]) => key),
+  );
 
   return (
     <div className="rounded-lg border border-border p-4">
@@ -321,6 +335,13 @@ function ClaudeAccountsManager() {
                 <p className="truncate text-xs text-muted-foreground">
                   {account.configDir ?? t('agents.claudeAccounts.defaultConfigDir')}
                 </p>
+                {duplicateConfigDirs.has(account.configDir ?? '') && (
+                  <p className="text-xs text-amber-600 dark:text-amber-500">
+                    {t('agents.claudeAccounts.duplicateConfigDirWarning', {
+                      defaultValue: 'This account shares a config folder with another account, so their usage may look identical. Use a different path for each.',
+                    })}
+                  </p>
+                )}
               </div>
               <div className="flex shrink-0 items-center gap-1">
                 <Button

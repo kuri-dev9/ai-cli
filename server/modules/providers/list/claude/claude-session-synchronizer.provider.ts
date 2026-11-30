@@ -2,11 +2,13 @@ import path from 'node:path';
 import { readFile } from 'node:fs/promises';
 
 import { sessionsDb } from '@/modules/database/index.js';
+import { claudeAccountService } from '@/modules/providers/services/claude-account.service.js';
 import {
   buildLookupMap,
   extractFirstValidJsonlData,
   findFilesRecursivelyCreatedAfter,
   getClaudeHomeDirectory,
+  isPathInsideDirectory,
   normalizeSessionName,
   readFileTimestamps,
 } from '@/shared/utils.js';
@@ -34,6 +36,23 @@ export class ClaudeSessionSynchronizer implements IProviderSessionSynchronizer {
   }
 
   /**
+   * Every Claude home this process must look under — the active root plus,
+   * once two or more accounts are registered, every registered account's
+   * directory (`claude-account.service.ts`). A session can run under any
+   * registered account's `CLAUDE_CONFIG_DIR`, not just the process-wide
+   * active one, so scanning/resolving against only the active root would
+   * leave those sessions' transcripts undiscovered forever.
+   */
+  private get knownHomes(): string[] {
+    return claudeAccountService.listKnownConfigHomeDirectories();
+  }
+
+  /** Which known home a transcript path actually lives under, for picking the right `history.jsonl`. */
+  private resolveHomeForFile(filePath: string): string {
+    return this.knownHomes.find((home) => isPathInsideDirectory(filePath, home)) ?? this.claudeHome;
+  }
+
+  /**
    * Returns true when a JSONL file is a subagent transcript or tool result
    * rather than a top-level session.
    *
@@ -51,39 +70,42 @@ export class ClaudeSessionSynchronizer implements IProviderSessionSynchronizer {
   }
 
   /**
-   * Scans the active Claude config directory's `projects/` folder and upserts
-   * discovered sessions into DB.
+   * Scans every known Claude config directory's `projects/` folder — not just
+   * the active one — and upserts discovered sessions into DB.
    */
   async synchronize(since?: Date): Promise<number> {
-    const nameMap = await buildLookupMap(path.join(this.claudeHome, 'history.jsonl'), 'sessionId', 'display');
-    const files = await findFilesRecursivelyCreatedAfter(
-      path.join(this.claudeHome, 'projects'),
-      '.jsonl',
-      since ?? null
-    );
-
     let processed = 0;
-    for (const filePath of files) {
-      if (this.isSubagentTranscript(filePath)) {
-        continue;
-      }
 
-      const parsed = await this.processSessionFile(filePath, nameMap);
-      if (!parsed) {
-        continue;
-      }
-
-      const timestamps = await readFileTimestamps(filePath);
-      sessionsDb.createSession(
-        parsed.sessionId,
-        this.provider,
-        parsed.projectPath,
-        parsed.sessionName,
-        timestamps.createdAt,
-        timestamps.updatedAt,
-        filePath
+    for (const home of this.knownHomes) {
+      const nameMap = await buildLookupMap(path.join(home, 'history.jsonl'), 'sessionId', 'display');
+      const files = await findFilesRecursivelyCreatedAfter(
+        path.join(home, 'projects'),
+        '.jsonl',
+        since ?? null
       );
-      processed += 1;
+
+      for (const filePath of files) {
+        if (this.isSubagentTranscript(filePath)) {
+          continue;
+        }
+
+        const parsed = await this.processSessionFile(filePath, nameMap);
+        if (!parsed) {
+          continue;
+        }
+
+        const timestamps = await readFileTimestamps(filePath);
+        sessionsDb.createSession(
+          parsed.sessionId,
+          this.provider,
+          parsed.projectPath,
+          parsed.sessionName,
+          timestamps.createdAt,
+          timestamps.updatedAt,
+          filePath
+        );
+        processed += 1;
+      }
     }
 
     return processed;
@@ -100,7 +122,8 @@ export class ClaudeSessionSynchronizer implements IProviderSessionSynchronizer {
       return null;
     }
 
-    const nameMap = await buildLookupMap(path.join(this.claudeHome, 'history.jsonl'), 'sessionId', 'display');
+    const home = this.resolveHomeForFile(filePath);
+    const nameMap = await buildLookupMap(path.join(home, 'history.jsonl'), 'sessionId', 'display');
     const parsed = await this.processSessionFile(filePath, nameMap);
     if (!parsed) {
       return null;
