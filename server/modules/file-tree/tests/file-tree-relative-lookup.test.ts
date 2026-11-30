@@ -88,3 +88,42 @@ test('루트에 있으면 그대로 열고, 어디에도 없으면 404 이며, n
     await workspace.cleanup();
   }
 });
+
+test('프로젝트 밖의 절대 경로는 워크스페이스 안이면 열고, 상대 경로로 밖에 나가는 것은 막는다', async () => {
+  const workspace = await createWorkspace();
+  try {
+    await workspace.write('probe_docs/README.md', '프로젝트');
+    await workspace.write('cr_docs/out.md', '옆 폴더');
+    const service = workspace.createService(path.join(workspace.workspaceRoot, 'probe_docs'));
+
+    const outside = path.join(workspace.workspaceRoot, 'cr_docs/out.md');
+    const result = await service.readTextFile('project-1', outside);
+    assert.equal(result.content, '옆 폴더');
+    assert.equal(result.path, outside);
+    await assert.rejects(() => service.readTextFile('project-1', '../cr_docs/out.md'), { statusCode: 403 });
+  } finally {
+    await workspace.cleanup();
+  }
+});
+
+test('워크스페이스 밖의 절대 경로는 403 이다', async () => {
+  const workspace = await createWorkspace();
+  try {
+    await workspace.write('kpi/README.md', '루트');
+    const service = createFileTreeService({
+      fileSystem: realFileSystem,
+      projects: { getProjectPathById: async () => path.join(workspace.workspaceRoot, 'kpi') },
+      workspace: {
+        rootPath: workspace.workspaceRoot,
+        validatePath: async () => ({ valid: false, error: 'outside' }),
+      },
+      resolveMimeType: () => 'text/plain',
+      fileSystemConcurrency: 4,
+      logger: { error: () => undefined },
+    });
+
+    await assert.rejects(() => service.readTextFile('project-1', '/etc/hosts'), { statusCode: 403 });
+  } finally {
+    await workspace.cleanup();
+  }
+});

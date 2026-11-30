@@ -530,11 +530,21 @@ export function createFileTreeService(dependencies: FileTreeServiceDependencies)
   /**
    * 프로젝트 파일 경로를 실제 경로로 바꾼다. 그대로 있으면 그 경로, 없으면
    * `locateRelativeFile` 이 찾은 경로, 그래도 없으면 원래 경로(읽는 쪽이 404 를 낸다).
+   * 프로젝트 밖을 가리키는 절대 경로는 워크스페이스 안이면 그대로 연다. 에이전트가
+   * 문서를 프로젝트 옆 폴더에 만들어 두고 그 전체 경로를 말하는 일이 있어서다.
+   * 읽기에만 쓰인다. 상대 경로의 `..` 로 밖에 나가는 것은 여전히 막는다.
    */
   async function resolveProjectFilePath(projectRoot: string, filePath: string): Promise<string> {
     const readOnlyPath = await resolveReadOnlyPath(filePath);
     if (readOnlyPath) {
       return readOnlyPath;
+    }
+    const trimmedPath = filePath.trim();
+    if (
+      path.isAbsolute(trimmedPath)
+      && !path.resolve(trimmedPath).startsWith(path.resolve(projectRoot) + path.sep)
+    ) {
+      return resolveInsideWorkspace(trimmedPath);
     }
     const resolvedPath = resolvePathInsideProject(projectRoot, filePath);
     try {
