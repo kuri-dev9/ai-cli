@@ -182,3 +182,17 @@ test('an async agent launch shows running until its task-notification arrives', 
     launchMessage,
   );
 });
+
+test('대화 줄이기의 요약과 출력은 그리지 않고 `/compact` 줄만 남긴다', () => {
+  const converted = normalizedToChatMessages([
+    message('before', { content: '앞선 답' }),
+    message('summary', { content: '이전 대화 요약...', isCompactSummary: true }),
+    message('command', { role: 'user', content: '/compact', isLocalCommand: true, commandName: '/compact' }),
+    message('stdout', { content: 'Compacted. ctrl+o to see full summary', isLocalCommandStdout: true }),
+    message('after', { role: 'user', content: '다음 질문' }),
+    message('other-command', { role: 'user', content: '/cost', isLocalCommand: true, commandName: '/cost' }),
+    message('other-stdout', { content: 'Total cost: $0.10', isLocalCommandStdout: true }),
+  ]);
+
+  assert.deepEqual(converted.map((entry) => entry.content), ['앞선 답', '/compact', '다음 질문', '/cost', 'Total cost: $0.10']);
+});

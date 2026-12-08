@@ -134,6 +134,11 @@ type RoomLoopState = {
    */
   compacting: Map<string, Promise<void>>;
   /**
+   * 차례 직전에 자동으로 대화를 줄이는 참가자. 실행은 `active` 에 올라 돌지만 화면에는
+   * 일하는 중이 아니라 줄이는 중으로 알리고, 압축 출력은 실시간 카드에 싣지 않는다.
+   */
+  compactingBeforeTurn: Set<string>;
+  /**
    * 차례를 쥔 참가자 → 그 차례가 끝나는 약속. 라운드와 곁가지 차례가 같은 참가자를
    * 동시에 부르면 한 세션에서 두 실행이 돌게 되므로, 뒤에 온 쪽이 이것을 기다린다.
    */
@@ -255,6 +260,7 @@ function getLoop(roomId: string): RoomLoopState {
       resumeCount: 0,
       resume: null,
       compacting: new Map(),
+      compactingBeforeTurn: new Set(),
       turnLocks: new Map(),
     };
     loops.set(roomId, loop);
@@ -275,8 +281,10 @@ function nextStateRevision(): number {
 
 function readState(roomId: string, maxAutoTurns: number): RoomRuntimeState {
   const loop = loops.get(roomId);
-  const participantIds = loop ? [...loop.active.keys()] : [];
-  const sessionIds = loop ? [...loop.active.values()] : [];
+  // 차례 전에 줄이는 참가자는 일하는 목록에서 빼 화면이 압축 출력을 그리지 않게 한다.
+  const working = loop ? [...loop.active].filter(([participantId]) => !loop.compactingBeforeTurn.has(participantId)) : [];
+  const participantIds = working.map(([participantId]) => participantId);
+  const sessionIds = working.map(([, sessionId]) => sessionId);
   return {
     status: loop?.running ? 'running' : 'idle',
     activeParticipantId: participantIds[0] ?? null,
@@ -288,7 +296,7 @@ function readState(roomId: string, maxAutoTurns: number): RoomRuntimeState {
     maxAutoTurns,
     pendingUserMessage: loop?.pendingUserMessage ?? false,
     pendingMessageId: loop?.pendingMessageIds.at(-1) ?? null,
-    compactingParticipantIds: loop ? [...loop.compacting.keys()] : [],
+    compactingParticipantIds: loop ? [...new Set([...loop.compacting.keys(), ...loop.compactingBeforeTurn])] : [],
     revision: nextStateRevision(),
   };
 }
@@ -696,14 +704,17 @@ async function compactIfNearlyFull(room: RoomRow, me: SpeakingParticipant, loop:
     used: usage?.used,
     total: usage?.total,
   });
+  loop.compactingBeforeTurn.add(me.participantId);
   try {
     await runTurnInSession(room, me, loop, COMPACT_COMMAND, [], false);
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     console.error('[Rooms] Auto compaction failed', { roomId: room.room_id, participant: me.displayName, error: message });
   } finally {
+    loop.compactingBeforeTurn.delete(me.participantId);
     loop.active.delete(me.participantId);
     loop.readOnlyActive.delete(me.participantId);
+    broadcastState(room);
     // 토큰 표시가 줄어든 값으로 다시 읽히게 한다.
     broadcastRoomFrame({ kind: 'room_updated', roomId: room.room_id });
   }

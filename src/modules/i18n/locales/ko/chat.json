@@ -244,6 +244,7 @@
     "startTerminal": "{{projectName}}에서 터미널 열기"
   },
   "claudeStatus": {
+    "compacting": "대화 줄이는 중",
     "actions": {
       "thinking": "Thinking",
       "processing": "Processing",

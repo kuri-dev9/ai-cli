@@ -115,3 +115,29 @@ test('줄인 뒤 아직 한 턴도 돌지 않았으면 기준에 닿아 있어�
     assert.equal(sessionsDb.getAutoCompactState(SESSION_ID)?.awaitingTurnAfterCompact, false);
   });
 });
+
+test('줄이기 실행은 사용자 글 대신 "줄이는 중" 상태만 흘린다', async () => {
+  await withSession(async ({ dependencies }) => {
+    const firstFrames: unknown[][] = [];
+    const recording = {
+      ...(dependencies as unknown as Record<string, unknown>),
+      runtime: {
+        hasRuntime: () => true,
+        getPendingApprovalsForSession: () => [],
+        run: async () => {
+          firstFrames.push(chatRunRegistry.replayEvents(SESSION_ID, 0));
+        },
+      },
+    } as never;
+
+    await send('/compact', recording);
+    await send('질문', recording);
+
+    const [compactFrames, turnFrames] = firstFrames.map((frames) => frames.map((frame) => {
+      const { kind, role, text, content } = frame as Record<string, unknown>;
+      return { kind, role, text, content };
+    }));
+    assert.deepEqual(compactFrames, [{ kind: 'status', role: undefined, text: 'compacting', content: undefined }]);
+    assert.deepEqual(turnFrames, [{ kind: 'text', role: 'user', text: undefined, content: '질문' }]);
+  });
+});

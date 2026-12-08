@@ -85,7 +85,7 @@ const USER_SCROLL_INTENT_MS = 1_500;
  */
 export const ROOM_HEADER_SLOT_ID = 'room-header-participants';
 /** Mirrors the server's auto-turn cap, so the field refuses what the server would. */
-const MAX_AUTO_TURNS_LIMIT = 100;
+const MAX_AUTO_TURNS_LIMIT = 200;
 
 /**
  * The auto-turn limit as a free number field. It commits on Enter or blur rather than per keystroke, so typing

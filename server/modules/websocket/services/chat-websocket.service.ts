@@ -15,6 +15,7 @@ import {
   COMPACT_COMMAND,
   COMPACTABLE_PROVIDERS,
   decideAutoCompact,
+  COMPACTING_STATUS_TEXT,
   isCompactCommand,
 } from '@/shared/auto-compact.js';
 import {
@@ -572,7 +573,10 @@ async function dispatchRun(
   // 구독하는 화면도 이 줄부터 따라온다. `local_` 로 시작하는 id 는 "기록이
   // 따라잡으면 이 줄을 지워라"는 표시다 — 잠시 뒤 REST 기록이 같은 턴을
   // 돌려주면 화면이 이 임시 줄을 알아서 걷어낸다.
-  if (!ws && command.trim()) {
+  // 줄이기는 사용자 글 대신 "줄이는 중" 상태만 알린다. 결과(요약)는 화면에 그리지 않는다.
+  if (isCompactCommand(command)) {
+    run.writer.send(createNormalizedMessage({ kind: 'status', text: COMPACTING_STATUS_TEXT, sessionId, provider }));
+  } else if (!ws && command.trim()) {
     run.writer.send(createNormalizedMessage({
       id: `local_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
       kind: 'text',

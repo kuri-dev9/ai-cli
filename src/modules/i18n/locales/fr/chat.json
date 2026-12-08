@@ -187,6 +187,7 @@
     "defaultCommand": "commande"
   },
   "claudeStatus": {
+    "compacting": "Compression de la conversation",
     "actions": {
       "thinking": "Réflexion",
       "processing": "Traitement",

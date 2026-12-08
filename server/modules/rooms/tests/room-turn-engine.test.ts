@@ -1704,6 +1704,33 @@ test('맥락이 많이 찬 세션은 그 차례 전에 스스로 줄인다', asy
   });
 });
 
+test('차례 전에 줄이는 동안은 일하는 중이 아니라 줄이는 중으로 알리고 출력을 싣지 않는다', async () => {
+  await withRoom(6, async () => {
+    const calls: Call[] = [];
+    let releaseCompact: () => void = () => {};
+    const compactGate = new Promise<void>((resolve) => { releaseCompact = resolve; });
+    roomTurnEngine.initialize(
+      createRuntime({
+        [HOST]: ['답 @Claude2', '[DONE]'],
+        [REVIEWER]: [async () => { await compactGate; return '줄였습니다'; }, '리뷰\n[DONE]'],
+      }, calls),
+      { readTokenUsage: async (sessionId) => (sessionId === REVIEWER ? { used: 150_000, total: 200_000 } : { used: 10_000, total: 200_000 }) },
+    );
+
+    roomsService.postUserMessage(ROOM_ID, { content: '시작' }, 1);
+    await waitFor(() => calls.length === 2, 'reviewer compacting');
+    assert.equal(calls[1].command, '/compact');
+    const state = roomTurnEngine.getState(ROOM_ID, 6);
+    assert.deepEqual(state.compactingParticipantIds, ['p-rev']);
+    assert.deepEqual(state.activeParticipantIds, []);
+    assert.deepEqual(state.activeSessionIds, []);
+
+    releaseCompact();
+    await waitFor(() => isIdle() && speakers().length === 3, 'reviewer turn');
+    assert.deepEqual(roomTurnEngine.getState(ROOM_ID, 6).compactingParticipantIds, []);
+  });
+});
+
 test('자동 압축을 끄면 맥락이 차도 줄이지 않는다', async () => {
   await withRoom(6, async () => {
     const calls: Call[] = [];

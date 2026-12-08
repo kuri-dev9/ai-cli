@@ -221,6 +221,7 @@
     "defaultCommand": "指令"
   },
   "claudeStatus": {
+    "compacting": "正在壓縮對話",
     "actions": {
       "thinking": "思考中",
       "processing": "處理中",

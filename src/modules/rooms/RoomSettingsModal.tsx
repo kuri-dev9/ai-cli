@@ -10,7 +10,7 @@ import { cn } from '@/shared/utils';
 import { ROOM_PERMISSION_LABEL_KEYS, ROOM_PERMISSION_MODES } from '@/modules/rooms/utils/roomPermissions';
 
 /** 서버 상한과 같다. */
-const MAX_AUTO_TURNS_LIMIT = 100;
+const MAX_AUTO_TURNS_LIMIT = 200;
 
 type RoomSettingsChanges = {
   maxAutoTurns?: number;

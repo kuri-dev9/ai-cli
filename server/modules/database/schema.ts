@@ -334,7 +334,7 @@ CREATE TABLE IF NOT EXISTS rooms (
     -- ask | read | full. 텔레그램 턴과 같은 뜻이다.
     permission_mode TEXT NOT NULL DEFAULT 'ask',
     -- 사용자 메시지 하나에 참가자끼리 자동으로 주고받는 최대 턴 수.
-    max_auto_turns INTEGER NOT NULL DEFAULT 6,
+    max_auto_turns INTEGER NOT NULL DEFAULT 100,
     -- 1 이면 리더가 일을 나눠 맡기고, 맡은 참가자들이 동시에 일한다.
     split_work INTEGER NOT NULL DEFAULT 1,
     -- 1 이면 한 참가자의 답마다 나머지가 짧게 의견을 낸다.

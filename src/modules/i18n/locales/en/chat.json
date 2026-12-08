@@ -244,6 +244,7 @@
     "startTerminal": "Open a terminal in {{projectName}}"
   },
   "claudeStatus": {
+    "compacting": "Compacting conversation",
     "actions": {
       "thinking": "Thinking",
       "processing": "Processing",

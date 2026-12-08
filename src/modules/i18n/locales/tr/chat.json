@@ -185,6 +185,7 @@
     "defaultCommand": "komut"
   },
   "claudeStatus": {
+    "compacting": "Konuşma sıkıştırılıyor",
     "actions": {
       "thinking": "Düşünüyor",
       "processing": "İşliyor",

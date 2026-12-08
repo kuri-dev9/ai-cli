@@ -185,6 +185,7 @@
     "defaultCommand": "comando"
   },
   "claudeStatus": {
+    "compacting": "Compattazione della conversazione",
     "actions": {
       "thinking": "Ragionamento",
       "processing": "Elaborazione",

@@ -20,6 +20,8 @@ const ACTION_KEYS = [
 ];
 const DEFAULT_ACTION_WORDS = ['Thinking', 'Processing', 'Analyzing', 'Working', 'Computing', 'Reasoning'];
 const EXIT_ANIMATION_MS = 220;
+/** 서버가 줄이기 실행에 붙이는 상태 글(`COMPACTING_STATUS_TEXT`). */
+const COMPACTING_STATUS_TEXT = 'compacting';
 
 /**
  * Minimal response-in-progress indicator, in the spirit of the inline status
@@ -67,7 +69,10 @@ export default function ActivityIndicator({ activity, onAbort, isInputFocused = 
   if (!renderedActivity) return null;
 
   const actionWords = ACTION_KEYS.map((key, i) => t(key, { defaultValue: DEFAULT_ACTION_WORDS[i] }));
-  const label = (renderedActivity.statusText || actionWords[Math.floor(elapsedSeconds / 4) % actionWords.length])
+  const statusText = renderedActivity.statusText === COMPACTING_STATUS_TEXT
+    ? t('claudeStatus.compacting', { defaultValue: 'Compacting conversation' })
+    : renderedActivity.statusText;
+  const label = (statusText || actionWords[Math.floor(elapsedSeconds / 4) % actionWords.length])
     .replace(/\.+$/, '');
 
   const minutes = Math.floor(elapsedSeconds / 60);

@@ -205,6 +205,7 @@
     "defaultCommand": "命令"
   },
   "claudeStatus": {
+    "compacting": "正在压缩对话",
     "actions": {
       "thinking": "Thinking",
       "processing": "Processing",

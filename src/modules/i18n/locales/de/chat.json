@@ -185,6 +185,7 @@
     "defaultCommand": "Befehl"
   },
   "claudeStatus": {
+    "compacting": "Unterhaltung wird komprimiert",
     "actions": {
       "thinking": "Denkt nach",
       "processing": "Verarbeitet",

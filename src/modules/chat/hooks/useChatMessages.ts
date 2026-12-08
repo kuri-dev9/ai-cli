@@ -178,10 +178,24 @@ export function normalizedToChatMessages(messages: NormalizedMessage[]): ChatMes
     }
   }
 
+  // 대화 줄이기의 결과(요약과 그 뒤의 "Compacted" 출력)는 그리지 않는다.
+  // 줄였다는 흔적은 `/compact` 줄 하나로 남는다.
+  let inCompaction = false;
   for (const msg of messages) {
     // Subagent rows were folded into their container's timeline above.
     if (msg.parentToolUseId) {
       continue;
+    }
+    if (msg.isCompactSummary) {
+      inCompaction = true;
+      continue;
+    }
+    if (msg.isLocalCommandStdout) {
+      if (inCompaction) {
+        continue;
+      }
+    } else if (msg.kind === 'text') {
+      inCompaction = msg.isLocalCommand === true && msg.commandName?.trim().replace(/^\//, '') === 'compact';
     }
 
     const toolResultSource: ToolResultSource = msg.kind === 'tool_use'

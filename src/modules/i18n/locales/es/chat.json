@@ -220,6 +220,7 @@
     "defaultCommand": "comando"
   },
   "claudeStatus": {
+    "compacting": "Compactando la conversación",
     "actions": {
       "thinking": "Pensando",
       "processing": "Procesando",

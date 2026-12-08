@@ -185,6 +185,7 @@
     "defaultCommand": "команда"
   },
   "claudeStatus": {
+    "compacting": "Сжатие диалога",
     "actions": {
       "thinking": "Думает",
       "processing": "Обрабатывает",

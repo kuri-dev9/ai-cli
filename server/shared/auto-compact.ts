@@ -17,6 +17,9 @@ export function isCompactCommand(content: string): boolean {
   return /^\/compact(\s|$)/u.test(content.trim());
 }
 
+/** 줄이기 실행이 시작될 때 흘리는 `status` 프레임의 글. 화면이 "대화 줄이는 중"으로 바꿔 보여준다. */
+export const COMPACTING_STATUS_TEXT = 'compacting';
+
 /** `/compact` 를 알아듣는 프로바이더. 나머지는 줄일 방법이 없어 자동 압축에서 빠진다. */
 export const COMPACTABLE_PROVIDERS: ReadonlySet<string> = new Set(['claude', 'codex']);
 
