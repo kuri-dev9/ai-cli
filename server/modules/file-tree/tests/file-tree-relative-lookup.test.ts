@@ -36,6 +36,7 @@ async function createWorkspace() {
     projects: { getProjectPathById: async () => projectRoot },
     workspace: {
       rootPath: workspaceRoot,
+      homePath: workspaceRoot,
       validatePath: async (candidatePath) => ({ valid: true, resolvedPath: candidatePath }),
     },
     resolveMimeType: () => 'text/plain',
@@ -123,6 +124,21 @@ test('워크스페이스 밖의 절대 경로는 403 이다', async () => {
     });
 
     await assert.rejects(() => service.readTextFile('project-1', '/etc/hosts'), { statusCode: 403 });
+  } finally {
+    await workspace.cleanup();
+  }
+});
+
+test('`~/` 로 시작하는 경로는 홈 폴더 기준으로 연다', async () => {
+  const workspace = await createWorkspace();
+  try {
+    await workspace.write('proj/kingdom/README.md', '프로젝트');
+    await workspace.write('proj/kingdom/build/art-kit/주문서_유닛.md', '주문서');
+    const service = workspace.createService(path.join(workspace.workspaceRoot, 'proj/kingdom'));
+
+    const result = await service.readTextFile('project-1', '~/proj/kingdom/build/art-kit/주문서_유닛.md');
+    assert.equal(result.content, '주문서');
+    assert.equal(result.path, path.join(workspace.workspaceRoot, 'proj/kingdom/build/art-kit/주문서_유닛.md'));
   } finally {
     await workspace.cleanup();
   }

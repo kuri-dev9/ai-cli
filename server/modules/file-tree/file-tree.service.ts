@@ -1,3 +1,4 @@
+import os from 'node:os';
 import path from 'node:path';
 
 import ignore from 'ignore';
@@ -427,6 +428,18 @@ export function createFileTreeService(dependencies: FileTreeServiceDependencies)
     return validation.resolvedPath || resolvedInput;
   }
 
+  /** 채팅에 나온 `~/...` 를 홈 폴더 기준 절대 경로로 펼친다. */
+  function expandHomePath(inputPath: string): string {
+    const homePath = dependencies.workspace.homePath ?? os.homedir();
+    if (inputPath === '~') {
+      return homePath;
+    }
+    if (inputPath.startsWith('~/') || inputPath.startsWith('~\\')) {
+      return path.join(homePath, inputPath.slice(2));
+    }
+    return inputPath;
+  }
+
   /**
    * 읽기 전용 폴더(임시 폴더) 안의 기존 파일이면 실제 경로를, 아니면 null 을 돌려준다.
    * 심볼릭 링크로 바깥(`/etc` 등)을 가리키는 경우를 막으려고 양쪽 모두 실제 경로로 비교한다.
@@ -533,18 +546,19 @@ export function createFileTreeService(dependencies: FileTreeServiceDependencies)
    * 프로젝트 밖을 가리키는 절대 경로는 워크스페이스 안이면 그대로 연다. 에이전트가
    * 문서를 프로젝트 옆 폴더에 만들어 두고 그 전체 경로를 말하는 일이 있어서다.
    * 읽기에만 쓰인다. 상대 경로의 `..` 로 밖에 나가는 것은 여전히 막는다.
+   * `~/...` 는 홈 폴더 기준 절대 경로로 본다.
    */
-  async function resolveProjectFilePath(projectRoot: string, filePath: string): Promise<string> {
+  async function resolveProjectFilePath(projectRoot: string, rawFilePath: string): Promise<string> {
+    const filePath = expandHomePath(rawFilePath.trim());
     const readOnlyPath = await resolveReadOnlyPath(filePath);
     if (readOnlyPath) {
       return readOnlyPath;
     }
-    const trimmedPath = filePath.trim();
     if (
-      path.isAbsolute(trimmedPath)
-      && !path.resolve(trimmedPath).startsWith(path.resolve(projectRoot) + path.sep)
+      path.isAbsolute(filePath)
+      && !path.resolve(filePath).startsWith(path.resolve(projectRoot) + path.sep)
     ) {
-      return resolveInsideWorkspace(trimmedPath);
+      return resolveInsideWorkspace(filePath);
     }
     const resolvedPath = resolvePathInsideProject(projectRoot, filePath);
     try {

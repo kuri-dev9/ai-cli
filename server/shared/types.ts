@@ -1148,6 +1148,11 @@ export type FileTreeWorkspaceGateway = {
    * 저장·삭제·이동은 여전히 워크스페이스·프로젝트 안에서만 된다.
    */
   readOnlyRoots?: readonly string[];
+  /**
+   * 채팅에 나온 `~/...` 경로를 펼칠 홈 폴더. 없으면 `os.homedir()`. 에이전트가
+   * 말하는 `~` 는 워크스페이스 루트가 아니라 실제 홈이다.
+   */
+  homePath?: string;
 };
 
 /**
