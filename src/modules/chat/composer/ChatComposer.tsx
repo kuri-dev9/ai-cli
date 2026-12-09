@@ -86,7 +86,9 @@ type ChatComposerProps = {
   onCancelEditMessage: () => void;
   /** Messages waiting to be sent to this session later. */
   scheduledMessages?: ScheduledMessage[];
-  onScheduleMessage?: (scheduledFor: Date) => void;
+  onScheduleMessage?: (scheduledFor: Date, targetSessionId?: string | null) => void;
+  /** 지금 대화. 주면 예약 버튼에서 다른 대화로 보내기를 고를 수 있다. 룸은 주지 않는다. */
+  scheduleSourceSessionId?: string | null;
   onCancelScheduledMessage?: (id: string) => void;
   /** Extra notice drawn right above the input, after any queued drafts. */
   aboveInput?: ReactNode;
@@ -169,6 +171,7 @@ export default function ChatComposer({
   onCancelEditMessage,
   scheduledMessages,
   onScheduleMessage,
+  scheduleSourceSessionId,
   onCancelScheduledMessage,
   onEditQueuedDraft,
   onDeleteQueuedDraft,
@@ -555,6 +558,7 @@ export default function ChatComposer({
               <ScheduleMessagePopover
                 disabled={!input.trim()}
                 onSchedule={onScheduleMessage}
+                sourceSessionId={scheduleSourceSessionId}
               />
             )}
 

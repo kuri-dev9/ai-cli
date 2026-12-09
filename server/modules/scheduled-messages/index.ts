@@ -9,6 +9,8 @@ export {
   dispatchQueuedMessages,
   // 지금 때가 된 예약을 한 번 보낸다. 룸으로 가는 예약을 확인하는 테스트가 쓴다.
   dispatchDueScheduledMessages,
+  // 지금 보내라는 신호가 걸렸을 때 다음 확인을 기다리지 않게 깨운다.
+  wakeScheduledMessageDispatcher,
 } from './services/scheduled-message-dispatcher.service.js';
 
 // 예약을 거는 쪽. `/예약` 명령이 쓴다.

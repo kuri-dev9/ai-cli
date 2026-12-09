@@ -298,6 +298,15 @@
     "pending": "將於 {{when}} 傳送",
     "failed": "未傳送 — {{reason}}",
     "cancel": "取消排程訊息",
-    "dismiss": "關閉失敗提示"
+    "dismiss": "關閉失敗提示",
+    "target": {
+      "label": "傳送到",
+      "current": "此對話",
+      "change": "點擊以傳送到其他對話",
+      "search": "依標題、專案或 #編號尋找",
+      "none": "沒有符合的對話",
+      "now": "立即傳送",
+      "room": "房間"
+    }
   }
 }

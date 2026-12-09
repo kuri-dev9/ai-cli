@@ -88,16 +88,26 @@ export function useScheduledMessages(sessionId: string | null) {
     content: string;
     scheduledFor: Date;
     options?: Record<string, unknown>;
+    /** 다른 대화로 보낼 때 그 대화. 그 대화가 일하는 중이면 끊지 않고 뒤에 선다. */
+    targetSessionId?: string | null;
   }) => {
     if (!sessionId) return false;
+    const toOther = Boolean(input.targetSessionId && input.targetSessionId !== sessionId);
 
     try {
-      const response = await api.scheduledMessages.create({
-        sessionId,
-        content: input.content,
-        scheduledFor: input.scheduledFor.toISOString(),
-        options: input.options,
-      });
+      const response = await api.scheduledMessages.create(toOther
+        ? {
+          sessionId: input.targetSessionId as string,
+          fromSessionId: sessionId,
+          content: input.content,
+          scheduledFor: input.scheduledFor.toISOString(),
+        }
+        : {
+          sessionId,
+          content: input.content,
+          scheduledFor: input.scheduledFor.toISOString(),
+          options: input.options,
+        });
       if (!response.ok) {
         throw new Error(`HTTP ${response.status}`);
       }

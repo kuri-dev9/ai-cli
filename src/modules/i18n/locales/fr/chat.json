@@ -264,6 +264,15 @@
     "pending": "Programmé pour {{when}}",
     "failed": "Non envoyé — {{reason}}",
     "cancel": "Annuler le message programmé",
-    "dismiss": "Masquer l'avis d'échec"
+    "dismiss": "Masquer l'avis d'échec",
+    "target": {
+      "label": "Envoyer à",
+      "current": "Cette conversation",
+      "change": "Cliquez pour envoyer à une autre conversation",
+      "search": "Chercher par titre, projet ou #id",
+      "none": "Aucune conversation correspondante",
+      "now": "Envoyer maintenant",
+      "room": "Salon"
+    }
   }
 }

@@ -27,9 +27,11 @@ import {
   createCompleteMessage,
   createNormalizedMessage,
 } from '@/shared/index.js';
+import { roomsDb } from '@/modules/database/index.js';
 import { notifyRunFailed, notifyRunStopped } from '@/modules/notifications/index.js';
 import { codexAppServer } from '@/modules/providers/list/codex/codex-app-server.client.js';
 import type { AnyRecord, ProviderRuntimeContext, ProviderRuntimeWriter } from '@/shared/index.js';
+import { CODEX_APP_PROMPT } from '@/shared/schedule-time.js';
 
 type ActiveCodexSession = {
   thread: Thread;
@@ -368,7 +370,9 @@ async function queryCodex(
   const seenGeneratedImages = new Set<string>();
 
   try {
-    codex = new Codex();
+    // 앱 예약·신호 쓰는 법. 룸 참가자는 룸 프롬프트가 따로 알려 주므로 주지 않는다.
+    const inRoom = Boolean(sessionId && roomsDb.getParticipantBySession(sessionId));
+    codex = new Codex(inRoom ? {} : { config: { developer_instructions: CODEX_APP_PROMPT } });
 
     const threadOptions: ThreadOptions = {
       workingDirectory,

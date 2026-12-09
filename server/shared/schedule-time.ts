@@ -115,3 +115,74 @@ export function parseScheduleCancels(text: string): string[] {
   }
   return [...ids];
 }
+
+/**
+ * 다른 대화로 보내는 신호 줄.
+ *
+ * - `[신호 @대상] 할 일` — 지금 그 대화를 깨워 할 일을 건넨다.
+ * - `[예약 14:50 @대상] 할 일` — 그 시각에 그 대화에서 할 일을 한다.
+ *
+ * 대상이 붙지 않은 `[예약 …]` 은 `parseScheduleLines` 몫이고, 여기서는 읽지 않는다.
+ * 거꾸로 대상이 붙은 줄은 `parseScheduleLines` 가 시각을 못 읽어 버리므로 두 곳이
+ * 같은 줄을 두 번 걸지 않는다.
+ */
+const SIGNAL_LINE = /^[\s>*_`-]*(?:\d+[.)]\s*)?[*_`]*\[(신호|signal|예약|schedule)\s+([^\]]+?)\s*\][*_`]*\s*(.+?)[*_`]*\s*$/iu;
+
+/** 한 답에서 보내는 신호 수. 줄줄이 적은 신호가 다른 대화들을 한꺼번에 깨우지 않게. */
+const MAX_SIGNALS_PER_REPLY = 5;
+
+export function parseSignalLines(text: string, now: Date): Array<{ at: Date; task: string; target: string }> {
+  const signals: Array<{ at: Date; task: string; target: string }> = [];
+  for (const line of text.split('\n')) {
+    const match = SIGNAL_LINE.exec(line);
+    if (!match) continue;
+    const isSignal = /^(신호|signal)$/iu.test(match[1]);
+    const spec = match[2];
+    const mark = spec.search(/(^|\s)[@#]/u);
+    if (mark < 0) continue;
+    const target = spec.slice(mark).trim().replace(/^@/u, '').replace(/^["'“]|["'”]$/gu, '').trim();
+    if (!target) continue;
+    const timePart = spec.slice(0, mark).trim();
+
+    let at: Date | null;
+    if (isSignal) {
+      // 신호에 시각이 붙어 있으면 그것도 받는다. 없으면 지금이다.
+      at = timePart ? parseScheduleTime(timePart, now) : new Date(now.getTime());
+    } else {
+      at = timePart ? parseScheduleTime(timePart, now) : null;
+    }
+    if (!at || at.getTime() < now.getTime() || at.getTime() - now.getTime() > MAX_SCHEDULE_AHEAD_MS) continue;
+    const task = match[3].trim();
+    if (!task) continue;
+    if (signals.some((signal) => signal.task === task && signal.target === target && signal.at.getTime() === at.getTime())) continue;
+    signals.push({ at, task, target });
+    if (signals.length >= MAX_SIGNALS_PER_REPLY) break;
+  }
+  return signals;
+}
+
+/**
+ * AI 에게 알려 주는 "다른 대화로 신호 보내기" 쓰는 법.
+ *
+ * 실행이 끝나면 앱(scheduled-messages 의 session-signals)이 답에서 이 줄을 읽어
+ * 대상 대화 앞으로 건다. Claude 는 시스템 프롬프트 뒤에, Codex 는 developer
+ * instructions 로 받는다.
+ */
+export const APP_SIGNAL_PROMPT = [
+  '## Signals to other conversations (this app)',
+  'To wake another conversation in this app (same project or another) and hand it a message, put a line in your reply: "[신호 @<target>] <message>". For a later time: "[예약 14:50 @<target>] <message>".',
+  '<target> is the conversation title, "<project folder>/<title>" when titles clash, or its short id like "#1a2b3c4d". A room is reached through its own conversation and goes to the room host; room participants cannot be targeted.',
+  'The other conversation receives the message with who sent it and how to answer back the same way. If the target cannot be found, the failure shows in this conversation\'s schedule list.',
+  'Send a signal only when the user asked for it or the work clearly belongs to that other conversation, and say in plain words what you sent.',
+].join('\n');
+
+/** Codex 에게 주는 앱 예약·신호 쓰는 법. Claude 쪽 안내 가운데 공통인 부분이다. */
+export const CODEX_APP_PROMPT = [
+  '# Scheduling (this app)',
+  'To do something later (at a time, or after a delay), do not use sleep/polling loops.',
+  'Instead put a line in your reply: "[예약 14:50] <what to do>". The app sends <what to do> back to this conversation at that time.',
+  'Time forms: "14:50", "2026-11-03 14:50", "+10분", "+2시간" (server local time). To cancel one, write "[예약취소 #<id>]" with the id shown in the app\'s schedule list.',
+  'Only write the line when you mean to schedule; say in plain words what you scheduled.',
+  '',
+  APP_SIGNAL_PROMPT,
+].join('\n');

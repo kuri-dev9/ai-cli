@@ -262,6 +262,15 @@
     "pending": "Geplant für {{when}}",
     "failed": "Nicht gesendet – {{reason}}",
     "cancel": "Geplante Nachricht abbrechen",
-    "dismiss": "Fehlerhinweis ausblenden"
+    "dismiss": "Fehlerhinweis ausblenden",
+    "target": {
+      "label": "Senden an",
+      "current": "Diese Unterhaltung",
+      "change": "Klicken, um an eine andere Unterhaltung zu senden",
+      "search": "Nach Titel, Projekt oder #ID suchen",
+      "none": "Keine passende Unterhaltung",
+      "now": "Jetzt senden",
+      "room": "Raum"
+    }
   }
 }

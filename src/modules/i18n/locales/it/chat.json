@@ -262,6 +262,15 @@
     "pending": "Programmato per {{when}}",
     "failed": "Non inviato — {{reason}}",
     "cancel": "Annulla messaggio programmato",
-    "dismiss": "Ignora l'avviso di errore"
+    "dismiss": "Ignora l'avviso di errore",
+    "target": {
+      "label": "Invia a",
+      "current": "Questa conversazione",
+      "change": "Fai clic per inviare a un'altra conversazione",
+      "search": "Cerca per titolo, progetto o #id",
+      "none": "Nessuna conversazione corrispondente",
+      "now": "Invia ora",
+      "room": "Stanza"
+    }
   }
 }

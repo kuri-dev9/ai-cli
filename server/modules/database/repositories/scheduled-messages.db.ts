@@ -128,6 +128,20 @@ export const scheduledMessagesDb = {
     })();
   },
 
+  /**
+   * 가져간 예약을 다시 기다리게 한다. 다른 대화에서 온 신호가, 받는 대화가
+   * 일하는 중이라 지금 못 들어갈 때 쓴다 — 신호는 그 일을 끊지 않고 뒤에 선다.
+   */
+  reschedule(id: string, at: Date): void {
+    getConnection()
+      .prepare(
+        `UPDATE scheduled_messages
+         SET status = 'pending', scheduled_for = ?, updated_at = CURRENT_TIMESTAMP
+         WHERE id = ?`
+      )
+      .run(at.toISOString(), id);
+  },
+
   markFailed(id: string, reason: string): void {
     getConnection()
       .prepare(

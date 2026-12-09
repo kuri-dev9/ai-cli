@@ -28,6 +28,7 @@ import {
   CLAUDE_ULTRACODE_EFFORT
 } from '@/modules/providers/list/claude/claude-models.provider.js';
 import { claudeAccountService } from '@/modules/providers/services/claude-account.service.js';
+import { APP_SIGNAL_PROMPT } from '@/shared/schedule-time.js';
 import { claudeRateLimitService } from '@/modules/providers/services/claude-rate-limit.service.js';
 import { resolveClaudeCodeExecutablePath } from '@/shared/claude-cli-path.js';
 import {
@@ -96,6 +97,8 @@ const APP_SCHEDULE_PROMPT = [
   '- Prefer starting such work so it outlives this session: the project\'s own job queue or service if it has one, or a detached process that writes its progress and result to a file. Name that file or status command in the check-back line.',
   '- When the check fires and the work is not done yet, report briefly and schedule the next check. If it failed, say so and decide what to do.',
   'Skip the check-back for work that will finish within a few minutes, and do not add a second one while one for the same job is still pending.',
+  '',
+  APP_SIGNAL_PROMPT,
 ].join('\n');
 
 const TOOLS_REQUIRING_INTERACTION = new Set(['AskUserQuestion', 'ExitPlanMode']);

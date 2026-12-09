@@ -262,6 +262,15 @@
     "pending": "{{when}} için zamanlandı",
     "failed": "Gönderilmedi — {{reason}}",
     "cancel": "Zamanlanmış mesajı iptal et",
-    "dismiss": "Hata bildirimini kapat"
+    "dismiss": "Hata bildirimini kapat",
+    "target": {
+      "label": "Gönderilecek yer",
+      "current": "Bu konuşma",
+      "change": "Başka bir konuşmaya göndermek için tıklayın",
+      "search": "Başlık, proje veya #id ile bul",
+      "none": "Eşleşen konuşma yok",
+      "now": "Şimdi gönder",
+      "room": "Oda"
+    }
   }
 }

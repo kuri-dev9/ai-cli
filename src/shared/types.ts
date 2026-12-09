@@ -67,6 +67,18 @@ export type ScheduledMessage = {
   createdAt: string;
 };
 
+/** 예약·신호를 받을 수 있는 대화. 서버의 `listSignalTargets` 가 돌려준다. */
+export type SignalTarget = {
+  sessionId: string;
+  shortId: string;
+  title: string;
+  projectName: string;
+  projectPath: string;
+  provider: string;
+  /** 룸이 된 대화. 보낸 글은 룸 메시지로 올라가 방장이 받는다. */
+  isRoom: boolean;
+};
+
 /** A single conversation inside a project, as returned by the sessions API and rendered in the sidebar and chat. */
 export type ProjectSession = {
   id: string;

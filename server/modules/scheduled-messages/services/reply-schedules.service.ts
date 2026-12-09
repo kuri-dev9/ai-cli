@@ -1,6 +1,7 @@
 import { roomsDb, scheduledMessagesDb } from '@/modules/database/index.js';
 import { chatRunRegistry } from '@/modules/websocket/index.js';
-import { parseScheduleCancels, parseScheduleLines, shortScheduleId } from '@/shared/schedule-time.js';
+import { sendSignalsFromReply, takeSignalHop } from '@/modules/scheduled-messages/services/session-signals.service.js';
+import { parseScheduleCancels, parseScheduleLines, parseSignalLines, shortScheduleId } from '@/shared/schedule-time.js';
 import type { NormalizedMessage } from '@/shared/types.js';
 
 /**
@@ -16,11 +17,13 @@ import type { NormalizedMessage } from '@/shared/types.js';
  * 룸 참가자의 세션은 건너뛴다. 룸 차례는 턴 엔진이 같은 규칙으로 읽어 룸 앞으로
  * 건다 — 여기서도 읽으면 같은 예약이 두 번 걸린다.
  */
-export function scheduleFromSettledRun(sessionId: string): void {
+export function scheduleFromSettledRun(sessionId: string, onSignalDue?: () => void): void {
   if (roomsDb.getParticipantBySession(sessionId)) {
     return;
   }
   const run = chatRunRegistry.getRun(sessionId);
+  // 신호로 시작된 실행인지는 끝날 때마다 꺼내 둔다. 이 답이 다시 신호를 보내면 이어서 센다.
+  const previousHop = takeSignalHop(sessionId, run?.startedAt ?? null);
   if (!run || run.status !== 'completed') {
     return;
   }
@@ -45,13 +48,23 @@ export function scheduleFromSettledRun(sessionId: string): void {
   }
 
   const schedules = parseScheduleLines(text, new Date());
-  if (schedules.length === 0) {
+  const hasSignal = parseSignalLines(text, new Date()).length > 0;
+  if (schedules.length === 0 && !hasSignal) {
     return;
   }
   const userId = Number(run.userId);
   if (!Number.isInteger(userId)) {
     console.warn('[ScheduledMessages] 예약을 건 사용자를 알 수 없어 답의 예약을 걸지 않았습니다', { sessionId });
     return;
+  }
+
+  // 다른 대화로 보내는 신호(`[신호 @대상]`, `[예약 14:50 @대상]`). 지금 보낼 것이
+  // 있으면 다음 확인까지 기다리지 않게 실행기를 깨운다.
+  if (hasSignal) {
+    const signals = sendSignalsFromReply({ sessionId, userId, text, previousHop });
+    if (signals.some((row) => new Date(row.scheduled_for).getTime() <= Date.now())) {
+      onSignalDue?.();
+    }
   }
   const stillPending = scheduledMessagesDb.listPendingForSession(sessionId);
   const sameMinute = (a: Date, b: Date) => Math.floor(a.getTime() / 60_000) === Math.floor(b.getTime() / 60_000);

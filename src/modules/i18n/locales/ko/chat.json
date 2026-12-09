@@ -328,7 +328,16 @@
     "failedCount": "실패 {{count}}",
     "dueNow": "곧",
     "inMinutes": "{{count}}분 후",
-    "inHours": "{{count}}시간 후"
+    "inHours": "{{count}}시간 후",
+    "target": {
+      "label": "보낼 대화",
+      "current": "이 대화",
+      "change": "다른 대화로 보내려면 누르세요",
+      "search": "제목·프로젝트·#번호로 찾기",
+      "none": "맞는 대화가 없습니다",
+      "now": "지금 보내기",
+      "room": "룸"
+    }
   },
   "misc": {
     "copyToClipboard": "클립보드에 복사",

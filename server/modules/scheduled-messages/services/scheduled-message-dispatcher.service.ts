@@ -1,6 +1,12 @@
 import { roomsDb, scheduledMessagesDb, sessionDraftsDb } from '@/modules/database/index.js';
 import { roomsService } from '@/modules/rooms/index.js';
 import { scheduleFromSettledRun } from '@/modules/scheduled-messages/services/reply-schedules.service.js';
+import {
+  readSignalOptions,
+  recordDeliveredSignal,
+  SIGNAL_BUSY_RETRY_MS,
+} from '@/modules/scheduled-messages/services/session-signals.service.js';
+import type { SignalOptions } from '@/modules/scheduled-messages/services/session-signals.service.js';
 import { isSessionHandedToTelegram } from '@/modules/telegram-bridge/index.js';
 import type { QueuedSessionMessageRecord, ScheduledMessageRow } from '@/modules/database/index.js';
 import { chatRunRegistry, runDetachedChatTurn } from '@/modules/websocket/index.js';
@@ -23,6 +29,15 @@ let pollTimer: ReturnType<typeof setTimeout> | null = null;
 let dispatcherRunning = false;
 let dispatchInFlight = false;
 let unsubscribeRunSettled: (() => void) | null = null;
+let wakeNow: (() => void) | null = null;
+
+/**
+ * 다음 확인을 기다리지 않고 지금 때가 된 예약을 보낸다. 지금 보내라는 신호가
+ * 걸렸을 때 쓴다 — 그대로 두면 최대 한 분을 기다린다.
+ */
+export function wakeScheduledMessageDispatcher(): void {
+  wakeNow?.();
+}
 
 type StoredQueuedMessage = {
   content: string;
@@ -182,12 +197,19 @@ async function sendClaimedMessage(
   // 룸이 된 대화로 가는 예약은 그 세션 하나에 보내지 않고 룸에 올린다. 그래야
   // 이름을 부른 참가자가 받고, 룸이 일하는 중이면 그 차례 뒤로 줄을 선다.
   const room = roomsDb.getRoomByHostSession(row.session_id);
+  const signal = readSignalOptions(readOptions(row.options));
   if (room) {
     try {
-      roomsService.postUserMessage(room.room_id, { content: `${ROOM_SCHEDULE_PREFIX}${row.content}` }, row.user_id);
+      // 신호는 글 앞에 누가 보냈는지가 이미 붙어 있다.
+      roomsService.postUserMessage(room.room_id, { content: signal ? row.content : `${ROOM_SCHEDULE_PREFIX}${row.content}` }, row.user_id);
     } catch (error) {
       scheduledMessagesDb.markFailed(row.id, error instanceof Error ? error.message : String(error));
     }
+    return;
+  }
+
+  if (signal) {
+    await sendClaimedSignal(row, signal, runtime);
     return;
   }
 
@@ -216,6 +238,52 @@ async function sendClaimedMessage(
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     scheduledMessagesDb.markFailed(row.id, message);
+  }
+}
+
+/**
+ * 다른 대화에서 온 신호를 넣는다.
+ *
+ * 받는 대화가 일하는 중이면 끊지 않고 조금 뒤로 미룬다. 다른 대화가 보낸 글이
+ * 사용자가 지켜보는 일을 끊어서는 안 된다.
+ */
+async function sendClaimedSignal(
+  row: ScheduledMessageRow,
+  signal: SignalOptions,
+  runtime: ProviderRuntimeGateway,
+): Promise<void> {
+  const retryLater = () => scheduledMessagesDb.reschedule(row.id, new Date(Date.now() + SIGNAL_BUSY_RETRY_MS));
+  if (chatRunRegistry.isProcessing(row.session_id)) {
+    retryLater();
+    return;
+  }
+
+  const { signal: _signal, ...options } = readOptions(row.options);
+  try {
+    recordDeliveredSignal(row.session_id, signal.hop);
+    const result = await runDetachedChatTurn(
+      {
+        sessionId: row.session_id,
+        userId: row.user_id,
+        content: row.content,
+        options,
+      },
+      { runtime, isSessionHandedToTelegram },
+    );
+    if (!result.started) {
+      if (isPermanentSendFailure(result.error)) {
+        scheduledMessagesDb.markFailed(row.id, result.error ?? 'The session was unavailable when this was due.');
+      } else {
+        // 확인과 시작 사이에 다른 실행이 먼저 들어갔다. 뒤에 다시 선다.
+        retryLater();
+      }
+      return;
+    }
+    if (result.error) {
+      scheduledMessagesDb.markFailed(row.id, result.error);
+    }
+  } catch (error) {
+    scheduledMessagesDb.markFailed(row.id, error instanceof Error ? error.message : String(error));
   }
 }
 
@@ -286,6 +354,14 @@ export function initializeScheduledMessageDispatcher(runtime: ProviderRuntimeGat
     return;
   }
   dispatcherRunning = true;
+  wakeNow = () => {
+    if (!dispatcherRunning) return;
+    if (pollTimer) {
+      clearTimeout(pollTimer);
+      pollTimer = null;
+    }
+    poll();
+  };
 
   const armNextPoll = () => {
     if (!dispatcherRunning) {
@@ -337,7 +413,7 @@ export function initializeScheduledMessageDispatcher(runtime: ProviderRuntimeGat
   unsubscribeRunSettled = chatRunRegistry.onRunSettled((sessionId) => {
     // 방금 끝난 답에 AI 가 남긴 예약 줄이 있으면 건다. 실패해도 대기열은 그대로 돈다.
     try {
-      scheduleFromSettledRun(sessionId);
+      scheduleFromSettledRun(sessionId, () => setTimeout(() => wakeNow?.(), 0));
     } catch (error) {
       console.error('[ScheduledMessages] 답의 예약을 걸지 못했습니다', {
         sessionId,
@@ -356,6 +432,7 @@ export function initializeScheduledMessageDispatcher(runtime: ProviderRuntimeGat
 
 export function closeScheduledMessageDispatcher(): void {
   dispatcherRunning = false;
+  wakeNow = null;
   if (pollTimer) {
     clearTimeout(pollTimer);
     pollTimer = null;

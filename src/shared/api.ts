@@ -301,8 +301,11 @@ export const api = {
   scheduledMessages: {
     list: (sessionId?: string) =>
       get(`/api/scheduled-messages${sessionId ? query({ sessionId }) : ''}`),
-    create: (body: { sessionId: string; content: string; scheduledFor: string; options?: unknown }) =>
+    /** `fromSessionId` 가 있고 `sessionId` 와 다르면 다른 대화로 보내는 신호로 건다. */
+    create: (body: { sessionId: string; content: string; scheduledFor: string; options?: unknown; fromSessionId?: string }) =>
       post('/api/scheduled-messages', body),
+    /** 신호를 받을 수 있는 대화. 룸 참가자는 빠진다. */
+    targets: () => get('/api/scheduled-messages/targets'),
     cancel: (id: string) => del(`/api/scheduled-messages/${encodeURIComponent(id)}`),
   },
 

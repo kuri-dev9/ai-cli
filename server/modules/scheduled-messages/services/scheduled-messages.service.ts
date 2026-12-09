@@ -1,6 +1,8 @@
 import { scheduledMessagesDb, sessionsDb } from '@/modules/database/index.js';
 import type { ScheduledMessageRow } from '@/modules/database/index.js';
 import { AppError } from '@/shared/utils.js';
+import { buildSignalContent, listSignalTargets } from '@/modules/scheduled-messages/services/session-signals.service.js';
+import type { SignalOptions, SignalTarget } from '@/modules/scheduled-messages/services/session-signals.service.js';
 
 /** How far ahead a message may be scheduled. Beyond this it is almost certainly a mistake. */
 const MAX_SCHEDULE_AHEAD_MS = 365 * 24 * 60 * 60 * 1000;
@@ -56,6 +58,8 @@ export const scheduledMessagesService = {
     content: string;
     options?: unknown;
     scheduledFor: string;
+    /** 다른 대화에서 이 대화로 보내는 것이면 보내는 대화. 신호로 건다. */
+    fromSessionId?: string;
   }): ScheduledMessage {
     const content = input.content.trim();
     if (!content) {
@@ -92,13 +96,40 @@ export const scheduledMessagesService = {
       });
     }
 
+    const fromSessionId = input.fromSessionId?.trim();
+    if (fromSessionId && fromSessionId !== input.sessionId) {
+      // 다른 대화로 보내는 신호. 받는 대화가 일하는 중이면 끊지 않고 뒤에 선다.
+      if (!listSignalTargets().some((target) => target.sessionId === input.sessionId)) {
+        throw new AppError('That conversation cannot receive signals. Room participants can only be reached through the room.', {
+          code: 'SIGNAL_TARGET_NOT_ALLOWED',
+          statusCode: 400,
+        });
+      }
+      return toScheduledMessage(scheduledMessagesDb.create({
+        userId: input.userId,
+        sessionId: input.sessionId,
+        content: buildSignalContent(fromSessionId, content, true),
+        options: { signal: { fromSessionId, hop: 1, byUser: true } satisfies SignalOptions },
+        scheduledFor,
+      }));
+    }
+
+    // 신호 표시는 서버만 붙인다. 화면에서 온 옵션에 실려 있으면 뗀다.
+    const { signal: _signal, ...options } = (input.options && typeof input.options === 'object' && !Array.isArray(input.options))
+      ? input.options as Record<string, unknown>
+      : {};
     return toScheduledMessage(scheduledMessagesDb.create({
       userId: input.userId,
       sessionId: input.sessionId,
       content,
-      options: input.options ?? {},
+      options,
       scheduledFor,
     }));
+  },
+
+  /** 신호를 받을 수 있는 대화. 화면에서 보낼 곳을 고를 때 쓴다. */
+  listSignalTargets(): SignalTarget[] {
+    return listSignalTargets();
   },
 
   listForSession(userId: number, sessionId: string): ScheduledMessage[] {

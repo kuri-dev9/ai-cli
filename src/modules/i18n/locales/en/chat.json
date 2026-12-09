@@ -329,7 +329,16 @@
     "failedCount": "{{count}} failed",
     "dueNow": "now",
     "inMinutes": "in {{count}} min",
-    "inHours": "in {{count}} h"
+    "inHours": "in {{count}} h",
+    "target": {
+      "label": "Send to",
+      "current": "This conversation",
+      "change": "Click to send to another conversation",
+      "search": "Find by title, project or #id",
+      "none": "No matching conversation",
+      "now": "Send now",
+      "room": "Room"
+    }
   },
   "misc": {
     "copyToClipboard": "Copy to clipboard",

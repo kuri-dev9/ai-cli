@@ -289,6 +289,15 @@
     "pending": "Programado para {{when}}",
     "failed": "No enviado — {{reason}}",
     "cancel": "Cancelar mensaje programado",
-    "dismiss": "Descartar el aviso de fallo"
+    "dismiss": "Descartar el aviso de fallo",
+    "target": {
+      "label": "Enviar a",
+      "current": "Esta conversación",
+      "change": "Haz clic para enviar a otra conversación",
+      "search": "Buscar por título, proyecto o #id",
+      "none": "No hay conversaciones que coincidan",
+      "now": "Enviar ahora",
+      "room": "Sala"
+    }
   }
 }
