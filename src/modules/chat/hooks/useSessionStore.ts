@@ -2,7 +2,8 @@
  * Session-keyed message store.
  *
  * Holds per-session state in a Map keyed by sessionId.
- * Session switch = change activeSessionId pointer. No clearing. Old data stays.
+ * Session switch = change activeSessionId pointer. Old data stays, but only for
+ * the most recently used sessions — see `selectSlotsToEvict`.
  * WebSocket handler = store.appendRealtime(msg.sessionId, msg). One line.
  * No localStorage for messages. Backend JSONL is the source of truth.
  */
@@ -47,6 +48,8 @@ export type SessionSlot = {
   hasMore: boolean;
   offset: number;
   tokenUsage: unknown;
+  /** @internal 마지막으로 읽거나 쓴 시각. 오래 안 쓴 대화를 비울 때 쓴다. */
+  _lastUsedAt: number;
 };
 
 const EMPTY: NormalizedMessage[] = [];
@@ -72,6 +75,7 @@ function createEmptySlot(): SessionSlot {
     // endpoint with it.
     tokenUsage: undefined,
     _historyMutationQueue: Promise.resolve(),
+    _lastUsedAt: Date.now(),
   };
 }
 
@@ -546,6 +550,42 @@ const STALE_THRESHOLD_MS = 30_000;
 
 const MAX_REALTIME_MESSAGES = 500;
 
+// ─── Eviction ────────────────────────────────────────────────────────────────
+
+/** 메모리에 들고 있는 대화 수의 상한. 탭을 오래 켜 두어도 열어 본 대화가 끝없이 쌓이지 않게 한다. */
+export const MAX_CACHED_SESSIONS = 10;
+/** 이만큼 쓰지 않은 대화는 개수와 상관없이 비운다. */
+export const CACHED_SESSION_TTL_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * 비울 대화를 고른다. 보고 있는 대화와 불러오거나 받아 쓰는 중인 대화는 남긴다.
+ * 비운 대화는 다시 열 때 서버에서 최신 기록을 받아 온다 — 열 때마다 어차피
+ * 최신 페이지를 다시 받으므로 보이는 내용은 달라지지 않는다.
+ */
+export function selectSlotsToEvict(
+  slots: ReadonlyMap<string, Pick<SessionSlot, 'status' | '_lastUsedAt'>>,
+  activeSessionId: string | null,
+  now: number,
+): string[] {
+  const candidates = [...slots]
+    .filter(([sessionId, slot]) => sessionId !== activeSessionId && slot.status !== 'loading' && slot.status !== 'streaming')
+    .sort(([, left], [, right]) => left._lastUsedAt - right._lastUsedAt);
+  const evicted = candidates
+    .filter(([, slot]) => now - slot._lastUsedAt > CACHED_SESSION_TTL_MS)
+    .map(([sessionId]) => sessionId);
+  const overflow = slots.size - evicted.length - MAX_CACHED_SESSIONS;
+  if (overflow > 0) {
+    const evictedSet = new Set(evicted);
+    evicted.push(
+      ...candidates
+        .filter(([sessionId]) => !evictedSet.has(sessionId))
+        .slice(0, overflow)
+        .map(([sessionId]) => sessionId),
+    );
+  }
+  return evicted;
+}
+
 // ─── Hook ────────────────────────────────────────────────────────────────────
 
 export function useSessionStore() {
@@ -562,17 +602,34 @@ export function useSessionStore() {
     }
   }, []);
 
+  const evictIdleSlots = useCallback(() => {
+    const store = storeRef.current;
+    for (const sessionId of selectSlotsToEvict(store, activeSessionIdRef.current, Date.now())) {
+      store.delete(sessionId);
+    }
+  }, []);
+
   const setActiveSession = useCallback((sessionId: string | null) => {
     activeSessionIdRef.current = sessionId;
-  }, []);
+    const slot = sessionId ? storeRef.current.get(sessionId) : undefined;
+    if (slot) {
+      slot._lastUsedAt = Date.now();
+    }
+    evictIdleSlots();
+  }, [evictIdleSlots]);
 
   const getSlot = useCallback((sessionId: string): SessionSlot => {
     const store = storeRef.current;
-    if (!store.has(sessionId)) {
-      store.set(sessionId, createEmptySlot());
+    let slot = store.get(sessionId);
+    if (!slot) {
+      slot = createEmptySlot();
+      store.set(sessionId, slot);
+      evictIdleSlots();
     }
-    return store.get(sessionId)!;
-  }, []);
+    // 뒤에서 도는 대화도 실시간 글을 받을 때마다 여기를 지나므로 최근 것으로 남는다.
+    slot._lastUsedAt = Date.now();
+    return slot;
+  }, [evictIdleSlots]);
 
   /**
    * Fetch messages from the provider sessions endpoint and populate serverMessages.
