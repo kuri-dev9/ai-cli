@@ -852,3 +852,23 @@ test('Claude history ignores api-request-blob rows that replay earlier turns', {
     await rm(tempRoot, { recursive: true, force: true });
   }
 });
+
+test('실행 중에 흘러온 압축 요약은 표시가 없어도 요약으로 알아본다', () => {
+  const summary = 'This session is being continued from a previous conversation that ran out of context. The summary below covers the earlier portion.';
+  const provider = new ClaudeSessionsProvider();
+  for (const content of [summary, [{ type: 'text', text: summary }]]) {
+    const normalized = provider.normalizeMessage({
+      type: 'user',
+      session_id: SESSION_ID,
+      parent_tool_use_id: null,
+      isSynthetic: true,
+      message: { role: 'user', content },
+    }, SESSION_ID);
+    assert.equal(normalized.length, 1);
+    assert.equal(normalized[0].isCompactSummary, true);
+    assert.equal(normalized[0].role, 'assistant');
+  }
+  // 사용자가 그냥 쓴 글은 그대로다.
+  const plain = provider.normalizeMessage({ type: 'user', session_id: SESSION_ID, message: { role: 'user', content: '안녕' } }, SESSION_ID);
+  assert.equal(plain[0]?.isCompactSummary, undefined);
+});

@@ -585,6 +585,17 @@ const INTERNAL_CONTENT_PREFIXES = [
   'Base directory for this skill:',
 ] as const;
 
+/**
+ * Claude 가 대화를 줄인 뒤 남기는 요약의 머리말. 기록 파일에는 `isCompactSummary`
+ * 가 붙지만, 실행 중에 SDK 가 흘려보내는 같은 메시지에는 그 표시가 없다. 그래서
+ * 룸 참가자가 일하다 스스로 줄이면 요약이 사용자 글처럼 화면에 나왔다. 머리말로도 알아본다.
+ */
+const COMPACT_SUMMARY_PREFIX = 'This session is being continued from a previous conversation';
+
+function isCompactSummaryRow(raw: { isCompactSummary?: unknown }, text: string): boolean {
+  return raw.isCompactSummary === true || text.trimStart().startsWith(COMPACT_SUMMARY_PREFIX);
+}
+
 function isInternalContent(content: string): boolean {
   return INTERNAL_CONTENT_PREFIXES.some((prefix) => content.startsWith(prefix));
 }
@@ -754,6 +765,19 @@ export class ClaudeSessionsProvider implements IProviderSessions {
             }));
           } else if (part.type === 'text') {
             const text = part.text || '';
+            if (isCompactSummaryRow(raw, text) && text.trim()) {
+              messages.push(createNormalizedMessage({
+                id: `${baseId}_text_${partIndex}`,
+                sessionId,
+                timestamp: ts,
+                provider: PROVIDER,
+                kind: 'text',
+                role: 'assistant',
+                content: text,
+                isCompactSummary: true,
+              }));
+              continue;
+            }
             const parsedFiles = parseFilesInputTag(text);
             if (
               (parsedFiles.text || parsedFiles.attachments.length > 0)
@@ -823,7 +847,7 @@ export class ClaudeSessionsProvider implements IProviderSessions {
          * text; otherwise it is both filtered by the generic internal-prefix
          * check and visually mislabeled as a user message.
          */
-        if (raw.isCompactSummary === true && text.trim()) {
+        if (isCompactSummaryRow(raw, text) && text.trim()) {
           messages.push(createNormalizedMessage({
             id: baseId,
             sessionId,
