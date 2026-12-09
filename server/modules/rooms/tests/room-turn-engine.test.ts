@@ -459,6 +459,9 @@ test('대기로 돌아간 멤버의 말도 다른 참가자의 프롬프트에 �
       participant_id: 'p-roster', room_id: ROOM_ID, session_id: SECOND_REVIEWER, provider: 'claude', model: null, claude_account_id: null,
       display_name: '에스터', role_name: '테스터', role_prompt: '', persona: '', status: 'standby', position: 2,
     });
+    // 방장은 이미 룸에서 한 번 읽은 적이 있다. 첫 차례면 지난 대화를 넘기지 않으므로.
+    const earlier = roomsDb.insertMessage({ roomId: ROOM_ID, speaker: 'user', text: '시작', status: 'complete', sessionId: null, attachments: null });
+    roomsDb.markParticipantSeen('p-host', earlier.id);
     roomsDb.insertMessage({ roomId: ROOM_ID, speaker: 'p-roster', text: '테스트 결과 보고', status: 'complete', sessionId: SECOND_REVIEWER, finalText: null, handoff: null, turnKind: 'reply', task: null });
     roomTurnEngine.initialize(createRuntime({ [HOST]: ['봤습니다 [DONE]'] }, calls));
 
@@ -2090,5 +2093,19 @@ test('방의 텔레그램 알림을 꺼 두면(기본값) 라운드가 끝나도
     } finally {
       bridge.stop();
     }
+  });
+});
+
+test('새 세션으로 처음 차례를 받는 참가자에게는 지난 대화와 그 첨부를 넘기지 않는다', async () => {
+  await withRoom(6, async () => {
+    const calls: Call[] = [];
+    roomsDb.insertMessage({ roomId: ROOM_ID, speaker: 'user', text: '예전 요청', status: 'complete', sessionId: null, attachments: null });
+    roomsDb.insertMessage({ roomId: ROOM_ID, speaker: 'p-rev', text: '예전 답', status: 'complete', sessionId: REVIEWER, finalText: null, handoff: null, turnKind: 'reply', task: null });
+    roomTurnEngine.initialize(createRuntime({ [HOST]: ['봤습니다 [DONE]'] }, calls));
+
+    roomsService.postUserMessage(ROOM_ID, { content: '지금 요청' }, 1);
+    await waitFor(() => isIdle() && calls.length === 1, 'host replied');
+    assert.match(calls[0].command, /지금 요청/);
+    assert.doesNotMatch(calls[0].command, /예전 요청|예전 답/);
   });
 });

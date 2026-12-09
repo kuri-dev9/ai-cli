@@ -327,6 +327,23 @@ export function parseAssignments(text: string, participants: RoomParticipant[]):
 }
 
 /**
+ * 새 세션으로 처음 차례를 받는 참가자에게 넘길 룸 대화.
+ *
+ * 룸의 지난 대화를 통째로 넘기면 세션이 시작부터 맥락이 차고, 그동안 붙은
+ * 첨부까지 한꺼번에 실린다(이미지 수백 장이 실린 적도 있다). 그래서 지금
+ * 오가는 대화만 준다 — 마지막 사용자 글부터다. 사용자 글이 없으면 자기를
+ * 부른 마지막 글 하나만 준다.
+ */
+export function trimFirstTurnDelta(delta: RoomMessage[]): RoomMessage[] {
+  for (let index = delta.length - 1; index >= 0; index -= 1) {
+    if (delta[index].speaker === 'user') {
+      return delta.slice(index);
+    }
+  }
+  return delta.slice(-1);
+}
+
+/**
  * 한 차례에 보낼 프롬프트.
  *
  * `delta` 는 이 참가자가 아직 읽지 않은 룸 메시지다(자기 답은 빠져 있어야 한다).
@@ -381,7 +398,7 @@ export function buildTurnPrompt(input: {
   const lines = delta.map(
     (message) => `[${describeSpeaker(message.speaker, speakers)}]\n${clipMessage(message.text, input.fullTextPaths?.get(message.id) ?? null)}`,
   );
-  const header = isFirstTurn ? '지금까지 룸의 대화:' : '지난 차례 이후 룸에 올라온 대화:';
+  const header = isFirstTurn ? '지금 룸에서 오가는 대화:' : '지난 차례 이후 룸에 올라온 대화:';
   sections.push(
     `${header}${omitted > 0 ? ` (앞의 ${omitted}개 생략)` : ''}\n\n${lines.length ? lines.join('\n\n') : '(새 메시지 없음)'}`,
   );

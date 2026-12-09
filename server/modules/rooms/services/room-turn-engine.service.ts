@@ -25,6 +25,7 @@ import {
   parseSchedules,
   pickSpeakersForUserMessage,
   shortScheduleId,
+  trimFirstTurnDelta,
 } from '@/modules/rooms/services/room-prompt.service.js';
 import type { RoomHandoff, RoomTurnMode } from '@/modules/rooms/services/room-prompt.service.js';
 import {
@@ -197,10 +198,6 @@ const EMPTY_REPLY_PROMPT = '[팀 룸] 직전 차례가 빈 답으로 끝났습�
 
 /** 백그라운드 작업을 기다리느라 빈 답으로 끝난 차례에 남기는 말. */
 const WAITING_FOR_BACKGROUND_TEXT = '(백그라운드 작업을 기다리는 중입니다. 작업이 끝나면 그 보고가 이 참가자의 답으로 이어서 올라옵니다.)';
-
-/** 원래 대화에서 새 참가자에게 넘길 최근 메시지 수와 길이. */
-const PRIOR_CONTEXT_MESSAGES = 12;
-const PRIOR_CONTEXT_MESSAGE_CHARS = 800;
 
 /**
  * 토큰 기준을 따로 정하지 않은 룸은 맥락 창이 이만큼 차면 그 참가자의 차례 전에
@@ -423,37 +420,6 @@ function readTurnTexts(sessionId: string): { all: string; last: string; errors: 
 }
 
 /**
- * 새로 초대된 참가자를 위한 원래 대화의 끝부분. 룸이 된 뒤의 대화는 룸
- * 타임라인으로 따로 넘기므로, 룸이 만들어지기 전 것만 쓴다.
- */
-async function readPriorContext(room: RoomRow): Promise<string | null> {
-  try {
-    const history = await sessionsService.fetchHistory(room.host_session_id, { limit: 60 });
-    const roomCreatedAt = Date.parse(`${room.created_at.replace(' ', 'T')}Z`);
-    const lines = history.messages
-      .filter((message) => message.kind === 'text' && (message.role === 'user' || message.role === 'assistant'))
-      .filter((message) => message.content?.trim())
-      .filter((message) => {
-        const at = Date.parse(message.timestamp);
-        return !Number.isFinite(roomCreatedAt) || !Number.isFinite(at) || at < roomCreatedAt;
-      })
-      .slice(-PRIOR_CONTEXT_MESSAGES)
-      .map((message) => {
-        const content = message.content!.trim();
-        const clipped = content.length > PRIOR_CONTEXT_MESSAGE_CHARS
-          ? `${content.slice(0, PRIOR_CONTEXT_MESSAGE_CHARS)}…`
-          : content;
-        return `[${message.role === 'user' ? '사용자' : '원래 대화의 AI'}] ${clipped}`;
-      });
-    return lines.length ? lines.join('\n') : null;
-  } catch (error) {
-    const message = error instanceof Error ? error.message : String(error);
-    console.warn('[Rooms] Could not read the host conversation for a new participant', { error: message });
-    return null;
-  }
-}
-
-/**
  * 차례를 도는 참가자. 명단에서 기다리는 멤버와 달리 세션이 반드시 있다 —
  * `runParticipantTurn` 이 불러오면서 없으면 그 자리에서 만든다.
  */
@@ -574,11 +540,12 @@ async function runParticipantTurnNow(room: RoomRow, participant: RoomParticipant
   const lastSeen = meRow?.last_seen_message_id ?? 0;
   const unread = roomsDb.listMessagesAfter(room.room_id, lastSeen).map(toRoomMessage);
   // 자기 답은 이미 자기 세션에 있다.
-  const delta = unread.filter((message) => message.speaker !== me.participantId);
   const isFirstTurn = lastSeen === 0 && !unread.some((message) => message.speaker === me.participantId);
+  // 새 세션의 첫 차례에는 지난 대화를 넘기지 않는다. 지금 오가는 대화만 준다.
+  const othersUnread = unread.filter((message) => message.speaker !== me.participantId);
+  const delta = isFirstTurn ? trimFirstTurnDelta(othersUnread) : othersUnread;
   // 사용자가 참가자 설정을 고친 뒤 아직 알리지 않았으면 이번 차례에 다시 안내한다.
   const roleChanged = !isFirstTurn && Boolean(meRow?.role_dirty);
-  const priorContext = isFirstTurn && !me.isOrigin ? await readPriorContext(room) : null;
   const readThroughId = unread.at(-1)?.id ?? lastSeen;
 
   // 상한은 도는 중에도 바뀔 수 있어 차례마다 새로 읽는다.
@@ -593,7 +560,6 @@ async function runParticipantTurnNow(room: RoomRow, participant: RoomParticipant
     delta,
     isFirstTurn,
     roleChanged,
-    priorContext,
     mode: options.mode,
     turn: { count: loop.turnCount, max: maxAutoTurns },
     hostLed: host ? { hostName: host.displayName } : null,

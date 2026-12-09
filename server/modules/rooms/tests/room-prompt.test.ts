@@ -15,6 +15,7 @@ import {
   shortScheduleId,
   pickSpeakerForUserMessage,
   pickSpeakersForUserMessage,
+  trimFirstTurnDelta,
 } from '@/modules/rooms/services/room-prompt.service.js';
 import type { RoomMessage, RoomParticipant } from '@/shared/types.js';
 
@@ -289,4 +290,17 @@ test('걸린 예약은 짧은 번호와 함께 프롬프트에 실린다', () =>
   assert.match(section ?? '', /\[걸린 예약 1개\] 다시 적지 마세요/);
   assert.match(section ?? '', /- #3f2a9c 18:29 @리오 F-68 대조/);
   assert.equal(buildScheduleSection([], now), null);
+});
+
+test('새 세션의 첫 차례에는 마지막 사용자 글부터만 넘긴다', () => {
+  const delta = [
+    message(1, 'user', '예전 요청'),
+    message(2, 'a', '예전 답'),
+    message(3, 'user', '지금 요청'),
+    message(4, 'a', '지금 답'),
+  ];
+  assert.deepEqual(trimFirstTurnDelta(delta).map((row) => row.id), [3, 4]);
+  // 사용자 글이 없으면 자기를 부른 마지막 글 하나만 준다.
+  assert.deepEqual(trimFirstTurnDelta([message(1, 'a', '앞'), message(2, 'b', '@Claude2 봐줘')]).map((row) => row.id), [2]);
+  assert.deepEqual(trimFirstTurnDelta([]), []);
 });
