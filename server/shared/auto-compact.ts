@@ -5,8 +5,8 @@
  * 먼저 걸리는 쪽에서 줄인다.
  *
  * - `everyTurns`: 지난번에 줄인 뒤로 이만큼 턴이 쌓이면. 0 이면 이 기준은 끈다.
- * - `tokens`: 세션 맥락에 이만큼 토큰이 차 있으면. 0 이면 `fallbackRatio` 를
- *   쓰고, 그것도 없으면 이 기준은 끈다.
+ * - `tokens`: 세션 맥락에 이만큼 토큰이 차 있으면. 맥락 창의 85% 를 넘는 값이면
+ *   창의 85% 로 낮춰 본다. 0 이면 `fallbackRatio` 를 쓰고, 그것도 없으면 이 기준은 끈다.
  */
 
 /** 지난 대화를 요약해 맥락을 줄이는 명령. Claude 와 Codex 가 같은 이름을 쓴다. */
@@ -29,6 +29,13 @@ export const AUTO_COMPACT_MAX_TOKENS = 1_000_000;
 
 /** 새로 만드는 세션의 토큰 기준. 대화마다 손으로 맞추지 않아도 되게 한다. 설정에서 바꾸거나 끌 수 있다. */
 export const DEFAULT_SESSION_AUTO_COMPACT_TOKENS = 500_000;
+
+/**
+ * 토큰 기준이 맥락 창에 비해 너무 크면 대신 쓰는 창 비율. 기준은 하나인데 모델마다
+ * 창이 달라서(Claude 1M, Codex 272K 등) 500K 같은 기준은 작은 창의 세션에서
+ * 영영 걸리지 않고, 그 세션은 창이 꽉 찬 채 멈춘다.
+ */
+export const AUTO_COMPACT_WINDOW_CAP_RATIO = 0.85;
 
 export type AutoCompactPolicy = {
   everyTurns: number;
@@ -83,7 +90,8 @@ export function decideAutoCompact(
     return null;
   }
   if (policy.tokens > 0) {
-    return used >= policy.tokens ? 'tokens' : null;
+    const threshold = total > 0 ? Math.min(policy.tokens, total * AUTO_COMPACT_WINDOW_CAP_RATIO) : policy.tokens;
+    return used >= threshold ? 'tokens' : null;
   }
   if (policy.fallbackRatio && total > 0 && used / total >= policy.fallbackRatio) {
     return 'tokens';

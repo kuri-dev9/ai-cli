@@ -47,3 +47,12 @@ test('줄인 뒤 아직 턴이 돌지 않았으면 어떤 기준도 걸리지 �
   );
   assert.equal(decideAutoCompact(policy, { turnsSinceCompact: 0, used: 190_000, total: 200_000 }), 'tokens');
 });
+
+test('토큰 기준이 맥락 창보다 크면 창의 85% 에서 줄인다', () => {
+  // Codex(272K 창) 세션에 500K 기준이 걸려 있어도 창이 차기 전에 줄인다.
+  assert.equal(decideAutoCompact({ everyTurns: 0, tokens: 500_000 }, { turnsSinceCompact: 0, used: 240_000, total: 272_000 }), 'tokens');
+  assert.equal(decideAutoCompact({ everyTurns: 0, tokens: 500_000 }, { turnsSinceCompact: 0, used: 200_000, total: 272_000 }), null);
+  // 창이 넉넉하면 정한 기준 그대로다.
+  assert.equal(decideAutoCompact({ everyTurns: 0, tokens: 500_000 }, { turnsSinceCompact: 0, used: 499_000, total: 1_000_000 }), null);
+  assert.equal(decideAutoCompact({ everyTurns: 0, tokens: 500_000 }, { turnsSinceCompact: 0, used: 500_000, total: 1_000_000 }), 'tokens');
+});
