@@ -276,11 +276,17 @@ function mapCliOptionsToSDK(options = {}) {
     }
   }
 
-  // Resolve the executable eagerly on Windows because the SDK uses raw child_process.spawn,
-  // which does not reliably follow npm's shell wrappers like cross-spawn does.
-  // When nothing resolves the option stays unset on purpose: the SDK then falls back to the
-  // binary it ships, which beats handing it a bare `claude` that raw spawn can never launch.
-  const claudeExecutablePath = resolveClaudeCodeExecutablePath(process.env.CLAUDE_CLI_PATH);
+  // Runs use the Claude Code binary the SDK ships unless CLAUDE_CLI_PATH names
+  // another one. The SDK and its bundled CLI are released as a pair; handing it
+  // whatever `claude` is on PATH broke runs whenever the SDK was updated past
+  // that install (e.g. SDK 0.3.337 needs CLI >= 2.1.326 to read MCP servers
+  // over stdin, and ends the session otherwise).
+  // An explicit path is still resolved eagerly on Windows because the SDK uses
+  // raw child_process.spawn, which does not follow npm's shell wrappers.
+  const configuredCliPath = process.env.CLAUDE_CLI_PATH?.trim();
+  const claudeExecutablePath = configuredCliPath
+    ? resolveClaudeCodeExecutablePath(configuredCliPath)
+    : undefined;
   if (claudeExecutablePath) {
     sdkOptions.pathToClaudeCodeExecutable = claudeExecutablePath;
   }
@@ -370,6 +376,20 @@ function mapCliOptionsToSDK(options = {}) {
 }
 
 /**
+ * True when the error only says the Claude Code child process is gone
+ * (e.g. "Claude Code process exited with code 143"). Tearing a run down —
+ * closing its stdin, or the server shutting down — makes the SDK send the CLI
+ * SIGTERM, so an interrupt() that races it rejects with this even though the
+ * run did stop. Exit 143 = 128 + SIGTERM.
+ * @param {unknown} error
+ * @returns {boolean}
+ */
+export function isClaudeProcessExitError(error) {
+  const message = error instanceof Error ? error.message : String(error ?? '');
+  return /Claude Code process (exited with code \d+|terminated by signal)/i.test(message);
+}
+
+/**
  * Adds a session to the active sessions map
  * @param {string} sessionId - Session identifier
  * @param {Object} queryInstance - SDK query instance
@@ -393,6 +413,8 @@ function addSession(sessionId, queryInstance, writer = null, releaseInput = null
     Promise.resolve()
       .then(() => existing.instance.interrupt())
       .catch((error) => {
+        // The superseded CLI already exited — that is the goal, not a failure.
+        if (isClaudeProcessExitError(error)) return;
         console.error(`Error interrupting superseded run for session ${sessionId}:`, error?.message || error);
       });
     existing.releaseInput?.();
@@ -1149,8 +1171,6 @@ async function queryClaudeSDK(command, options = {}, ws, context) {
     // Complete
 
   } catch (error) {
-    console.error('SDK query error:', error);
-
     // Clean up session on error — only while this run still owns the map entry
     // (a superseding run may have replaced it).
     if (sessionKey() && getSession(sessionKey())?.instance === queryInstance) {
@@ -1160,6 +1180,7 @@ async function queryClaudeSDK(command, options = {}, ws, context) {
     if (supersededInstances.has(queryInstance)) {
       // Interrupted because a newer run took over this session id; that run
       // owns the abort flag and all further client-facing events.
+      console.log(`SDK run superseded for session ${sessionKey()}: ${error?.message || error}`);
       return;
     }
 
@@ -1167,8 +1188,11 @@ async function queryClaudeSDK(command, options = {}, ws, context) {
     if (wasAborted) {
       // The abort already produced the terminal complete; a generator throw
       // caused by interrupt() is expected noise, not a user-facing error.
+      console.log(`SDK run stopped after abort for session ${sessionKey()}: ${error?.message || error}`);
       return;
     }
+
+    console.error('SDK query error:', error);
 
     // Check if Claude CLI is installed for a clearer error message
     const installed = await context.isProviderInstalled();
@@ -1236,6 +1260,19 @@ async function abortClaudeSDKSession(sessionId) {
 
     return true;
   } catch (error) {
+    if (isClaudeProcessExitError(error)) {
+      // The CLI exited while interrupt() was in flight (SIGTERM from the SDK's
+      // own teardown, or the server shutting down). The run is stopped, which
+      // is what abort wanted. Keep the abort flag: the run loop consumes it
+      // and stays quiet instead of reporting an error.
+      console.log(`SDK session ${sessionId} ended during abort: ${error.message}`);
+      session.releaseInput?.();
+      session.status = 'aborted';
+      if (getSession(sessionId) === session) {
+        removeSession(sessionId);
+      }
+      return true;
+    }
     console.error(`Error aborting session ${sessionId}:`, error);
     // The run keeps going; let it emit its own terminal complete.
     abortedSessionIds.delete(sessionId);
