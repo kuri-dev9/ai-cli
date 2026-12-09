@@ -22,6 +22,8 @@ FAIL_THRESHOLD="${WATCHDOG_FAIL_THRESHOLD:-3}" # 연속 몇 번 실패하면 재
 START_GRACE="${WATCHDOG_START_GRACE:-30}"      # 기동 직후 봐주는 시간(초)
 MAX_RESTARTS="${WATCHDOG_MAX_RESTARTS:-5}"     # 이 횟수를 넘기면 포기하고 끝낸다
 RESTART_WINDOW="${WATCHDOG_RESTART_WINDOW:-600}" # 그 횟수를 세는 창(초)
+SDK_CHECK_INTERVAL="${WATCHDOG_SDK_CHECK_INTERVAL:-86400}" # 에이전트 SDK 새 버전 확인 주기(초)
+SDK_CHECK_DELAY="${WATCHDOG_SDK_CHECK_DELAY:-60}"          # 시작 뒤 첫 확인까지(초)
 
 say() {
   ensure_dirs
@@ -86,6 +88,8 @@ say "watchdog 시작 (확인 주기 ${CHECK_INTERVAL}초, ${FAIL_THRESHOLD}회 �
 consecutive_failures=0
 restart_count=0
 window_started="$(date +%s)"
+# 첫 확인은 기동이 가라앉은 뒤에 한다.
+next_sdk_check=$(( $(date +%s) + SDK_CHECK_DELAY ))
 
 while true; do
   sleep "$CHECK_INTERVAL"
@@ -94,6 +98,14 @@ while true; do
   rotate_all_logs
 
   now="$(date +%s)"
+
+  # 에이전트 SDK 새 버전 확인. 설치는 하지 않는다 — 돌고 있는 턴을 깨지 않도록
+  # 설치는 재시작 때 run.sh 가 한다. 화면은 결과 파일을 보고 재시작을 권한다.
+  if [ "$now" -ge "$next_sdk_check" ]; then
+    next_sdk_check=$((now + SDK_CHECK_INTERVAL))
+    (cd "$PROJECT_ROOT" && node scripts/agent-sdk-update.mjs check) >> "$WATCHDOG_LOG" 2>&1 &
+  fi
+
   if [ $((now - window_started)) -ge "$RESTART_WINDOW" ]; then
     # 창이 지나면 재시작 횟수를 다시 센다. 며칠에 한 번씩 재시작되는 것과
     # 몇 분 사이에 연달아 죽는 것은 다른 문제다.

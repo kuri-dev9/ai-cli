@@ -4,11 +4,27 @@ import type { TFunction } from 'i18next';
 import { MiniPlayer } from '@/modules/media-library';
 import { IS_PLATFORM } from '@/shared/utils';
 import type { ReleaseInfo } from '@/shared/types';
+import type { AgentSdkUpdate } from '@/shared/hooks/useVersionCheck';
+
+/** 패키지 이름 대신 보여줄 이름. Codex 는 실행 파일과 SDK 두 패키지가 함께 오른다. */
+const AGENT_SDK_LABELS: Record<string, string> = {
+  '@openai/codex': 'Codex',
+  '@openai/codex-sdk': 'Codex',
+  '@anthropic-ai/claude-agent-sdk': 'Claude',
+};
+
+const describeAgentSdkUpdates = (updates: AgentSdkUpdate[]) => [
+  ...new Map(updates.map((update) => {
+    const label = AGENT_SDK_LABELS[update.name] ?? update.name;
+    return [label, `${label} ${update.latest}`];
+  })).values(),
+].join(', ');
 
 
 type SidebarFooterProps = {
   updateAvailable: boolean;
   restartRequired: boolean;
+  agentSdkUpdates: AgentSdkUpdate[];
   releaseInfo: ReleaseInfo | null;
   latestVersion: string | null;
   currentVersion: string;
@@ -21,6 +37,7 @@ type SidebarFooterProps = {
 export default function SidebarFooter({
   updateAvailable,
   restartRequired,
+  agentSdkUpdates,
   releaseInfo,
   latestVersion,
   currentVersion,
@@ -42,6 +59,21 @@ export default function SidebarFooter({
               <AlertTriangle className="h-4 w-4 flex-shrink-0 text-amber-500 dark:text-amber-400" />
               <span className="min-w-0 flex-1 text-xs font-medium text-amber-700 dark:text-amber-300">
                 {t('version.restartRequired')}
+              </span>
+            </div>
+          </div>
+        </>
+      )}
+
+      {/* 재시작하면 적용될 에이전트 SDK 새 버전. watchdog 이 하루에 한 번 확인한다. */}
+      {agentSdkUpdates.length > 0 && (
+        <>
+          <div className="nav-divider" />
+          <div className="px-2 py-1.5 md:px-2 md:py-1.5">
+            <div className="flex items-center gap-2.5 rounded-lg border border-amber-300/60 bg-amber-50/80 px-2.5 py-2 dark:border-amber-700/40 dark:bg-amber-900/15">
+              <ArrowUpCircle className="h-4 w-4 flex-shrink-0 text-amber-500 dark:text-amber-400" />
+              <span className="min-w-0 flex-1 text-xs font-medium text-amber-700 dark:text-amber-300">
+                {t('version.agentSdkUpdate', { list: describeAgentSdkUpdates(agentSdkUpdates) })}
               </span>
             </div>
           </div>

@@ -127,6 +127,7 @@
   },
   "version": {
     "updateAvailable": "업데이트 가능",
+    "agentSdkUpdate": "{{list}} 새 버전 — 서버를 재시작하면 적용됩니다",
     "restartRequired": "업데이트가 설치됨 — 적용하려면 서버를 재시작하세요"
   },
   "search": {

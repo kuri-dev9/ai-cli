@@ -14,6 +14,7 @@ import express, { type NextFunction, type Request, type Response } from 'express
 import cors from 'cors';
 
 import { AppError, findApplicationRoot, getModuleDirectory, IS_PLATFORM, terminalTextStyles } from '@/shared/utils.js';
+import { agentSdkUpdateStateFile, createAgentSdkUpdateReader } from '@/shared/agent-sdk-updates.js';
 import { createFrontendBuildIdReader } from '@/shared/frontend-build-id.js';
 import {
     closeSessionsWatcher,
@@ -91,6 +92,7 @@ const RUNNING_VERSION = (() => {
 })();
 // 열어 둔 탭이 `/health` 로 받아 가는 값. 자기가 돌리고 있는 번들과 다르면
 // 그 탭은 다시 빌드되기 전의 코드를 돌리고 있다는 뜻이다.
+const readAgentSdkUpdates = createAgentSdkUpdateReader(agentSdkUpdateStateFile(APP_ROOT));
 const readFrontendBuildId = createFrontendBuildIdReader(
     path.join(APP_ROOT, 'dist', 'index.html'),
 );
@@ -199,7 +201,9 @@ app.get('/health', (req, res) => {
         version: RUNNING_VERSION,
         // 열려 있는 탭이 자기가 돌리고 있는 번들과 견줘 보는 값. 다르면 그 탭은
         // 다시 빌드되기 전의 코드를 돌리고 있다는 뜻이라 스스로 새로고침한다.
-        frontendBuildId: readFrontendBuildId()
+        frontendBuildId: readFrontendBuildId(),
+        // 재시작하면 적용될 에이전트 SDK 새 버전. 화면이 재시작을 권한다.
+        agentSdkUpdates: readAgentSdkUpdates()
     });
 });
 

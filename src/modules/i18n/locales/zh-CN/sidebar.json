@@ -118,6 +118,7 @@
   },
   "version": {
     "updateAvailable": "有可用更新",
+    "agentSdkUpdate": "{{list}} 有新版本 — 重启服务器后生效",
     "restartRequired": "已安装更新 — 请重启服务器以生效"
   },
   "search": {

@@ -65,7 +65,7 @@ function Sidebar({
 }: SidebarProps) {
   const { t } = useTranslation(['sidebar', 'common']);
   const { isPWA } = useDeviceSettings({ trackMobile: false });
-  const { updateAvailable, restartRequired, latestVersion, currentVersion, releaseInfo, installMode } = useVersionCheck(
+  const { updateAvailable, restartRequired, agentSdkUpdates, latestVersion, currentVersion, releaseInfo, installMode } = useVersionCheck(
     UPDATE_RELEASE_REPO.owner,
     UPDATE_RELEASE_REPO.repo,
   );
@@ -353,6 +353,7 @@ function Sidebar({
             onCollapseSidebar={handleCollapseSidebar}
             updateAvailable={updateAvailable}
             restartRequired={restartRequired}
+            agentSdkUpdates={agentSdkUpdates}
             releaseInfo={releaseInfo}
             latestVersion={latestVersion}
             currentVersion={currentVersion}

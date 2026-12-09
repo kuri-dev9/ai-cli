@@ -117,6 +117,7 @@
   },
   "version": {
     "updateAvailable": "有可用更新",
+    "agentSdkUpdate": "{{list}} 有新版本 — 重新啟動伺服器後套用",
     "restartRequired": "已安裝更新 — 請重新啟動伺服器以套用"
   },
   "search": {

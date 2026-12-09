@@ -4,6 +4,7 @@ import type { TFunction } from 'i18next';
 
 import { LLMProviderLogo, ScrollArea } from '@/shared/ui';
 import type { ArchivedProjectListItem, ArchivedSessionListItem, ConversationSearchResults, Project, RecentConversationListItem, ReleaseInfo, SearchProgress, SidebarProjectListProps, SidebarSearchMode } from '@/shared/types';
+import type { AgentSdkUpdate } from '@/shared/hooks/useVersionCheck';
 import { formatCompactAge } from '@/modules/sidebar/utils/sidebarProjectFormatting';
 import SidebarFooter from '@/modules/sidebar/SidebarFooter';
 import SidebarHeader from '@/modules/sidebar/SidebarHeader';
@@ -120,6 +121,7 @@ type SidebarContentProps = {
   onCollapseSidebar: () => void;
   updateAvailable: boolean;
   restartRequired: boolean;
+  agentSdkUpdates: AgentSdkUpdate[];
   releaseInfo: ReleaseInfo | null;
   latestVersion: string | null;
   currentVersion: string;
@@ -167,6 +169,7 @@ export default function SidebarContent({
   onCollapseSidebar,
   updateAvailable,
   restartRequired,
+  agentSdkUpdates,
   releaseInfo,
   latestVersion,
   currentVersion,
@@ -691,6 +694,7 @@ export default function SidebarContent({
         <SidebarFooter
           updateAvailable={updateAvailable}
           restartRequired={restartRequired}
+          agentSdkUpdates={agentSdkUpdates}
           releaseInfo={releaseInfo}
           latestVersion={latestVersion}
           currentVersion={currentVersion}

@@ -128,6 +128,7 @@
   },
   "version": {
     "updateAvailable": "Update available",
+    "agentSdkUpdate": "New {{list}} — restart the server to apply",
     "restartRequired": "Update installed — restart the server to apply"
   },
   "search": {

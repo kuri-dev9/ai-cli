@@ -10,6 +10,11 @@ import type { InstallMode, ReleaseInfo } from '@/shared/types';
  * @param {string} v2
  * @returns positive if v1 > v2, negative if v1 < v2, 0 if equal
  */
+/** 재시작하면 적용될 에이전트 SDK 새 버전(`/health` 의 `agentSdkUpdates`). */
+export type AgentSdkUpdate = { name: string; installed: string | null; latest: string };
+
+const HEALTH_POLL_MS = 5 * 60 * 1000;
+
 const compareVersions = (v1: string, v2: string) => {
   const parts1 = v1.split('.').map(Number);
   const parts2 = v2.split('.').map(Number);
@@ -30,6 +35,7 @@ export const useVersionCheck = (owner: string, repo: string) => {
   const [installMode, setInstallMode] = useState<InstallMode>('git');
   const [runningVersion, setRunningVersion] = useState<string | null>(null);
   const [restartRequired, setRestartRequired] = useState(false);
+  const [agentSdkUpdates, setAgentSdkUpdates] = useState<AgentSdkUpdate[]>([]);
 
   useEffect(() => {
     const fetchHealth = async () => {
@@ -48,11 +54,15 @@ export const useVersionCheck = (owner: string, repo: string) => {
           setRunningVersion(data.version);
           setRestartRequired(data.version !== APP_VERSION);
         }
+        setAgentSdkUpdates(Array.isArray(data.agentSdkUpdates) ? data.agentSdkUpdates : []);
       } catch {
         // Default to git / no restart hint on error
       }
     };
     fetchHealth();
+    // 새 버전 확인은 서버가 하루에 한 번 하므로, 탭을 오래 켜 두어도 알 수 있게 가끔 다시 본다.
+    const interval = setInterval(fetchHealth, HEALTH_POLL_MS);
+    return () => clearInterval(interval);
   }, []);
 
   useEffect(() => {
@@ -95,5 +105,5 @@ export const useVersionCheck = (owner: string, repo: string) => {
     return () => clearInterval(interval);
   }, [owner, repo]);
 
-  return { updateAvailable, latestVersion, currentVersion: APP_VERSION, releaseInfo, installMode, runningVersion, restartRequired };
+  return { updateAvailable, latestVersion, currentVersion: APP_VERSION, releaseInfo, installMode, runningVersion, restartRequired, agentSdkUpdates };
 };

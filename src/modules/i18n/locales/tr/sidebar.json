@@ -118,6 +118,7 @@
   },
   "version": {
     "updateAvailable": "Güncelleme mevcut",
+    "agentSdkUpdate": "Yeni {{list}} sürümü — uygulamak için sunucuyu yeniden başlatın",
     "restartRequired": "Güncelleme yüklendi — uygulamak için sunucuyu yeniden başlatın"
   },
   "search": {

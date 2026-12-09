@@ -117,6 +117,7 @@
   },
   "version": {
     "updateAvailable": "アップデートあり",
+    "agentSdkUpdate": "{{list}} の新しいバージョン — サーバーを再起動すると適用されます",
     "restartRequired": "更新が適用されていません。サーバーを再起動してください"
   },
   "deleteConfirmation": {

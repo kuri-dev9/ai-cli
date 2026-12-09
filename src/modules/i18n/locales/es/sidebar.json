@@ -118,6 +118,7 @@
   },
   "version": {
     "updateAvailable": "Actualización disponible",
+    "agentSdkUpdate": "Nueva versión de {{list}} — reinicia el servidor para aplicarla",
     "restartRequired": "Actualización instalada — reinicia el servidor para aplicarla"
   },
   "search": {
