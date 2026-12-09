@@ -4,6 +4,7 @@ import path from 'node:path';
 import { getDatabasePath, roomsDb, scheduledMessagesDb, sessionsDb } from '@/modules/database/index.js';
 import type { RoomRow } from '@/modules/database/index.js';
 import { onBackgroundWorkCompleted } from '@/modules/notifications/index.js';
+import { peekSignalHop, sendSignalsFromReply } from '@/modules/scheduled-messages/index.js';
 import { providerTokenUsageService, sessionsService } from '@/modules/providers/index.js';
 import { isSessionHandedToTelegram, notifyTelegramRoundFinished } from '@/modules/telegram-bridge/index.js';
 import {
@@ -59,6 +60,7 @@ import {
   COMPACTABLE_PROVIDERS,
   decideAutoCompact,
 } from '@/shared/auto-compact.js';
+import { parseSignalLines } from '@/shared/schedule-time.js';
 import { AppError } from '@/shared/utils.js';
 
 /**
@@ -192,6 +194,12 @@ let closing = false;
  */
 const backgroundWaits = new Map<string, number>();
 let stopWatchingBackgroundWork: (() => void) | null = null;
+
+/**
+ * 신호를 받은 룸이 이 시간 안에 다시 신호를 보내면 그 신호에 이어진 것으로 센다.
+ * 룸은 신호 하나에 여러 차례가 돌아 실행 하나로 묶을 수 없어서다.
+ */
+const ROOM_SIGNAL_HOP_WINDOW_MS = 30 * 60 * 1000;
 
 /** 빈 답으로 끝난 차례에 한 번 다시 묻는 글. */
 const EMPTY_REPLY_PROMPT = '[팀 룸] 직전 차례가 빈 답으로 끝났습니다. 한 일과 결과, 남은 일을 요약해 보고하고, 마지막 줄에 넘김 표시를 쓰세요.';
@@ -916,6 +924,24 @@ function scheduleFollowUps(room: RoomRow, me: RoomParticipant, loop: RoomLoopSta
           options: { roomScheduledBy: me.participantId },
           scheduledFor: schedule.at,
         }));
+        changed = true;
+      }
+    }
+  }
+
+  // 룸 밖의 대화로 보내는 신호. 보낸 곳은 룸(방장 세션)이라, 받은 쪽의 답신은 룸으로 온다.
+  if (parseSignalLines(text, new Date()).length > 0) {
+    const userId = Number(loop.userId);
+    if (!Number.isInteger(userId)) {
+      console.warn('[Rooms] 신호를 보낸 사용자를 알 수 없어 보내지 않았습니다', { roomId: room.room_id, participantId: me.participantId });
+    } else {
+      const sent = sendSignalsFromReply({
+        sessionId: room.host_session_id,
+        userId,
+        text,
+        previousHop: peekSignalHop(room.host_session_id, ROOM_SIGNAL_HOP_WINDOW_MS),
+      });
+      if (sent.length > 0) {
         changed = true;
       }
     }

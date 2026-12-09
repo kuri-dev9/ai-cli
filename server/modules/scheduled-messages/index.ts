@@ -15,3 +15,6 @@ export {
 
 // 예약을 거는 쪽. `/예약` 명령이 쓴다.
 export { scheduledMessagesService } from './services/scheduled-messages.service.js';
+
+// 다른 대화로 보내는 신호. 룸 엔진이 참가자의 답에서 읽어 룸 밖의 대화로 보낸다.
+export { peekSignalHop, sendSignalsFromReply } from './services/session-signals.service.js';

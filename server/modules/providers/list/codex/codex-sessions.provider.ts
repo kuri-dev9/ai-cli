@@ -6,6 +6,7 @@ import readline from 'node:readline';
 import { sessionsDb } from '@/modules/database/index.js';
 import { codexAppServer } from '@/modules/providers/list/codex/codex-app-server.client.js';
 import { describeGeneratedImage, parseFilesInputTag, toImageAttachments } from '@/shared/image-attachments.js';
+import { stripAppInstructions } from '@/shared/schedule-time.js';
 import type { IProviderSessions } from '@/shared/interfaces.js';
 import { prepareTranscriptMessages } from '@/shared/message-unification.js';
 import type {
@@ -2049,7 +2050,7 @@ export class CodexSessionsProvider implements IProviderSessions {
             .filter(Boolean)
             .join('\n')
           : String(raw.message.content || '');
-      const parsedFiles = parseFilesInputTag(content);
+      const parsedFiles = parseFilesInputTag(stripAppInstructions(content));
       const rawImages = Array.isArray(raw.images) && raw.images.length > 0 ? raw.images : undefined;
       const files = parsedFiles.attachments.length > 0 ? parsedFiles.attachments : undefined;
       if (!parsedFiles.text.trim() && !rawImages && !files) {

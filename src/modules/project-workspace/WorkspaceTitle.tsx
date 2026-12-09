@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { LLMProviderLogo } from '@/shared/ui';
@@ -36,6 +37,39 @@ function getTabTitle(activeTab: AppTab, shouldShowTasksTab: boolean, t: (key: st
   return t('misc.projectFallback');
 }
 
+/**
+ * 대화의 주소. 서버의 `shortSessionId` 와 같은 규칙이다 — id 뒤쪽 8자리.
+ * 다른 대화의 AI 에게 건네면 `[신호 @#번호]` 로 이 대화를 부를 수 있다.
+ */
+export function sessionAddress(sessionId: string): string {
+  return `#${sessionId.replace(/-/g, '').slice(-8).toLowerCase()}`;
+}
+
+/** 대화 주소를 보여 주고, 누르면 `@#번호` 를 복사한다. */
+function SessionAddressChip({ sessionId }: { sessionId: string }) {
+  const { t } = useTranslation();
+  const [copied, setCopied] = useState(false);
+  const address = sessionAddress(sessionId);
+  const label = copied ? t('mainContent.sessionAddressCopied') : t('mainContent.copySessionAddress');
+
+  return (
+    <button
+      type="button"
+      title={label}
+      aria-label={`${label} ${address}`}
+      onClick={() => {
+        void navigator.clipboard?.writeText(`@${address}`).then(() => {
+          setCopied(true);
+          setTimeout(() => setCopied(false), 1500);
+        }).catch(() => undefined);
+      }}
+      className="ml-1.5 rounded px-1 font-mono text-[10px] text-muted-foreground/80 transition-colors hover:bg-muted hover:text-foreground"
+    >
+      {copied ? `✓ ${address}` : address}
+    </button>
+  );
+}
+
 /** Rendered by WorkspaceHeader to label the workspace with the active session or tab name. */
 export default function WorkspaceTitle({
   activeTab,
@@ -67,7 +101,10 @@ export default function WorkspaceTitle({
             <h2 title={getSessionTitle(selectedSession)} className="truncate text-sm font-semibold leading-tight text-foreground">
               {getSessionTitle(selectedSession)}
             </h2>
-            <div className="truncate text-[11px] leading-tight text-muted-foreground">{selectedProject.displayName}</div>
+            <div className="flex min-w-0 items-center text-[11px] leading-tight text-muted-foreground">
+              <span className="truncate">{selectedProject.displayName}</span>
+              <SessionAddressChip sessionId={selectedSession.id} />
+            </div>
           </div>
         ) : showChatNewSession ? (
           <div className="min-w-0">

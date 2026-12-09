@@ -95,7 +95,9 @@
     "createProjectDesktop": "點擊側邊欄中的資料夾圖示以建立新專案",
     "newSession": "新工作階段",
     "untitledSession": "未命名工作階段",
-    "projectFiles": "專案檔案"
+    "projectFiles": "專案檔案",
+    "copySessionAddress": "複製此對話位址 — 交給其他對話的 AI 後可用 [신호 @#編號] 呼叫",
+    "sessionAddressCopied": "已複製"
   },
   "fileTree": {
     "loading": "正在載入檔案...",

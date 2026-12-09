@@ -95,7 +95,9 @@
     "createProjectDesktop": "サイドバーのフォルダアイコンをクリックして新しいプロジェクトを作成できます",
     "newSession": "新しいセッション",
     "untitledSession": "無題のセッション",
-    "projectFiles": "プロジェクトファイル"
+    "projectFiles": "プロジェクトファイル",
+    "copySessionAddress": "この会話のアドレスをコピー — 他の会話の AI に渡すと [신호 @#番号] で呼び出せます",
+    "sessionAddressCopied": "コピーしました"
   },
   "fileTree": {
     "loading": "ファイルを読み込んでいます...",

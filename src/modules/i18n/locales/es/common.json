@@ -95,7 +95,9 @@
     "createProjectDesktop": "Crea un proyecto nuevo haciendo clic en el icono de carpeta de la barra lateral",
     "newSession": "Nueva sesión",
     "untitledSession": "Sesión sin título",
-    "projectFiles": "Archivos del proyecto"
+    "projectFiles": "Archivos del proyecto",
+    "copySessionAddress": "Copiar la dirección de esta conversación — una IA de otra conversación puede llamarla con [신호 @#id]",
+    "sessionAddressCopied": "Copiado"
   },
   "fileTree": {
     "loading": "Cargando archivos...",

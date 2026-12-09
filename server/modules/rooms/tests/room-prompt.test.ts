@@ -304,3 +304,13 @@ test('새 세션의 첫 차례에는 마지막 사용자 글부터만 넘긴다'
   assert.deepEqual(trimFirstTurnDelta([message(1, 'a', '앞'), message(2, 'b', '@Claude2 봐줘')]).map((row) => row.id), [2]);
   assert.deepEqual(trimFirstTurnDelta([]), []);
 });
+
+test('룸 밖 대화를 부르는 신호 규칙은 첫 안내와 매 차례 알림 모두에 들어간다', () => {
+  const me = { participantId: 'a', displayName: '케이', roleName: '정리자', rolePrompt: '', persona: '', provider: 'claude' } as never;
+  const first = buildTurnPrompt({ me, participants: [me], delta: [], isFirstTurn: true });
+  const later = buildTurnPrompt({ me, participants: [me], delta: [], isFirstTurn: false });
+  for (const prompt of [first, later]) {
+    assert.match(prompt, /\[신호 @/);
+    assert.match(prompt, /룸 밖의 다른 대화/);
+  }
+});

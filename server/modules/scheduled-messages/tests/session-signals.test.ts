@@ -14,6 +14,7 @@ import {
   recordDeliveredSignal,
   resetSignalHopsForTest,
   resolveSignalTarget,
+  setSignalWaker,
   shortSessionId,
 } from '@/modules/scheduled-messages/services/session-signals.service.js';
 import { chatRunRegistry } from '@/modules/websocket/index.js';
@@ -137,8 +138,10 @@ test('대상은 제목·프로젝트/제목·짧은 번호로 찾고, 룸 참가
 test('답에 남긴 신호는 대상 대화 앞으로 걸리고, 못 찾으면 보낸 대화에 실패로 남는다', async () => {
   await withSignalWorld((userId) => {
     let woke = 0;
+    setSignalWaker(() => { woke += 1; });
     finishRunWithReply(SOURCE, userId, '빌드봇에 알렸습니다.\n[신호 @빌드봇] 배포 끝났어\n[신호 @없는대화] 안녕');
-    scheduleFromSettledRun(SOURCE, () => { woke += 1; });
+    scheduleFromSettledRun(SOURCE);
+    setSignalWaker(null);
 
     const delivered = scheduledMessagesDb.listPendingForSession(TARGET);
     assert.equal(delivered.length, 1);

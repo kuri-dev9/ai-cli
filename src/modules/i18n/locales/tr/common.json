@@ -95,7 +95,9 @@
     "createProjectDesktop": "Kenar çubuğundaki klasör simgesine tıklayarak yeni bir proje oluştur",
     "newSession": "Yeni Oturum",
     "untitledSession": "Adsız Oturum",
-    "projectFiles": "Proje Dosyaları"
+    "projectFiles": "Proje Dosyaları",
+    "copySessionAddress": "Bu konuşmanın adresini kopyala — başka bir konuşmadaki yapay zekâ [신호 @#id] ile buna ulaşır",
+    "sessionAddressCopied": "Kopyalandı"
   },
   "fileTree": {
     "loading": "Dosyalar yükleniyor...",

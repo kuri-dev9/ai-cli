@@ -17,7 +17,7 @@ import type { NormalizedMessage } from '@/shared/types.js';
  * 룸 참가자의 세션은 건너뛴다. 룸 차례는 턴 엔진이 같은 규칙으로 읽어 룸 앞으로
  * 건다 — 여기서도 읽으면 같은 예약이 두 번 걸린다.
  */
-export function scheduleFromSettledRun(sessionId: string, onSignalDue?: () => void): void {
+export function scheduleFromSettledRun(sessionId: string): void {
   if (roomsDb.getParticipantBySession(sessionId)) {
     return;
   }
@@ -59,12 +59,9 @@ export function scheduleFromSettledRun(sessionId: string, onSignalDue?: () => vo
   }
 
   // 다른 대화로 보내는 신호(`[신호 @대상]`, `[예약 14:50 @대상]`). 지금 보낼 것이
-  // 있으면 다음 확인까지 기다리지 않게 실행기를 깨운다.
+  // 있으면 신호 쪽이 실행기를 깨운다.
   if (hasSignal) {
-    const signals = sendSignalsFromReply({ sessionId, userId, text, previousHop });
-    if (signals.some((row) => new Date(row.scheduled_for).getTime() <= Date.now())) {
-      onSignalDue?.();
-    }
+    sendSignalsFromReply({ sessionId, userId, text, previousHop });
   }
   const stillPending = scheduledMessagesDb.listPendingForSession(sessionId);
   const sameMinute = (a: Date, b: Date) => Math.floor(a.getTime() / 60_000) === Math.floor(b.getTime() / 60_000);

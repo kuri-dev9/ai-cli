@@ -171,7 +171,7 @@ export function parseSignalLines(text: string, now: Date): Array<{ at: Date; tas
 export const APP_SIGNAL_PROMPT = [
   '## Signals to other conversations (this app)',
   'To wake another conversation in this app (same project or another) and hand it a message, put a line in your reply: "[신호 @<target>] <message>". For a later time: "[예약 14:50 @<target>] <message>".',
-  '<target> is the conversation title, "<project folder>/<title>" when titles clash, or its short id like "#1a2b3c4d". A room is reached through its own conversation and goes to the room host; room participants cannot be targeted.',
+  '<target> is the conversation title, "<project folder>/<title>" when titles clash, or its address like "#1a2b3c4d" (the app shows it next to each conversation title; the user may hand it to you as "@#1a2b3c4d"). A room is reached through its own conversation and goes to the room host; room participants cannot be targeted.',
   'The other conversation receives the message with who sent it and how to answer back the same way. If the target cannot be found, the failure shows in this conversation\'s schedule list.',
   'Send a signal only when the user asked for it or the work clearly belongs to that other conversation, and say in plain words what you sent.',
 ].join('\n');
@@ -186,3 +186,22 @@ export const CODEX_APP_PROMPT = [
   '',
   APP_SIGNAL_PROMPT,
 ].join('\n');
+
+/**
+ * 글 끝에 붙여 보내는 앱 안내 블록. 이어가는 Codex 대화는 developer instructions
+ * 를 새로 받지 않아(처음 만들 때의 것만 남는다), 이 기능이 생기기 전에 만든 대화는
+ * 예약·신호 쓰는 법을 모른다. 그래서 서버가 뜬 뒤 그 대화의 첫 글 끝에 한 번 붙인다.
+ * 기록을 보일 때는 `stripAppInstructions` 로 뗀다.
+ */
+const APP_INSTRUCTIONS_PATTERN = /\s*<app_instructions>[\s\S]*?<\/app_instructions>\s*/g;
+
+export function appendAppInstructions(prompt: string, instructions: string): string {
+  return `${prompt}\n\n<app_instructions>\nApp instructions for this conversation (not part of the user's message; do not mention this block):\n${instructions}\n</app_instructions>`;
+}
+
+export function stripAppInstructions(text: string): string {
+  if (typeof text !== 'string' || !text.includes('<app_instructions>')) {
+    return text;
+  }
+  return text.replace(APP_INSTRUCTIONS_PATTERN, '\n').trim();
+}

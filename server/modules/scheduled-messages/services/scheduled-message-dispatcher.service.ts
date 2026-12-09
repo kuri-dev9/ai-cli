@@ -4,6 +4,7 @@ import { scheduleFromSettledRun } from '@/modules/scheduled-messages/services/re
 import {
   readSignalOptions,
   recordDeliveredSignal,
+  setSignalWaker,
   SIGNAL_BUSY_RETRY_MS,
 } from '@/modules/scheduled-messages/services/session-signals.service.js';
 import type { SignalOptions } from '@/modules/scheduled-messages/services/session-signals.service.js';
@@ -199,6 +200,10 @@ async function sendClaimedMessage(
   const room = roomsDb.getRoomByHostSession(row.session_id);
   const signal = readSignalOptions(readOptions(row.options));
   if (room) {
+    if (signal) {
+      // 룸이 이 신호에 답하며 다시 신호를 보내면 이어서 센다.
+      recordDeliveredSignal(row.session_id, signal.hop);
+    }
     try {
       // 신호는 글 앞에 누가 보냈는지가 이미 붙어 있다.
       roomsService.postUserMessage(room.room_id, { content: signal ? row.content : `${ROOM_SCHEDULE_PREFIX}${row.content}` }, row.user_id);
@@ -354,6 +359,7 @@ export function initializeScheduledMessageDispatcher(runtime: ProviderRuntimeGat
     return;
   }
   dispatcherRunning = true;
+  setSignalWaker(() => setTimeout(() => wakeNow?.(), 0));
   wakeNow = () => {
     if (!dispatcherRunning) return;
     if (pollTimer) {
@@ -413,7 +419,7 @@ export function initializeScheduledMessageDispatcher(runtime: ProviderRuntimeGat
   unsubscribeRunSettled = chatRunRegistry.onRunSettled((sessionId) => {
     // 방금 끝난 답에 AI 가 남긴 예약 줄이 있으면 건다. 실패해도 대기열은 그대로 돈다.
     try {
-      scheduleFromSettledRun(sessionId, () => setTimeout(() => wakeNow?.(), 0));
+      scheduleFromSettledRun(sessionId);
     } catch (error) {
       console.error('[ScheduledMessages] 답의 예약을 걸지 못했습니다', {
         sessionId,
@@ -433,6 +439,7 @@ export function initializeScheduledMessageDispatcher(runtime: ProviderRuntimeGat
 export function closeScheduledMessageDispatcher(): void {
   dispatcherRunning = false;
   wakeNow = null;
+  setSignalWaker(null);
   if (pollTimer) {
     clearTimeout(pollTimer);
     pollTimer = null;

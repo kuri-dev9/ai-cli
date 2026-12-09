@@ -96,7 +96,9 @@
     "newSession": "New Session",
     "untitledSession": "Untitled Session",
     "projectFiles": "Project Files",
-    "startNewSession": "Start a new chat"
+    "startNewSession": "Start a new chat",
+    "copySessionAddress": "Copy this conversation's address — give it to an AI in another conversation to reach this one with [신호 @#id]",
+    "sessionAddressCopied": "Copied"
   },
   "fileTree": {
     "loading": "Loading files...",

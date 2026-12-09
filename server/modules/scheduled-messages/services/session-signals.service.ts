@@ -154,7 +154,9 @@ export function buildSignalContent(fromSessionId: string, task: string, byUser: 
   const title = (from?.custom_name ?? '').trim() || '(제목 없음)';
   const project = projectNameOf(from?.project_path ?? null);
   const who = byUser ? '사용자가 ' : '';
-  const header = `[신호] ${who}다른 대화 "${title}"(${project ? `프로젝트 ${project}, ` : ''}#${shortSessionId(fromSessionId)})에서 보냈습니다.`
+  // 룸에서 보낸 것이면 룸이라고 알린다. 답신은 룸 메시지로 올라가 방장이 받는다.
+  const kind = roomsDb.getRoomByHostSession(fromSessionId) ? '룸' : '다른 대화';
+  const header = `[신호] ${who}${kind} "${title}"(${project ? `프로젝트 ${project}, ` : ''}#${shortSessionId(fromSessionId)})에서 보냈습니다.`
     + ` 답을 그쪽에 알려야 하면 답에 "[신호 @#${shortSessionId(fromSessionId)}] 내용" 줄을 남기세요.`;
   return `${header}\n\n${task}`;
 }
@@ -180,6 +182,25 @@ export function takeSignalHop(sessionId: string, runStartedAt: number | null): n
     return 0;
   }
   return delivered.hop;
+}
+
+/**
+ * 룸으로 들어간 신호의 단계를 지우지 않고 본다. 룸은 신호 하나에 여러 차례가
+ * 돌므로 실행 하나로 묶을 수 없다. 대신 들어온 지 `withinMs` 안이면 이어진 것으로 본다.
+ */
+export function peekSignalHop(sessionId: string, withinMs: number, now: number = Date.now()): number {
+  const delivered = deliveredHops.get(sessionId);
+  if (!delivered || now - delivered.deliveredAt > withinMs) {
+    return 0;
+  }
+  return delivered.hop;
+}
+
+/** 지금 보낼 신호가 걸리면 부르는 것. 실행기가 켜질 때 건다 — 다음 확인까지 기다리지 않게. */
+let signalWaker: (() => void) | null = null;
+
+export function setSignalWaker(waker: (() => void) | null): void {
+  signalWaker = waker;
 }
 
 /** 테스트에서 단계 기록을 비운다. */
@@ -265,6 +286,9 @@ export function sendSignalsFromReply(input: {
       options: { signal: { fromSessionId: input.sessionId, hop } satisfies SignalOptions },
       scheduledFor: signal.at,
     }));
+  }
+  if (created.some((row) => new Date(row.scheduled_for).getTime() <= now.getTime())) {
+    signalWaker?.();
   }
   return created;
 }

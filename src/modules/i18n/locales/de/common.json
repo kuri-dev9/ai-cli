@@ -95,7 +95,9 @@
     "createProjectDesktop": "Erstell ein neues Projekt, indem du auf das Ordnersymbol in der Seitenleiste klickst",
     "newSession": "Neue Sitzung",
     "untitledSession": "Unbenannte Sitzung",
-    "projectFiles": "Projektdateien"
+    "projectFiles": "Projektdateien",
+    "copySessionAddress": "Adresse dieser Unterhaltung kopieren — eine KI in einer anderen Unterhaltung erreicht sie mit [신호 @#id]",
+    "sessionAddressCopied": "Kopiert"
   },
   "fileTree": {
     "loading": "Dateien werden geladen...",

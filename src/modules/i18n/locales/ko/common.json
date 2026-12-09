@@ -96,7 +96,9 @@
     "newSession": "새 세션",
     "untitledSession": "제목 없는 세션",
     "projectFiles": "프로젝트 파일",
-    "startNewSession": "새 채팅 시작"
+    "startNewSession": "새 채팅 시작",
+    "copySessionAddress": "이 대화 주소 복사 — 다른 대화의 AI 에게 건네면 [신호 @#번호] 로 부를 수 있습니다",
+    "sessionAddressCopied": "복사했습니다"
   },
   "fileTree": {
     "loading": "파일 로딩 중...",

@@ -2109,3 +2109,26 @@ test('새 세션으로 처음 차례를 받는 참가자에게는 지난 대화�
     assert.doesNotMatch(calls[0].command, /예전 요청|예전 답/);
   });
 });
+
+test('룸 참가자가 남긴 신호 줄은 룸 밖 다른 폴더의 대화로 가고, 답신 주소는 룸이다', async () => {
+  await withRoom(6, async () => {
+    const calls: Call[] = [];
+    const now = new Date().toISOString();
+    const userId = Number(userDb.createUser('room-owner', 'hash').id);
+    sessionsDb.createSession('outside-vera', 'claude', '/other/folder', '베라', now, now, null);
+    roomTurnEngine.initialize(createRuntime({ [HOST]: ['베라를 불렀습니다.\n[신호 @베라] 받았는지 한 줄로 답해 주세요\n[DONE]'] }, calls));
+
+    roomsService.postUserMessage(ROOM_ID, { content: '베라 불러 줘' }, userId);
+    await waitFor(() => isIdle() && calls.length === 1, 'host replied');
+
+    const [signal] = scheduledMessagesDb.listPendingForSession('outside-vera');
+    assert.ok(signal, '룸 밖 대화 앞으로 신호가 걸려야 한다');
+    assert.match(signal.content, /받았는지 한 줄로 답해 주세요$/);
+    // 답신은 룸(방장 세션) 번호로 보내라고 적혀 있다.
+    assert.match(signal.content, /^\[신호\] 룸 "Host"/);
+    assert.match(signal.content, /\[신호 @#\w+\]/);
+    assert.equal(JSON.parse(signal.options).signal.fromSessionId, HOST);
+    // 룸의 예약으로는 걸리지 않는다.
+    assert.equal(scheduledMessagesDb.listPendingForSession(HOST).length, 0);
+  });
+});

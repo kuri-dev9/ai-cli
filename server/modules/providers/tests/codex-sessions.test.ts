@@ -699,6 +699,9 @@ test('Codex 기록은 response_item 으로만 남은 사용자 글도 보여 준
       JSON.stringify({ type: 'response_item', payload: { type: 'message', role: 'assistant', content: [{ type: 'output_text', text: '네' }] } }),
       // 답 다음에 같은 말을 다시 하면 그건 새 글이다.
       userItem([{ type: 'input_text', text: '다시' }]),
+      JSON.stringify({ type: 'response_item', payload: { type: 'message', role: 'assistant', content: [{ type: 'output_text', text: '네' }] } }),
+      // 이어가는 대화의 첫 글 끝에 붙인 앱 안내는 기록에서 보이지 않는다.
+      userItem([{ type: 'input_text', text: '빌드봇에 알려줘\n\n<app_instructions>\n# Scheduling (this app)\n...\n</app_instructions>' }]),
     ];
     await writeFile(transcriptPath, `${lines.join('\n')}\n`, 'utf8');
 
@@ -709,7 +712,7 @@ test('Codex 기록은 response_item 으로만 남은 사용자 글도 보여 준
 
       const history = await new CodexSessionsProvider().fetchHistory('app-user-ri-1');
       const userRows = history.messages.filter((message) => message.role === 'user');
-      assert.deepEqual(userRows.map((message) => message.content), ['안녕', '다시', '다시']);
+      assert.deepEqual(userRows.map((message) => message.content), ['안녕', '다시', '다시', '빌드봇에 알려줘']);
       assert.ok(JSON.stringify(userRows[0]).includes('/tmp/a.png'), '이미지 경로가 첫 글에 붙어야 한다');
     });
   } finally {
