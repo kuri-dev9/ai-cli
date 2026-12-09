@@ -70,6 +70,62 @@ function isVisibleCodexUserMessage(payload: AnyRecord | null | undefined): boole
 }
 
 /**
+ * Codex 가 사용자 글과 같은 줄에 끼워 넣는 맥락 블록. 사용자가 쓴 글이 아니다.
+ * 한 블록이 `input_text` 하나를 통째로 차지한다.
+ */
+const CODEX_INJECTED_USER_BLOCK = /^\s*<([a-z_]+)(?:\s[^>]*)?>[\s\S]*<\/\1>\s*$/;
+const CODEX_AGENTS_INSTRUCTIONS = /^\s*# AGENTS\.md instructions/;
+const CODEX_IMAGE_OPEN_TAG = /^\s*<image\b[^>]*\bpath="([^"]+)"[^>]*>\s*$/;
+const CODEX_IMAGE_CLOSE_TAG = /^\s*<\/image>\s*$/;
+/** 이미지를 모델에 싣지 못했을 때 Codex 가 이미지 자리에 남기는 안내문. */
+const CODEX_IMAGE_OMITTED_NOTE = /^\s*image content omitted because it could not be processed\s*$/i;
+
+/**
+ * `response_item` 의 사용자 메시지에서 사용자가 보낸 글과 이미지를 읽는다.
+ *
+ * 지금의 Codex(적어도 SDK 의 `exec` 로 돈 0.153 부터)는 사용자 글을 이 줄에만
+ * 남기고 `event_msg` 의 `user_message` 는 쓰지 않는다. 같은 줄에 환경 정보 같은
+ * 맥락 블록도 함께 실리므로 그것은 걸러 낸다. 이미지는 base64 대신
+ * `<image path="…">` 의 파일 경로로 돌려준다. 사용자 글이 없으면 `null`.
+ *
+ * Exported for tests.
+ */
+export function readCodexResponseUserMessage(
+  payload: AnyRecord | null | undefined,
+): { text: string; images?: Array<{ path?: string; data?: string }> } | null {
+  if (!payload || payload.type !== 'message' || payload.role !== 'user' || !Array.isArray(payload.content)) {
+    return null;
+  }
+  const texts: string[] = [];
+  const imagePaths: string[] = [];
+  for (const item of payload.content as AnyRecord[]) {
+    if (item?.type !== 'input_text' || typeof item.text !== 'string') {
+      continue;
+    }
+    const imageTag = CODEX_IMAGE_OPEN_TAG.exec(item.text);
+    if (imageTag) {
+      imagePaths.push(imageTag[1]);
+      continue;
+    }
+    if (
+      CODEX_IMAGE_CLOSE_TAG.test(item.text)
+      || CODEX_IMAGE_OMITTED_NOTE.test(item.text)
+      || CODEX_INJECTED_USER_BLOCK.test(item.text)
+      || CODEX_AGENTS_INSTRUCTIONS.test(item.text)
+    ) {
+      continue;
+    }
+    texts.push(item.text);
+  }
+  const text = texts.join('\n').trim();
+  if (!text) {
+    return null;
+  }
+  const images = toImageAttachments(imagePaths);
+  return { text, ...(images.length > 0 ? { images } : {}) };
+}
+
+/**
  * Follows which turn a Codex rollout is inside as its rows stream past.
  *
  * Codex writes no per-row id — every line is `{timestamp, type, payload}` and
@@ -1214,6 +1270,53 @@ async function getCodexSessionMessages(sessionId: string): Promise<CodexHistoryR
   const turns = createCodexTurnTracker();
   /** Turns whose prompt already carries the anchor, so only the first does. */
   const anchoredTurnIds = new Set<string>();
+  /**
+   * 턴마다 이미 보여 준 사용자 글. 예전 Codex 는 같은 글을 `user_message` 와
+   * `response_item` 두 줄에 남겼으므로 한 번만 보여 준다.
+   */
+  let lastUserRow: AnyRecord | null = null;
+  let lastUserTurnId: string | null | undefined;
+  const pushUserMessage = (
+    timestamp: string,
+    text: string,
+    images: Array<{ path?: string; data?: string }> | undefined,
+  ) => {
+    const turnId = turns.getCurrentTurnId();
+    // 예전 Codex 는 같은 프롬프트를 event_msg 와 response_item 두 줄로 남겼다.
+    // 두 줄은 답이 나오기 전에 나란히 오므로, 바로 앞 글이 같은 사용자 글이면 건너뛴다.
+    // 같은 턴 안에서만 합친다. 답 없이 끝난 턴 뒤에 같은 말을 다시 보낸 글은 따로 남는다.
+    // (턴 전체를 보고 거르면 턴 id 가 없는 파일에서 같은 말을 다시 한 글까지 사라진다.)
+    const previous = messages[messages.length - 1];
+    if (
+      previous === lastUserRow
+      && lastUserTurnId === turnId
+      && previous?.type === 'user'
+      && typeof previous.message?.content === 'string'
+      && previous.message.content.trim() === text.trim()
+    ) {
+      if (!previous.images?.length && images?.length) {
+        previous.images = images;
+      }
+      return;
+    }
+    // Only the first prompt of a turn is anchored. A turn can hold more
+    // than one — a follow-up queued while the turn was running is written
+    // into it — and the cut is per turn, so anchoring the second would
+    // quietly take the first with it when the user edited only the second.
+    const isFirstPromptOfTurn = Boolean(turnId) && !anchoredTurnIds.has(turnId as string);
+    if (isFirstPromptOfTurn) {
+      anchoredTurnIds.add(turnId as string);
+    }
+    lastUserRow = {
+      type: 'user',
+      timestamp,
+      message: { role: 'user', content: text },
+      images,
+      ...(isFirstPromptOfTurn ? { turnId } : {}),
+    };
+    lastUserTurnId = turnId;
+    messages.push(lastUserRow);
+  };
 
   const fileStream = fsSync.createReadStream(sessionFilePath);
   const rl = readline.createInterface({ input: fileStream, crlfDelay: Infinity });
@@ -1348,22 +1451,7 @@ async function getCodexSessionMessages(sessionId: string): Promise<CodexHistoryR
       }
 
       if (isVisibleCodexUserMessage(payload)) {
-        // Only the first prompt of a turn is anchored. A turn can hold more
-        // than one — a follow-up queued while the turn was running is written
-        // into it — and the cut is per turn, so anchoring the second would
-        // quietly take the first with it when the user edited only the second.
-        const turnId = turns.getCurrentTurnId();
-        const isFirstPromptOfTurn = Boolean(turnId) && !anchoredTurnIds.has(turnId as string);
-        if (isFirstPromptOfTurn) {
-          anchoredTurnIds.add(turnId as string);
-        }
-        messages.push({
-          type: 'user',
-          timestamp,
-          message: { role: 'user', content: payload.message },
-          images: extractCodexUserImages(payload),
-          ...(isFirstPromptOfTurn ? { turnId } : {}),
-        });
+        pushUserMessage(timestamp, payload.message, extractCodexUserImages(payload));
       }
       continue;
     }
@@ -1373,6 +1461,14 @@ async function getCodexSessionMessages(sessionId: string): Promise<CodexHistoryR
     }
 
     // ── response_item ──────────────────────────────────────────────────────
+    if (payload.type === 'message' && payload.role === 'user') {
+      const userMessage = readCodexResponseUserMessage(payload);
+      if (userMessage) {
+        pushUserMessage(timestamp, userMessage.text, userMessage.images);
+      }
+      continue;
+    }
+
     if (payload.type === 'message' && payload.role === 'assistant') {
       const cited = readCodexMemoryCitations(extractCodexTextContent(payload.content));
       const textContent = cited.text;

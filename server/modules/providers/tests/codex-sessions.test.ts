@@ -664,3 +664,56 @@ test('Codex still drops an assistant row with neither prose nor images', () => {
 
   assert.deepEqual(normalized, []);
 });
+
+test('Codex 기록은 response_item 으로만 남은 사용자 글도 보여 준다', { concurrency: false }, async () => {
+  const tempRoot = await mkdtemp(path.join(os.tmpdir(), 'codex-user-response-item-'));
+  const workspacePath = path.join(tempRoot, 'workspace');
+  await mkdir(workspacePath, { recursive: true });
+  const restoreHomeDir = patchHomeDir(tempRoot);
+
+  try {
+    const providerSessionId = 'codex-user-ri-1';
+    const transcriptPath = await writeCodexTranscript(tempRoot, providerSessionId, workspacePath);
+    const userItem = (content: AnyContent[]) => JSON.stringify({
+      type: 'response_item',
+      payload: { type: 'message', role: 'user', content },
+    });
+    type AnyContent = Record<string, unknown>;
+    const lines = [
+      JSON.stringify({ type: 'session_meta', payload: { id: providerSessionId, cwd: workspacePath } }),
+      // Codex 가 덧붙이는 주입 블록만 있는 글은 사용자 글이 아니다.
+      userItem([{ type: 'input_text', text: '<environment_context>\n  <cwd>/x</cwd>\n</environment_context>' }]),
+      userItem([{ type: 'input_text', text: '# AGENTS.md instructions for /x\n\n<INSTRUCTIONS>...</INSTRUCTIONS>' }]),
+      // 지금 Codex: 프롬프트가 response_item 으로만 남는다. 이미지 감싸개는 걸러진다.
+      userItem([
+        { type: 'input_text', text: '<image name=[Image #1] path="/tmp/a.png">' },
+        { type: 'input_image', image_url: 'data:image/png;base64,AAAA' },
+        { type: 'input_text', text: '</image>' },
+        { type: 'input_text', text: 'image content omitted because it could not be processed' },
+        { type: 'input_text', text: '안녕' },
+      ]),
+      JSON.stringify({ type: 'response_item', payload: { type: 'message', role: 'assistant', content: [{ type: 'output_text', text: '반가워요' }] } }),
+      // 예전 Codex: 같은 프롬프트를 두 줄로 남겼다. 한 번만 보여야 한다.
+      JSON.stringify({ type: 'event_msg', payload: { type: 'user_message', message: '다시' } }),
+      userItem([{ type: 'input_text', text: '다시' }]),
+      JSON.stringify({ type: 'response_item', payload: { type: 'message', role: 'assistant', content: [{ type: 'output_text', text: '네' }] } }),
+      // 답 다음에 같은 말을 다시 하면 그건 새 글이다.
+      userItem([{ type: 'input_text', text: '다시' }]),
+    ];
+    await writeFile(transcriptPath, `${lines.join('\n')}\n`, 'utf8');
+
+    await withIsolatedDatabase(async () => {
+      sessionsDb.createAppSession('app-user-ri-1', 'codex', workspacePath);
+      sessionsDb.assignProviderSessionId('app-user-ri-1', providerSessionId);
+      await new CodexSessionSynchronizer().synchronize();
+
+      const history = await new CodexSessionsProvider().fetchHistory('app-user-ri-1');
+      const userRows = history.messages.filter((message) => message.role === 'user');
+      assert.deepEqual(userRows.map((message) => message.content), ['안녕', '다시', '다시']);
+      assert.ok(JSON.stringify(userRows[0]).includes('/tmp/a.png'), '이미지 경로가 첫 글에 붙어야 한다');
+    });
+  } finally {
+    restoreHomeDir();
+    await rm(tempRoot, { recursive: true, force: true });
+  }
+});
