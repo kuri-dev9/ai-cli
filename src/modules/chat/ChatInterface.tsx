@@ -239,6 +239,7 @@ function ChatInterface({
     selectedFileIndex,
     renderInputWithMentions,
     selectFile,
+    sessionMention,
     attachedFiles,
     setAttachedFiles,
     fileErrors,
@@ -690,6 +691,7 @@ function ChatInterface({
           filteredFiles={filteredFiles}
           selectedFileIndex={selectedFileIndex}
           onSelectFile={selectFile}
+          sessionMention={sessionMention}
           filteredCommands={filteredCommands}
           selectedCommandIndex={selectedCommandIndex}
           onCommandSelect={handleCommandSelect}

@@ -115,7 +115,13 @@
     "clickToChangeMode": "Klicken, um den Berechtigungsmodus zu ändern (oder Tab in der Eingabe drücken)",
     "showAllCommands": "Alle Befehle anzeigen",
     "clearInput": "Eingabe leeren",
-    "scrollToBottom": "Nach unten scrollen"
+    "scrollToBottom": "Nach unten scrollen",
+    "sessionMention": {
+      "heading": "Andere Unterhaltung einfügen · dann eine Aufgabe übergeben",
+      "loading": "Unterhaltungen werden geladen…",
+      "room": "Raum",
+      "hint": "Nach Titel, Projekt oder #ID suchen"
+    }
   },
   "providerSelection": {
     "title": "KI-Assistent wählen",

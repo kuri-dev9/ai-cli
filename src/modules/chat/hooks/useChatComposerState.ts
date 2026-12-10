@@ -28,6 +28,7 @@ import {
   writeQueuedMessages,
 } from '@/shared/chatDrafts';
 import { escapeRegExp } from '@/modules/chat/utils/chatFormatting';
+import { useSessionMentions } from '@/modules/chat/hooks/useSessionMentions';
 import { useFileMentions } from '@/modules/chat/hooks/useFileMentions';
 import { useInputHistory } from '@/modules/chat/hooks/useInputHistory';
 import { isPromptPrefixCommand, useSlashCommands } from '@/modules/chat/hooks/useSlashCommands';
@@ -584,6 +585,18 @@ export function useChatComposerState({
     input,
     setInput,
     textareaRef,
+  });
+
+  // `#` 로 다른 대화를 고르고, 사이드바에서 끌어온 대화를 받는다.
+  const {
+    sessionMention,
+    setSessionMentionCursor,
+    handleSessionMentionKeyDown,
+  } = useSessionMentions({
+    input,
+    setInput,
+    textareaRef,
+    currentSessionId: selectedSession?.id || currentSessionId,
   });
 
   const syncInputOverlayScroll = useCallback((target: HTMLTextAreaElement) => {
@@ -1269,6 +1282,7 @@ export function useChatComposerState({
       setInput(newValue);
       inputValueRef.current = newValue;
       setCursorPosition(cursorPos);
+      setSessionMentionCursor(cursorPos);
 
       if (!newValue.trim()) {
         event.target.style.height = 'auto';
@@ -1279,12 +1293,16 @@ export function useChatComposerState({
 
       handleCommandInputChange(newValue, cursorPos);
     },
-    [handleCommandInputChange, resetCommandMenuState, setCursorPosition],
+    [handleCommandInputChange, resetCommandMenuState, setCursorPosition, setSessionMentionCursor],
   );
 
   const handleKeyDown = useCallback(
     (event: KeyboardEvent<HTMLTextAreaElement>) => {
       if (handleCommandMenuKeyDown(event)) {
+        return;
+      }
+
+      if (handleSessionMentionKeyDown(event)) {
         return;
       }
 
@@ -1321,6 +1339,7 @@ export function useChatComposerState({
       handleCommandMenuKeyDown,
       handleFileMentionsKeyDown,
       handleHistoryKeyDown,
+      handleSessionMentionKeyDown,
       handleSubmit,
       sendByCtrlEnter,
       showCommandMenu,
@@ -1331,8 +1350,9 @@ export function useChatComposerState({
   const handleTextareaClick = useCallback(
     (event: MouseEvent<HTMLTextAreaElement>) => {
       setCursorPosition(event.currentTarget.selectionStart);
+      setSessionMentionCursor(event.currentTarget.selectionStart);
     },
-    [setCursorPosition],
+    [setCursorPosition, setSessionMentionCursor],
   );
 
   const handleTextareaInput = useCallback(
@@ -1340,9 +1360,10 @@ export function useChatComposerState({
       const target = event.currentTarget;
       resizeTextarea(target);
       setCursorPosition(target.selectionStart);
+      setSessionMentionCursor(target.selectionStart);
       syncInputOverlayScroll(target);
     },
-    [resizeTextarea, setCursorPosition, syncInputOverlayScroll],
+    [resizeTextarea, setCursorPosition, setSessionMentionCursor, syncInputOverlayScroll],
   );
 
   const handleClearInput = useCallback(() => {
@@ -1501,6 +1522,7 @@ export function useChatComposerState({
     selectedFileIndex,
     renderInputWithMentions,
     selectFile,
+    sessionMention,
     attachedFiles,
     setAttachedFiles,
     fileErrors,

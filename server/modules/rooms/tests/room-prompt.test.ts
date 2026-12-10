@@ -203,6 +203,60 @@ test('assignment lines hand out work, merge per participant, and allow only one 
   assert.deepEqual(parseAssignments('나눌 일이 없어요 @Claude2', everyone), []);
 });
 
+test('줄 맨 앞의 "@이름 할 일" 은 그 참가자를 부르고, 빈 줄 전까지만 그 참가자에게 간다', () => {
+  const reply = [
+    '상태를 정리했습니다.',
+    '',
+    '[작업 @Claude2] 대기. VPN 이 끊겨 주입할 수 없습니다.',
+    '',
+    '@Codex /tmp 의 시험 결과를 main 기준과 견줘 주세요.',
+    '깨진 것은 의도/결함으로 나눠 보고해 주세요.',
+    '',
+    '이 줄은 모두에게 하는 말이라 아무에게도 가지 않습니다.',
+  ].join('\n');
+  assert.deepEqual(parseAssignments(reply, everyone), [
+    { participantId: 'b', task: { text: '대기. VPN 이 끊겨 주입할 수 없습니다.', canEdit: false } },
+    { participantId: 'c', task: { text: '/tmp 의 시험 결과를 main 기준과 견줘 주세요.\n깨진 것은 의도/결함으로 나눠 보고해 주세요.', canEdit: false } },
+  ]);
+  // 다음 부르기가 나오면 앞 부르기의 내용은 거기서 끝난다.
+  assert.deepEqual(parseAssignments('@Codex 구현해 주세요\n@Claude2 테스트를 봐 주세요', everyone).map((entry) => [entry.participantId, entry.task.text]), [
+    ['c', '구현해 주세요'],
+    ['b', '테스트를 봐 주세요'],
+  ]);
+  // 이름만 적은 줄은 넘김이지 일이 아니다. 줄 중간의 @이름, 이름 뒤에 붙여 쓴 말도 부르기가 아니다.
+  assert.deepEqual(parseAssignments('결과를 봤습니다.\n@Codex', everyone), []);
+  assert.deepEqual(parseAssignments('@claude @Claude2', everyone), []);
+  assert.deepEqual(parseAssignments('어제 @Codex 가 한 말대로\n@Codex의 결과를 보면', everyone), []);
+  // 부르기는 마지막 답에서만 읽는다. 일하는 중에 남긴 말은 아니다.
+  assert.deepEqual(parseAssignments('@Codex 중간에 남긴 말\n최종 답', everyone, '최종 답'), []);
+});
+
+test('"@A, @B 할 일 … [END]" 는 둘이 같은 내용을 받고, 다음 부르기는 자기 블록만 받는다', () => {
+  const reply = [
+    '@Codex, @Claude2 이 둘을 함께 봐 주세요.',
+    '1) 빌드가 되는지',
+    '',
+    '2) 테스트가 도는지',
+    '[END]',
+    '@claude 이어서 문서를 고쳐 주세요.',
+    '',
+    '이 줄은 아무에게도 가지 않습니다.',
+  ].join('\n');
+  const both = '이 둘을 함께 봐 주세요.\n1) 빌드가 되는지\n\n2) 테스트가 도는지';
+  assert.deepEqual(parseAssignments(reply, everyone).map((entry) => [entry.participantId, entry.task.text]), [
+    ['c', both],
+    ['b', both],
+    ['a', '이어서 문서를 고쳐 주세요.'],
+  ]);
+  // "와/과" 로 이어도, 한 줄 끝에 [END] 를 붙여도 된다.
+  assert.deepEqual(parseAssignments('@Codex와 @Claude2 같이 봐 주세요 [END]\n다른 말', everyone).map((entry) => [entry.participantId, entry.task.text]), [
+    ['c', '같이 봐 주세요'],
+    ['b', '같이 봐 주세요'],
+  ]);
+  // 다른 대화 주소는 참가자가 아니므로 룸 일이 되지 않는다.
+  assert.deepEqual(parseAssignments('@Codex @4c3bd832 둘 다 봐 주세요', everyone).map((entry) => entry.participantId), ['c']);
+});
+
 test('each turn mode adds its own instructions', () => {
   const base = { me: host, participants: everyone, delta: [message(1, 'user', '해줘')], isFirstTurn: false };
   assert.match(buildTurnPrompt({ ...base, mode: { kind: 'plan' } }), /\[작업 @이름 수정\]/);
@@ -305,12 +359,15 @@ test('새 세션의 첫 차례에는 마지막 사용자 글부터만 넘긴다'
   assert.deepEqual(trimFirstTurnDelta([]), []);
 });
 
-test('룸 밖 대화를 부르는 신호 규칙은 첫 안내와 매 차례 알림 모두에 들어간다', () => {
+test('부르기 규칙은 첫 안내와 매 차례 알림 모두에 들어간다', () => {
   const me = { participantId: 'a', displayName: '케이', roleName: '정리자', rolePrompt: '', persona: '', provider: 'claude' } as never;
-  const first = buildTurnPrompt({ me, participants: [me], delta: [], isFirstTurn: true });
-  const later = buildTurnPrompt({ me, participants: [me], delta: [], isFirstTurn: false });
+  const first = buildTurnPrompt({ me, participants: [me], delta: [], isFirstTurn: true, roomAddress: '070fae16' });
+  const later = buildTurnPrompt({ me, participants: [me], delta: [], isFirstTurn: false, roomAddress: '070fae16' });
   for (const prompt of [first, later]) {
-    assert.match(prompt, /\[신호 @/);
-    assert.match(prompt, /룸 밖의 다른 대화/);
+    // 부르기는 줄 맨 앞의 "@" 하나로 같다: 룸 참가자는 "@이름", 룸 밖 대화는 "@#번호".
+    assert.match(prompt, /"@이름 할 일"/);
+    assert.match(prompt, /"@#번호 할 일"/);
+    assert.match(prompt, /빈 줄/);
+    assert.match(prompt, /이 룸의 주소: #070fae16/);
   }
 });

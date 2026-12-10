@@ -17,4 +17,7 @@ export {
 export { scheduledMessagesService } from './services/scheduled-messages.service.js';
 
 // 다른 대화로 보내는 신호. 룸 엔진이 참가자의 답에서 읽어 룸 밖의 대화로 보낸다.
-export { peekSignalHop, sendSignalsFromReply } from './services/session-signals.service.js';
+export { peekSignalHop, peekSignalSender, ROOM_REPLY_WINDOW_MS, sendSignalsFromReply } from './services/session-signals.service.js';
+
+// AI 가 일하는 도중에 다른 대화와 주고받는 신호 API. 도구(MCP) 설정은 providers 쪽에 있다.
+export { default as agentSignalsRoutes } from './agent-signals.routes.js';

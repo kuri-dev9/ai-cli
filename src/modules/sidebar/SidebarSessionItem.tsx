@@ -11,6 +11,13 @@ import { useCompactSidebar } from '@/modules/sidebar/hooks/useCompactSidebar';
 import { useProviderSessionIdCopy } from '@/modules/sidebar/hooks/useProviderSessionIdCopy';
 import SessionOptions from '@/modules/sidebar/SessionOptions';
 import { RoomSessionBadge } from '@/modules/rooms';
+import { shortSessionAddress, writeDraggedSession } from '@/modules/chat';
+
+/** 서버가 대화 목록에 쓰는 프로젝트 이름(폴더 이름). */
+function projectFolderName(project: Project): string {
+  const fullPath = (project.fullPath || project.path || '').replace(/[\\/]+$/u, '');
+  return fullPath.split(/[\\/]/u).pop() || project.displayName;
+}
 
 type SidebarSessionItemProps = {
   project: Project;
@@ -370,6 +377,18 @@ function SidebarSessionItem({
       <div>
         <a
           href={`/session/${session.id}`}
+          // 입력창으로 끌어다 놓으면 이 대화가 `@제목(#번호)` 로 들어간다. 프로젝트 행의
+          // 끌기(그룹 옮기기)로 올라가지 않게 여기서 멈춘다.
+          draggable={!isEditing}
+          onDragStart={(event) => {
+            event.stopPropagation();
+            writeDraggedSession(event.dataTransfer, {
+              sessionId: session.id,
+              shortId: shortSessionAddress(session.id),
+              title: sessionView.sessionName,
+              projectName: projectFolderName(project),
+            });
+          }}
           className={cn(
             buttonVariants({ variant: 'ghost' }),
             'h-auto w-full justify-start rounded-md border bg-card p-2 pr-11 text-left font-normal transition-all duration-150',

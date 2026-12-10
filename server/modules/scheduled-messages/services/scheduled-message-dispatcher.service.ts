@@ -2,6 +2,7 @@ import { roomsDb, scheduledMessagesDb, sessionDraftsDb } from '@/modules/databas
 import { roomsService } from '@/modules/rooms/index.js';
 import { scheduleFromSettledRun } from '@/modules/scheduled-messages/services/reply-schedules.service.js';
 import {
+  forgetDeliveredSignal,
   readSignalOptions,
   recordDeliveredSignal,
   setSignalWaker,
@@ -28,7 +29,14 @@ const IN_FLIGHT_RETRY_MS = 1_000;
 
 let pollTimer: ReturnType<typeof setTimeout> | null = null;
 let dispatcherRunning = false;
-let dispatchInFlight = false;
+let queuedDispatchInFlight = false;
+/**
+ * 대화마다 지금 보내고 있는 예약의 끝. 같은 대화의 예약은 이 뒤에 줄을 선다.
+ *
+ * 예약 하나를 보내는 일은 그 실행이 끝날 때까지 걸린다(몇십 분일 수 있다). 확인
+ * 전체를 그 끝까지 묶어 두면 다른 대화의 예약·신호가 그동안 모두 멈춘다.
+ */
+const sendingBySession = new Map<string, Promise<void>>();
 let unsubscribeRunSettled: (() => void) | null = null;
 let wakeNow: (() => void) | null = null;
 
@@ -175,7 +183,9 @@ export async function dispatchQueuedMessages(
   let claimed = 0;
 
   await Promise.all(candidates.map(async (candidate) => {
-    if (chatRunRegistry.isProcessing(candidate.sessionId)) {
+    // 예약을 보내는 중인 대화는 그 실행이 시작되기 전이라도 건너뛴다. 그 예약이
+    // 들어오며 방금 시작한 대기열 실행을 끊을 수 있다. 실행이 끝나면 다시 돈다.
+    if (chatRunRegistry.isProcessing(candidate.sessionId) || sendingBySession.has(candidate.sessionId)) {
       return;
     }
     if (!sessionDraftsDb.claimQueuedMessage(candidate)) {
@@ -202,7 +212,7 @@ async function sendClaimedMessage(
   if (room) {
     if (signal) {
       // 룸이 이 신호에 답하며 다시 신호를 보내면 이어서 센다.
-      recordDeliveredSignal(row.session_id, signal.hop);
+      recordDeliveredSignal(row.session_id, signal.hop, Date.now(), { fromSessionId: signal.fromSessionId, isReply: signal.isReply });
     }
     try {
       // 신호는 글 앞에 누가 보냈는지가 이미 붙어 있다.
@@ -264,8 +274,9 @@ async function sendClaimedSignal(
   }
 
   const { signal: _signal, ...options } = readOptions(row.options);
+  const deliveredAt = Date.now();
   try {
-    recordDeliveredSignal(row.session_id, signal.hop);
+    recordDeliveredSignal(row.session_id, signal.hop, deliveredAt, { fromSessionId: signal.fromSessionId, isReply: signal.isReply });
     const result = await runDetachedChatTurn(
       {
         sessionId: row.session_id,
@@ -276,6 +287,9 @@ async function sendClaimedSignal(
       { runtime, isSessionHandedToTelegram },
     );
     if (!result.started) {
+      // 들어가지 못했으니 "신호로 시작됨" 기록을 지운다. 그 사이 끼어든 실행의 답이
+      // 회신으로 나가지 않게 한다.
+      forgetDeliveredSignal(row.session_id, deliveredAt);
       if (isPermanentSendFailure(result.error)) {
         scheduledMessagesDb.markFailed(row.id, result.error ?? 'The session was unavailable when this was due.');
       } else {
@@ -288,6 +302,7 @@ async function sendClaimedSignal(
       scheduledMessagesDb.markFailed(row.id, result.error);
     }
   } catch (error) {
+    forgetDeliveredSignal(row.session_id, deliveredAt);
     scheduledMessagesDb.markFailed(row.id, error instanceof Error ? error.message : String(error));
   }
 }
@@ -319,10 +334,25 @@ export async function dispatchDueScheduledMessages(
     rows.push(row);
     bySession.set(row.session_id, rows);
   }
-  await Promise.all([...bySession.values()].map(async (rows) => {
-    for (const row of rows) {
-      await sendClaimedMessage(row, runtime);
-    }
+  await Promise.all([...bySession.entries()].map(([sessionId, rows]) => {
+    const previous = sendingBySession.get(sessionId) ?? Promise.resolve();
+    const chain = previous.then(async () => {
+      for (const row of rows) {
+        await sendClaimedMessage(row, runtime);
+      }
+    }).catch((error: unknown) => {
+      console.error('[ScheduledMessages] 예약을 보내지 못했습니다', {
+        sessionId,
+        error: error instanceof Error ? error.message : String(error),
+      });
+    });
+    sendingBySession.set(sessionId, chain);
+    void chain.finally(() => {
+      if (sendingBySession.get(sessionId) === chain) {
+        sendingBySession.delete(sessionId);
+      }
+    });
+    return chain;
   }));
 
   return due.length;
@@ -391,26 +421,27 @@ export function initializeScheduledMessageDispatcher(runtime: ProviderRuntimeGat
 
   const poll = () => {
     pollTimer = null;
-    // A pass that overruns the interval must not be started again underneath
-    // itself; the claim is transactional but the runs are not. 건너뛰어도 다음
-    // 확인은 다시 건다 — 타이머가 한 번짜리라 걸지 않으면 그대로 멈춘다.
-    if (dispatchInFlight) {
-      armNextPoll();
-      return;
-    }
-    dispatchInFlight = true;
+    // 때가 된 예약은 여기서 바로(동기로) 가져간다. 보내는 일은 대화마다 따로
+    // 이어지므로, 한 대화의 긴 실행이 다른 대화의 예약을 붙잡지 않는다.
     const pass = dispatchDueScheduledMessages(runtime);
     // 때가 된 것을 가져간 뒤에야 다음 시각을 본다. 그 전에 보면 방금 보낸 예약에 다시 깬다.
     armNextPoll();
-    void pass
-      .then(() => dispatchQueuedMessages(runtime))
-      .catch((error: unknown) => {
-        const message = error instanceof Error ? error.message : String(error);
-        console.error('[ScheduledMessages] Dispatch pass failed', { error: message });
-      })
-      .finally(() => {
-        dispatchInFlight = false;
-      });
+    void pass.catch((error: unknown) => {
+      const message = error instanceof Error ? error.message : String(error);
+      console.error('[ScheduledMessages] Dispatch pass failed', { error: message });
+    });
+    // 대기열은 실행이 끝날 때마다 따로 돈다. 여기서는 놓친 것을 줍는 안전망이다.
+    if (!queuedDispatchInFlight) {
+      queuedDispatchInFlight = true;
+      void dispatchQueuedMessages(runtime)
+        .catch((error: unknown) => {
+          const message = error instanceof Error ? error.message : String(error);
+          console.error('[QueuedMessages] Dispatch pass failed', { error: message });
+        })
+        .finally(() => {
+          queuedDispatchInFlight = false;
+        });
+    }
   };
 
   // The poll is the safety net, not the mechanism. A queued turn goes out the

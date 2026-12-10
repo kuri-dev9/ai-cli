@@ -1,6 +1,7 @@
 import { roomsDb, scheduledMessagesDb } from '@/modules/database/index.js';
+import type { ScheduledMessageRow } from '@/modules/database/index.js';
 import { chatRunRegistry } from '@/modules/websocket/index.js';
-import { sendSignalsFromReply, takeSignalHop } from '@/modules/scheduled-messages/services/session-signals.service.js';
+import { sendAutoReply, sendSignalsFromReply, takeDeliveredSignal } from '@/modules/scheduled-messages/services/session-signals.service.js';
 import { parseScheduleCancels, parseScheduleLines, parseSignalLines, shortScheduleId } from '@/shared/schedule-time.js';
 import type { NormalizedMessage } from '@/shared/types.js';
 
@@ -23,17 +24,48 @@ export function scheduleFromSettledRun(sessionId: string): void {
   }
   const run = chatRunRegistry.getRun(sessionId);
   // 신호로 시작된 실행인지는 끝날 때마다 꺼내 둔다. 이 답이 다시 신호를 보내면 이어서 센다.
-  const previousHop = takeSignalHop(sessionId, run?.startedAt ?? null);
+  const delivered = takeDeliveredSignal(sessionId, run?.startedAt ?? null);
+  const previousHop = delivered?.hop ?? 0;
   if (!run || run.status !== 'completed') {
     return;
   }
 
-  const text = (chatRunRegistry.replayEvents(sessionId, 0) as NormalizedMessage[])
+  const events = chatRunRegistry.replayEvents(sessionId, 0) as NormalizedMessage[];
+  const texts = events
     .filter((event) => event.kind === 'text' && event.role === 'assistant' && event.content?.trim())
-    .map((event) => event.content!.trim())
-    .join('\n\n');
+    .map((event) => event.content!.trim());
+  const text = texts.join('\n\n');
+  let sentSignals: ScheduledMessageRow[] = [];
+  try {
+    sentSignals = scheduleFromReplyText(sessionId, run.userId, text, previousHop, delivered?.fromSessionId ?? null);
+  } finally {
+    // 맡긴 일을 받아 한 실행이면, 직접 답하지 않았어도 마지막 답을 보낸 쪽에 돌려준다.
+    // 답에 보낸 쪽으로 가는 신호 줄을 직접 썼으면 그것이 회신이다.
+    if (delivered && sentSignals.some((row) => row.session_id === delivered.fromSessionId)) {
+      delivered.answered = true;
+    }
+    if (delivered) {
+      const userId = Number(run.userId);
+      const complete = [...events].reverse().find((event) => event.kind === 'complete') as
+        | (NormalizedMessage & { exitCode?: number; aborted?: boolean })
+        | undefined;
+      const outcome = complete?.aborted ? 'aborted' : complete && complete.exitCode !== 0 ? 'failed' : 'done';
+      if (Number.isInteger(userId)) {
+        sendAutoReply({ sessionId, userId, delivered, reply: texts.at(-1) ?? '', outcome });
+      }
+    }
+  }
+}
+
+function scheduleFromReplyText(
+  sessionId: string,
+  runUserId: string | number | null,
+  text: string,
+  previousHop: number,
+  replyTo: string | null,
+): ScheduledMessageRow[] {
   if (!text.includes('[')) {
-    return;
+    return [];
   }
 
   const pending = scheduledMessagesDb.listPendingForSession(sessionId);
@@ -50,19 +82,17 @@ export function scheduleFromSettledRun(sessionId: string): void {
   const schedules = parseScheduleLines(text, new Date());
   const hasSignal = parseSignalLines(text, new Date()).length > 0;
   if (schedules.length === 0 && !hasSignal) {
-    return;
+    return [];
   }
-  const userId = Number(run.userId);
+  const userId = Number(runUserId);
   if (!Number.isInteger(userId)) {
     console.warn('[ScheduledMessages] 예약을 건 사용자를 알 수 없어 답의 예약을 걸지 않았습니다', { sessionId });
-    return;
+    return [];
   }
 
   // 다른 대화로 보내는 신호(`[신호 @대상]`, `[예약 14:50 @대상]`). 지금 보낼 것이
   // 있으면 신호 쪽이 실행기를 깨운다.
-  if (hasSignal) {
-    sendSignalsFromReply({ sessionId, userId, text, previousHop });
-  }
+  const sent = hasSignal ? sendSignalsFromReply({ sessionId, userId, text, previousHop, replyTo }) : [];
   const stillPending = scheduledMessagesDb.listPendingForSession(sessionId);
   const sameMinute = (a: Date, b: Date) => Math.floor(a.getTime() / 60_000) === Math.floor(b.getTime() / 60_000);
   for (const schedule of schedules) {
@@ -78,4 +108,5 @@ export function scheduleFromSettledRun(sessionId: string): void {
       scheduledFor: schedule.at,
     }));
   }
+  return sent;
 }

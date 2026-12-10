@@ -134,6 +134,12 @@
       "willSend": "将在当前完成后发送",
       "edit": "编辑排队消息",
       "delete": "删除排队消息"
+    },
+    "sessionMention": {
+      "heading": "插入其他对话 · 选中后可让它执行任务",
+      "loading": "正在加载对话…",
+      "room": "房间",
+      "hint": "按标题、项目或 #编号 搜索"
     }
   },
   "providerSelection": {

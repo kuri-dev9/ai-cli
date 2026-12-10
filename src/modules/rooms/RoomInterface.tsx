@@ -1429,6 +1429,7 @@ export function RoomInterface({
         filteredFiles={composer.filteredFiles}
         selectedFileIndex={composer.selectedFileIndex}
         onSelectFile={composer.selectFile}
+        sessionMention={isMentionListOpen ? undefined : composer.sessionMention}
         filteredCommands={composer.filteredCommands}
         selectedCommandIndex={composer.selectedCommandIndex}
         onCommandSelect={composer.handleCommandSelect}

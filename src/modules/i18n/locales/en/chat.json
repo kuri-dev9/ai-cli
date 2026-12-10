@@ -144,6 +144,12 @@
       "delete": "Delete queued message",
       "willSendInOrder": "Will send in order",
       "addAnother": "Add to the queue"
+    },
+    "sessionMention": {
+      "heading": "Insert another conversation · then ask it to do something",
+      "loading": "Loading conversations…",
+      "room": "Room",
+      "hint": "Search by title, project or #id"
     }
   },
   "composer": {

@@ -108,7 +108,7 @@ export const scheduledMessagesService = {
       return toScheduledMessage(scheduledMessagesDb.create({
         userId: input.userId,
         sessionId: input.sessionId,
-        content: buildSignalContent(fromSessionId, content, true),
+        content: buildSignalContent(fromSessionId, content, true, input.sessionId),
         options: { signal: { fromSessionId, hop: 1, byUser: true } satisfies SignalOptions },
         scheduledFor,
       }));

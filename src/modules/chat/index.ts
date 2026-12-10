@@ -25,3 +25,5 @@ export type { ScrollSample } from '@/modules/chat/hooks/useChatSessionState';
 // 세션 설정. 워크스페이스 헤더가 단추 자리를 비워 두고, 룸 설정 창도 같은 자동 압축 슬라이더를 쓴다.
 export { SESSION_SETTINGS_SLOT_ID } from '@/modules/chat/settings/sessionSettingsSlot';
 export { default as AutoCompactFields } from '@/modules/chat/settings/AutoCompactFields';
+// 사이드바 대화를 입력창으로 끌어다 놓을 때 싣는 자료.
+export { shortSessionAddress, writeDraggedSession } from '@/modules/chat/utils/sessionMentions';

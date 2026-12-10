@@ -1,4 +1,4 @@
-import { parseScheduleLines, shortScheduleId } from '@/shared/schedule-time.js';
+import { parseCallBlocks, parseScheduleLines, shortScheduleId } from '@/shared/schedule-time.js';
 import type { RoomMessage, RoomParticipant, RoomTask } from '@/shared/types.js';
 
 // 예약 읽기는 `/예약` 명령·일반 대화와 같이 쓴다. 턴 엔진과 테스트가 이 모듈에서 부르므로 다시 내보낸다.
@@ -112,6 +112,7 @@ export function buildRoleBrief(
     '- 사용자의 지시가 다른 참가자의 의견보다 우선합니다.',
     `- 답의 마지막 줄에는 반드시 다음 중 하나만 쓰세요: "@이름"(그 참가자에게 넘김), "${ROOM_PASS_MARKER}"(덧붙일 말 없음), "${ROOM_DONE_MARKER}"(작업이 끝나 사용자 확인이 필요함).`,
     `- 여럿에게 동시에 물으려면 마지막 줄에 이름만 "@이름 @이름" 처럼 함께 적으세요. 모두 동시에 답하고(파일은 고치지 않습니다), 답이 모이면 당신에게 차례가 돌아옵니다.`,
+    `- ${CALL_RULE}`,
     `- ${SCHEDULE_RULE}`,
     `- ${SIGNAL_RULE}`,
     '- 백그라운드 작업(Monitor, 백그라운드 셸)을 걸고 차례를 끝내면, 작업이 끝났을 때 그 보고가 당신의 답으로 룸에 이어 올라갑니다. 한 차례 안에 끝낼 수 있는 일은 끝까지 기다렸다가 결과와 함께 답하세요.',
@@ -126,10 +127,16 @@ export function buildRoleBrief(
 const SCHEDULE_RULE = '나중에 할 일(장애가 끝난 뒤 분석 등)은 sleep·폴링 반복문으로 기다리지 마세요. 답에 "[예약 14:50] 할 일" 줄을 남기고 차례를 끝내면, 그 시각에 그 글이 룸 메시지로 다시 와 차례가 시작됩니다. 시각은 "14:50", "2026-11-02 14:50", "+20분", "+2시간" 으로 쓰고, 할 일에 "@이름" 이 없으면 당신에게 옵니다. 그때 아직 이르면 다시 예약하세요. 이미 걸린 예약은 다시 적지 말고, 필요 없어진 예약은 "[예약취소 #번호]" 줄로 지우세요(바꾸려면 지우고 새로 거세요).';
 
 /**
+ * 부르기 규칙. 줄 맨 앞의 `@` 가 부르기이고, 빈 줄까지가 그 대상에게 가는 내용이다.
+ * 룸 참가자든 룸 밖의 대화든 같은 모양이라, 누구에게 무엇이 가는지가 늘 분명하다.
+ */
+const CALL_RULE = '누구에게 일을 맡길 때는 줄 맨 앞에 "@이름 할 일" 을 쓰세요. 그 줄부터 빈 줄 전까지가 그 참가자에게 가는 내용이고, 그 내용만 그 참가자에게 갑니다(여러 줄이어도 됩니다). 빈 줄이 낀 여러 문단을 맡길 때는 내용 끝에 "[END]" 한 줄을 두면 거기까지가 내용입니다. 한 줄에 "@이름1, @이름2 할 일" 처럼 여럿을 적으면 모두 같은 내용을 받습니다. 여럿을 각각 부를 수 있고, 분담 모드면 동시에, 아니면 적은 순서대로 하며, 모두 끝나면 당신에게 차례가 돌아와 정리합니다. 룸 밖의 다른 대화는 같은 모양으로 "@#번호 할 일"("#" 없이 "@1a2b3c4d" 도 됩니다. 사용자가 고른 대화는 "@제목(#번호) 할 일")을 쓰면 바로 갑니다. 다른 사람의 말을 언급할 때는 "@이름" 으로 줄을 시작하지 마세요 — 줄 맨 앞의 "@" 는 부르기입니다.';
+
+/**
  * 룸 밖의 대화를 부르는 규칙. "@이름" 은 룸 안의 참가자만 부르므로, 다른 폴더의
  * 대화나 룸에 없는 대화는 신호 줄로 부른다. 답은 신호로 룸에 돌아온다.
  */
-const SIGNAL_RULE = '룸 밖의 다른 대화(다른 폴더의 대화 포함)를 부를 때는 "@이름" 이 아니라 답에 "[신호 @대상] 할 일" 줄을 남기세요(나중이면 "[예약 14:50 @대상] 할 일"). 대상은 그 대화의 제목, "프로젝트폴더/제목", 또는 "#번호"(사용자가 알려 준 대화 주소)로 씁니다. 그 대화는 룸이 보낸 것임을 알고, 답을 신호로 이 룸에 돌려보냅니다. 룸 안의 참가자는 지금처럼 "@이름" 으로 부르세요.';
+const SIGNAL_RULE = '룸 밖의 다른 대화(다른 폴더의 대화 포함)는 위의 "@#번호 할 일" 로 부르거나, "[신호 @대상] 할 일" 줄로 부릅니다(나중이면 "[예약 14:50 @대상] 할 일"). 대상은 그 대화의 "#번호"(대화 머리글의 주소)가 가장 확실하고, 제목이나 "프로젝트폴더/제목" 도 됩니다. 사용자가 입력창에서 고른 대화는 "@제목(#번호)" 로 들어옵니다. 그 대화가 일을 마치면 마지막 답이 "[회신]" 으로 이 룸에 자동으로 올라오므로, 확인 예약을 따로 걸지 마세요. ai_cli_signal 도구(signal_targets, signal_send, signal_inbox)가 있으면 줄 대신 그것으로 바로 보내고 답을 기다릴 수 있습니다. 룸 안의 참가자는 지금처럼 "@이름" 으로 부르세요. 룸 자신에게 거는 예약에는 대상을 붙이지 않습니다("[예약 14:50] 할 일").';
 
 /**
  * 이 룸에 걸린 예약. 참가자가 이미 걸린 것을 또 걸거나, 지울 것을 지우지 못하던
@@ -195,7 +202,7 @@ function buildReminder(me: RoomParticipant, participants: RoomParticipant[], sta
     .join(', ');
   const callableLine = callable ? `\n부를 수 있는 참가자: ${callable}` : '';
   // 예약 규칙은 짧게라도 매번 붙인다. 이 규칙이 생기기 전에 역할 안내를 받은 세션도 알아야 한다.
-  return `[팀 룸] 당신은 "@${me.displayName}"(${me.roleName}) 입니다. 마지막 줄에 "@이름", "${ROOM_PASS_MARKER}", "${ROOM_DONE_MARKER}" 중 하나를 쓰세요. 기다릴 일은 sleep 대신 "[예약 14:50] 할 일" 줄로 남기세요. 룸 밖의 다른 대화(다른 폴더 포함)는 "@이름" 이 아니라 "[신호 @대화제목 또는 @#번호] 할 일" 줄로 부르세요.${callableLine}`;
+  return `[팀 룸] 당신은 "@${me.displayName}"(${me.roleName}) 입니다. 마지막 줄에 "@이름", "${ROOM_PASS_MARKER}", "${ROOM_DONE_MARKER}" 중 하나를 쓰세요. 기다릴 일은 sleep 대신 "[예약 14:50] 할 일" 줄로 남기세요. 일을 맡길 때는 줄 맨 앞에 "@이름 할 일"(룸 밖 대화는 "@#번호 할 일")을 쓰고, 빈 줄(또는 "[END]" 줄)까지가 그 대상에게 가는 내용입니다. "@이름1, @이름2" 처럼 여럿을 적으면 같은 내용을 함께 받습니다.${callableLine}`;
 }
 
 /**
@@ -206,7 +213,8 @@ function buildReminder(me: RoomParticipant, participants: RoomParticipant[], sta
 export type RoomTurnMode =
   | { kind: 'turn' }
   | { kind: 'plan' }
-  | { kind: 'task'; task: RoomTask; leadName: string }
+  /** `inOrder` 면 부른 참가자들이 한 명씩 차례로 한다(분담 모드가 아닐 때). */
+  | { kind: 'task'; task: RoomTask; leadName: string; inOrder?: boolean }
   | { kind: 'comment'; onName: string }
   | { kind: 'called'; byName: string | null; withNames: string[] }
   | { kind: 'summary' }
@@ -220,8 +228,7 @@ function buildModeInstructions(mode: RoomTurnMode, others: RoomParticipant[]): s
     case 'plan':
       return [
         '[분담] 이 요청을 참가자들과 나눠서 할 수 있습니다. 혼자 하는 편이 빠른 작은 일이면 나누지 말고 바로 하세요.',
-        '나눌 때는 답에 한 줄씩 적습니다:',
-        '[작업 @이름] 할 일',
+        '나눌 때는 줄 맨 앞에 "@이름 할 일" 을 적습니다. 빈 줄까지가 그 참가자에게 가는 내용입니다.',
         '파일을 고쳐야 하는 일은 "[작업 @이름 수정] 할 일" 로 적습니다. 수정은 한 명에게만 맡기세요. 나머지는 읽기·조사만 합니다.',
         `맡길 수 있는 참가자: ${others.map((participant) => `@${participant.displayName}(${participant.roleName})`).join(', ') || '(없음)'}, 그리고 당신 자신.`,
         '맡긴 일은 동시에 진행되고, 모두 끝나면 결과를 모아 당신에게 다시 차례가 옵니다. 일을 나눴다면 마지막 줄의 넘김 표시는 쓰지 않아도 됩니다.',
@@ -232,7 +239,9 @@ function buildModeInstructions(mode: RoomTurnMode, others: RoomParticipant[]): s
         mode.task.canEdit
           ? '파일 수정: 당신이 이번 분담의 수정 담당입니다. 필요한 파일을 고쳐도 됩니다.'
           : '파일 수정: 불가. 읽기·조사만 하세요. 고칠 게 보이면 무엇을 어떻게 고칠지 제안만 하세요.',
-        '다른 참가자도 지금 동시에 자기 일을 하고 있습니다. 맡은 일만 하고, 한 일과 결과를 요약해 보고하세요. 넘김 표시는 쓰지 마세요.',
+        mode.inOrder
+          ? `맡은 일만 하고, 한 일과 결과를 요약해 보고하세요. 넘김 표시는 쓰지 마세요 — 끝나면 @${mode.leadName} 에게 돌아갑니다.`
+          : '다른 참가자도 지금 동시에 자기 일을 하고 있습니다. 맡은 일만 하고, 한 일과 결과를 요약해 보고하세요. 넘김 표시는 쓰지 마세요.',
       ].join('\n');
     case 'comment':
       return [
@@ -260,7 +269,7 @@ function buildModeInstructions(mode: RoomTurnMode, others: RoomParticipant[]): s
     case 'summary':
       return [
         '[정리] 맡긴 일이나 함께 부른 참가자의 답이 모두 모였습니다. 결과를 모아 정리하세요.',
-        '더 나눌 일이 있으면 다시 "[작업 @이름] 할 일" 줄로 맡기고, 끝났으면 마지막 줄에 넘김 표시를 쓰세요.',
+        '더 맡길 일이 있으면 다시 줄 맨 앞에 "@이름 할 일" 로 맡기고, 끝났으면 마지막 줄에 넘김 표시를 쓰세요.',
       ].join('\n');
     default:
       return null;
@@ -304,31 +313,56 @@ function buildHostLedNotice(me: RoomParticipant, hostName: string): string {
 }
 
 /**
- * 답에서 일을 나눠 맡긴 줄을 읽는다. `[작업 @이름] 할 일`, 고칠 일은
- * `[작업 @이름 수정] 할 일` 이다(영문 `[TASK @name edit]` 도 받는다).
+ * 답에서 다른 참가자에게 맡긴 일을 읽는다. 두 가지 모양을 받는다.
  *
- * 한 참가자에게 여러 줄이면 하나로 합친다. 수정 담당은 처음 나온 한 명만
- * 인정한다 — 같은 폴더를 둘이 동시에 고치면 서로 덮어쓴다.
+ * - 부르기: 줄 맨 앞의 `@이름 할 일`. 아래 줄들도 빈 줄(또는 다음 `@…`, 예약·작업
+ *   줄) 전까지 그 내용이다. 그 내용만 그 참가자에게 간다 — 어디까지가 누구에게 가는
+ *   말인지가 늘 분명하다. 이름만 적은 줄(`@이름`, `@이름 @이름`)은 일이 아니라 넘김이다.
+ * - 작업 줄: `[작업 @이름] 할 일`, 고칠 일은 `[작업 @이름 수정] 할 일`(영문 `[TASK @name edit]`).
+ *
+ * 한 참가자에게 여러 번이면 하나로 합친다. 수정 담당은 처음 나온 한 명만 인정한다 —
+ * 같은 폴더를 둘이 동시에 고치면 서로 덮어쓴다.
+ *
+ * `callText` 는 부르기를 읽을 글이다. 작업 줄은 차례 전체(`text`)에서 읽지만, 부르기는
+ * 마지막 답에서만 읽는다 — 일하는 중에 남긴 "@에스터 결과를 보니…" 같은 말까지 일로
+ * 읽으면 엉뚱한 사람을 부른다.
  */
-export function parseAssignments(text: string, participants: RoomParticipant[]): Array<{ participantId: string; task: RoomTask }> {
+export function parseAssignments(
+  text: string,
+  participants: RoomParticipant[],
+  callText: string = text,
+): Array<{ participantId: string; task: RoomTask }> {
   const byParticipant = new Map<string, RoomTask>();
   let editorId: string | null = null;
-  for (const line of text.split('\n')) {
-    const match = /^\s*(?:[-*]\s*|\d+[.)]\s*)?\[(?:작업|task)\s+(@[^\]]+?)\s*\]\s*(.+)$/iu.exec(line);
-    if (!match) continue;
-    const head = match[1];
-    const participant = findFirstMention(head, participants);
-    if (!participant) continue;
-    const rest = head.slice(1 + participant.displayName.length).trim().toLowerCase();
-    const wantsEdit = rest === '수정' || rest === 'edit';
-    const taskText = match[2].trim();
+  const add = (participant: RoomParticipant, taskText: string, wantsEdit: boolean) => {
     const existing = byParticipant.get(participant.participantId);
+    if (existing?.text.split('\n').includes(taskText)) return;
     const canEdit = wantsEdit && (editorId === null || editorId === participant.participantId);
     if (canEdit) editorId = participant.participantId;
     byParticipant.set(participant.participantId, {
       text: existing ? `${existing.text}\n${taskText}` : taskText,
       canEdit: Boolean(existing?.canEdit) || canEdit,
     });
+  };
+
+  const taskLine = /^\s*(?:[-*]\s*|\d+[.)]\s*)?\[(?:작업|task)\s+(@[^\]]+?)\s*\]\s*(.+)$/iu;
+  for (const line of text.split('\n')) {
+    const match = taskLine.exec(line);
+    if (!match) continue;
+    const head = match[1];
+    const participant = findFirstMention(head, participants);
+    if (!participant) continue;
+    const rest = head.slice(1 + participant.displayName.length).trim().toLowerCase();
+    add(participant, match[2].trim(), rest === '수정' || rest === 'edit');
+  }
+
+  // `@A, @B 할 일 … [END]` — 한 블록에 이름이 여럿이면 모두 같은 내용을 받는다.
+  // 다른 대화의 주소(`@#4c3bd832`)는 신호 몫이라 여기서는 이름이 맞는 참가자만 받는다.
+  for (const block of parseCallBlocks(callText)) {
+    for (const target of block.targets) {
+      const participant = participants.find((candidate) => candidate.displayName.toLowerCase() === target.toLowerCase());
+      if (participant) add(participant, block.task, false);
+    }
   }
   return [...byParticipant.entries()].map(([participantId, task]) => ({ participantId, task }));
 }
@@ -384,6 +418,8 @@ export function buildTurnPrompt(input: {
   speakers?: RoomParticipant[];
   /** 너무 길어 잘린 메시지의 원문 파일 경로. 메시지 id 로 찾는다. */
   fullTextPaths?: Map<number, string>;
+  /** 이 룸의 주소(방장 세션의 짧은 번호). 룸 밖 대화가 이 룸에 신호를 보낼 때 쓴다. */
+  roomAddress?: string | null;
 }): string {
   const { me, participants, isFirstTurn } = input;
   const mode = input.mode ?? { kind: 'turn' };
@@ -396,6 +432,10 @@ export function buildTurnPrompt(input: {
       ? buildRoleBrief(me, participants, isFirstTurn ? 'first' : 'changed', input.standby ?? [])
       : buildReminder(me, participants, input.standby ?? []),
   ];
+
+  if (input.roomAddress) {
+    sections[0] = `${sections[0]}\n이 룸의 주소: #${input.roomAddress} — 룸 밖 대화가 이 룸을 부를 때 "[신호 @#${input.roomAddress}]" 로 씁니다. 룸에서 보낸 신호에는 이 주소가 자동으로 붙어, 받은 쪽이 룸으로 답을 보냅니다.`;
+  }
 
   if (input.priorContext?.trim()) {
     sections.push(`룸이 되기 전 원래 대화의 마지막 부분:\n${input.priorContext.trim()}`);

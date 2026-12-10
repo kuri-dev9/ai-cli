@@ -115,7 +115,13 @@
     "clickToChangeMode": "İzin modunu değiştirmek için tıkla (veya girdide Tab tuşuna bas)",
     "showAllCommands": "Tüm komutları göster",
     "clearInput": "Girdiyi temizle",
-    "scrollToBottom": "En alta git"
+    "scrollToBottom": "En alta git",
+    "sessionMention": {
+      "heading": "Başka bir sohbet ekle · sonra ona bir iş ver",
+      "loading": "Sohbetler yükleniyor…",
+      "room": "Oda",
+      "hint": "Başlık, proje veya #id ile ara"
+    }
   },
   "providerSelection": {
     "title": "AI Asistanını Seç",

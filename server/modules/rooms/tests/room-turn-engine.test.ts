@@ -1621,7 +1621,7 @@ test('참가자는 걸린 예약을 프롬프트에서 보고, 번호로 지우�
     await waitFor(() => isIdle() && speakers().length === 2, 'host cleaned up');
 
     // 걸린 예약이 번호와 함께 보였다.
-    assert.match(calls[0].command, new RegExp(`#${dropId} \\d{2}:\\d{2} @Claude 지울 것`));
+    assert.match(calls[0].command, new RegExp(`#${dropId} (?:\\d{1,2}/\\d{1,2} )?\\d{2}:\\d{2} @Claude 지울 것`));
     assert.match(calls[0].command, /\[걸린 예약 2개\]/);
 
     const pending = scheduledMessagesDb.listPendingForSession(HOST).map((row) => row.content);
@@ -2124,11 +2124,48 @@ test('룸 참가자가 남긴 신호 줄은 룸 밖 다른 폴더의 대화로 �
     const [signal] = scheduledMessagesDb.listPendingForSession('outside-vera');
     assert.ok(signal, '룸 밖 대화 앞으로 신호가 걸려야 한다');
     assert.match(signal.content, /받았는지 한 줄로 답해 주세요$/);
-    // 답신은 룸(방장 세션) 번호로 보내라고 적혀 있다.
-    assert.match(signal.content, /^\[신호\] 룸 "Host"/);
-    assert.match(signal.content, /\[신호 @#\w+\]/);
+    // 보낸 곳이 룸이고 그 번호가 적혀 있으며, 답은 끝나면 자동으로 돌아간다고 알린다.
+    assert.match(signal.content, /^\[신호\] 룸 "Host"\([^)]*#\w+\)/);
+    assert.match(signal.content, /마지막 답이 그쪽에 자동으로 전해집니다/);
     assert.equal(JSON.parse(signal.options).signal.fromSessionId, HOST);
     // 룸의 예약으로는 걸리지 않는다.
     assert.equal(scheduledMessagesDb.listPendingForSession(HOST).length, 0);
   });
+});
+
+test('분담 모드가 아니면 "@이름 할 일" 로 부른 참가자들이 차례로 그 내용만 받고, 부른 쪽이 정리한다', async () => {
+  await withRoom(6, async () => {
+    const calls: Call[] = [];
+    roomTurnEngine.initialize(createRuntime({
+      [HOST]: [
+        [
+          '이렇게 맡깁니다.',
+          '',
+          '@Claude2 로그인 테스트를 봐 주세요.',
+          '실패하는 것만 적어 주세요.',
+          '',
+          '@Claude3 인증 코드를 조사해 주세요.',
+          '',
+          '이 줄은 아무에게도 가지 않습니다.',
+        ].join('\n'),
+        '정리했습니다\n[DONE]',
+      ],
+      [REVIEWER]: ['실패 2건입니다'],
+      [SECOND_REVIEWER]: ['세션 토큰을 씁니다'],
+    }, calls));
+
+    roomsService.postUserMessage(ROOM_ID, { content: '로그인 손봐줘' }, 1);
+    await waitFor(() => isIdle() && calls.length === 4, 'host, reviewer, third, host');
+
+    // 한 명씩 차례로 돈다.
+    assert.deepEqual(calls.map((call) => call.sessionId), [HOST, REVIEWER, SECOND_REVIEWER, HOST]);
+    // 부른 참가자는 자기에게 온 내용만 맡은 일로 받는다.
+    assert.match(calls[1].command, /\[맡은 일\] @Claude 가 맡긴 일입니다: 로그인 테스트를 봐 주세요\.\n실패하는 것만 적어 주세요\./);
+    assert.match(calls[2].command, /\[맡은 일\] @Claude 가 맡긴 일입니다: 인증 코드를 조사해 주세요\.\n/);
+    assert.doesNotMatch(calls[2].command, /\[맡은 일\][^\n]*로그인 테스트/);
+    // 차례로 돌므로 둘 다 고칠 수 있다.
+    assert.match(calls[1].command, /수정 담당/);
+    assert.match(calls[2].command, /수정 담당/);
+    assert.match(calls[3].command, /\[정리\]/);
+  }, { thirdParticipant: true });
 });

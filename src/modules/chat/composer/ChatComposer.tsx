@@ -33,6 +33,8 @@ import PermissionRequestsBanner from '@/modules/chat/composer/PermissionRequests
 import TokenUsageSummary from '@/modules/chat/composer/TokenUsageSummary';
 import QueuedMessageCard from '@/modules/chat/composer/QueuedMessageCard';
 import { ScheduleMessagePopover } from '@/modules/chat/composer/ScheduleMessagePopover';
+import SessionMentionDropdown from '@/modules/chat/composer/SessionMentionDropdown';
+import type { SessionMentionController } from '@/modules/chat/hooks/useSessionMentions';
 import {
   ScheduledMessagesPanel,
   ScheduledMessagesTrigger,
@@ -94,6 +96,8 @@ type ChatComposerProps = {
   aboveInput?: ReactNode;
   /** Suggestion list anchored to the input, like the file dropdown; position it `absolute bottom-full`. */
   inputPopover?: ReactNode;
+  /** `#` 로 다른 대화를 고르는 목록과, 사이드바에서 끌어온 대화를 받는 처리. */
+  sessionMention?: SessionMentionController;
   onEditQueuedDraft: (index: number) => void;
   onDeleteQueuedDraft: (index: number) => void;
   attachedFiles: File[];
@@ -211,6 +215,7 @@ export default function ChatComposer({
   sendByCtrlEnter,
   aboveInput,
   inputPopover,
+  sessionMention,
 }: ChatComposerProps) {
   const { t } = useTranslation('chat');
   const fileDropdownRef = useRef<HTMLDivElement | null>(null);
@@ -391,7 +396,8 @@ export default function ChatComposer({
             onClose={() => setScheduleOpen(false)}
           />
         )}
-        {showFileDropdown && filteredFiles.length > 0 && (
+        {sessionMention?.isOpen && <SessionMentionDropdown controller={sessionMention} />}
+        {showFileDropdown && filteredFiles.length > 0 && !sessionMention?.isOpen && (
           <div
             ref={fileDropdownRef}
             className="absolute bottom-full left-0 right-0 z-50 mb-2 max-h-48 overflow-y-auto rounded-xl border border-border/50 bg-card/95 shadow-lg backdrop-blur-md"
@@ -491,6 +497,12 @@ export default function ChatComposer({
               onClick={onTextareaClick}
               onKeyDown={onTextareaKeyDown}
               onPaste={onTextareaPaste}
+              onDragOver={(event) => {
+                sessionMention?.handleDragOver(event);
+              }}
+              onDrop={(event) => {
+                sessionMention?.handleDrop(event);
+              }}
               onScroll={(event) => onTextareaScrollSync(event.target as HTMLTextAreaElement)}
               onFocus={() => onInputFocusChange?.(true)}
               onBlur={() => onInputFocusChange?.(false)}

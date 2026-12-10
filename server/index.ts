@@ -50,6 +50,7 @@ import {
 import providerRoutes from './modules/providers/provider.routes.js';
 import { voiceRoutes } from './modules/voice/index.js';
 import {
+    agentSignalsRoutes,
     closeScheduledMessageDispatcher,
     initializeScheduledMessageDispatcher,
     scheduledMessagesRoutes,
@@ -253,6 +254,9 @@ app.use('/api/plugins', authenticateToken, pluginsRoutes);
 
 // Browser MCP bridge API (local token protected)
 app.use('/api/browser-use-mcp', browserUseMcpRoutes);
+
+// AI 의 신호 도구가 부르는 API. 실행마다 나눠 준 토큰으로 인증한다.
+app.use('/api/agent-signals', agentSignalsRoutes);
 
 // Browser API Routes (protected)
 app.use('/api/browser-use', authenticateToken, browserUseRoutes);

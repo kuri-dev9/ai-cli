@@ -28,6 +28,7 @@ import {
   CLAUDE_ULTRACODE_EFFORT
 } from '@/modules/providers/list/claude/claude-models.provider.js';
 import { claudeAccountService } from '@/modules/providers/services/claude-account.service.js';
+import { AGENT_SIGNAL_MCP_NAME, AGENT_SIGNAL_TOOL_NAMES, buildAgentSignalMcpServer, buildSelfAddressLineForSession } from '@/modules/providers/services/signal-address.service.js';
 import { APP_SIGNAL_PROMPT } from '@/shared/schedule-time.js';
 import { claudeRateLimitService } from '@/modules/providers/services/claude-rate-limit.service.js';
 import { resolveClaudeCodeExecutablePath } from '@/shared/claude-cli-path.js';
@@ -345,10 +346,12 @@ function mapCliOptionsToSDK(options = {}) {
     options.effortModels || CLAUDE_PREDEFINED_MODELS,
   ));
 
+  // 자기 주소를 함께 알려 준다. 다른 대화에 일을 맡기고 답을 받으려면 필요하다.
+  const selfAddressLine = buildSelfAddressLineForSession(options.sessionId);
   sdkOptions.systemPrompt = {
     type: 'preset',
     preset: 'claude_code',
-    append: APP_SCHEDULE_PROMPT,
+    append: selfAddressLine ? `${APP_SCHEDULE_PROMPT}\n${selfAddressLine}` : APP_SCHEDULE_PROMPT,
   };
 
   // Without this the SDK only yields whole `assistant` messages, so a reply
@@ -866,6 +869,20 @@ async function queryClaudeSDK(command, options = {}, ws, context) {
     const mcpServers = await loadMcpConfig(options.cwd);
     if (mcpServers) {
       sdkOptions.mcpServers = mcpServers;
+    }
+
+    // 다른 대화와 주고받는 신호 도구. 묻지 않고 쓰게 허용 목록에도 넣는다 — 이 대화
+    // 밖으로는 앱 안의 다른 대화에 글을 넣는 것뿐이다.
+    const signalMcp = buildAgentSignalMcpServer(sessionId);
+    if (signalMcp) {
+      sdkOptions.mcpServers = {
+        ...(sdkOptions.mcpServers || {}),
+        [AGENT_SIGNAL_MCP_NAME]: { type: 'stdio', ...signalMcp },
+      };
+      sdkOptions.allowedTools = [
+        ...(sdkOptions.allowedTools || []),
+        ...AGENT_SIGNAL_TOOL_NAMES.map((tool) => `mcp__${AGENT_SIGNAL_MCP_NAME}__${tool}`),
+      ];
     }
 
     // Every turn uses streaming input so stdin stays open past the turn's

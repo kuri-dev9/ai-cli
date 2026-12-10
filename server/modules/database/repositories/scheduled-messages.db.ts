@@ -142,6 +142,20 @@ export const scheduledMessagesDb = {
       .run(at.toISOString(), id);
   },
 
+  /**
+   * 아직 기다리는 예약 하나를 가져간다(보낸 것으로 표시한다). 이미 나갔거나 다른
+   * 쪽이 먼저 가져갔으면 false. AI 가 받은함에서 신호를 직접 읽을 때 쓴다.
+   */
+  claimPending(id: string): boolean {
+    const result = getConnection()
+      .prepare(
+        `UPDATE scheduled_messages SET status = 'sent', updated_at = CURRENT_TIMESTAMP
+         WHERE id = ? AND status = 'pending'`
+      )
+      .run(id);
+    return result.changes > 0;
+  },
+
   markFailed(id: string, reason: string): void {
     getConnection()
       .prepare(

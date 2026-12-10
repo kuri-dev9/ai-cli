@@ -115,7 +115,13 @@
     "clickToChangeMode": "Clicca per cambiare modalità permessi (o premi Tab nell'input)",
     "showAllCommands": "Mostra tutti i comandi",
     "clearInput": "Cancella input",
-    "scrollToBottom": "Scorri in basso"
+    "scrollToBottom": "Scorri in basso",
+    "sessionMention": {
+      "heading": "Inserisci un'altra conversazione · poi affidale un compito",
+      "loading": "Caricamento conversazioni…",
+      "room": "Stanza",
+      "hint": "Cerca per titolo, progetto o #id"
+    }
   },
   "providerSelection": {
     "title": "Scegli il tuo assistente AI",

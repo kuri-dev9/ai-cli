@@ -77,6 +77,7 @@ export type SignalTarget = {
   provider: string;
   /** 룸이 된 대화. 보낸 글은 룸 메시지로 올라가 방장이 받는다. */
   isRoom: boolean;
+  updatedAt?: string;
 };
 
 /** A single conversation inside a project, as returned by the sessions API and rendered in the sidebar and chat. */

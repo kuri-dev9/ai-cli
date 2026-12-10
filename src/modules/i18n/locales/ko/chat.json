@@ -144,6 +144,12 @@
       "delete": "대기 중인 메시지 삭제",
       "willSendInOrder": "순서대로 전송됩니다",
       "addAnother": "대기열에 추가"
+    },
+    "sessionMention": {
+      "heading": "다른 대화 넣기 · 고르면 그 대화에 일을 시킬 수 있어요",
+      "loading": "대화 목록을 불러오는 중…",
+      "room": "룸",
+      "hint": "제목·프로젝트·#번호로 찾기"
     }
   },
   "composer": {

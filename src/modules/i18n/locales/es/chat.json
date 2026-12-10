@@ -134,6 +134,12 @@
       "willSend": "Se enviará cuando esto termine",
       "edit": "Editar mensaje en cola",
       "delete": "Eliminar mensaje en cola"
+    },
+    "sessionMention": {
+      "heading": "Insertar otra conversación · luego pídele una tarea",
+      "loading": "Cargando conversaciones…",
+      "room": "Sala",
+      "hint": "Buscar por título, proyecto o #id"
     }
   },
   "composer": {

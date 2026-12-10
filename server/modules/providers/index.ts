@@ -26,3 +26,5 @@ export { providerAuthService } from './services/provider-auth.service.js';
 
 export { initializeSessionsWatcher } from './services/sessions-watcher.service.js';
 export { closeSessionsWatcher } from './services/sessions-watcher.service.js';
+// 실행에 붙이는 신호 도구(MCP)의 토큰. 신호 API 가 요청을 확인할 때 쓴다.
+export { issueAgentSignalToken, verifyAgentSignalToken } from './services/signal-address.service.js';

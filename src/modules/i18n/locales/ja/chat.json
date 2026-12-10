@@ -113,7 +113,13 @@
       "enter": "Enterで送信 • Shift+Enterで改行 • Tabでモード切替 • / でスラッシュコマンド"
     },
     "clickToChangeMode": "クリックで権限モードを変更（または入力欄でTab）",
-    "showAllCommands": "すべてのコマンドを表示"
+    "showAllCommands": "すべてのコマンドを表示",
+    "sessionMention": {
+      "heading": "別の会話を挿入 · 選ぶとその会話に作業を頼めます",
+      "loading": "会話を読み込み中…",
+      "room": "ルーム",
+      "hint": "タイトル・プロジェクト・#番号で検索"
+    }
   },
   "providerSelection": {
     "title": "AIアシスタントを選択",

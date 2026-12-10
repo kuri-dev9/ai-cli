@@ -30,6 +30,7 @@ import {
 import { roomsDb } from '@/modules/database/index.js';
 import { notifyRunFailed, notifyRunStopped } from '@/modules/notifications/index.js';
 import { codexAppServer } from '@/modules/providers/list/codex/codex-app-server.client.js';
+import { AGENT_SIGNAL_MCP_NAME, buildAgentSignalMcpServer, buildSelfAddressLineForSession } from '@/modules/providers/services/signal-address.service.js';
 import type { AnyRecord, ProviderRuntimeContext, ProviderRuntimeWriter } from '@/shared/index.js';
 import { appendAppInstructions, CODEX_APP_PROMPT } from '@/shared/schedule-time.js';
 
@@ -356,6 +357,8 @@ async function queryCodex(
 
   // 앱 예약·신호 쓰는 법. 룸 참가자는 룸 프롬프트가 따로 알려 주므로 주지 않는다.
   const inRoom = Boolean(sessionId && roomsDb.getParticipantBySession(sessionId));
+  const selfAddressLine = inRoom ? null : buildSelfAddressLineForSession(sessionId);
+  const codexAppPrompt = selfAddressLine ? `${CODEX_APP_PROMPT}\n${selfAddressLine}` : CODEX_APP_PROMPT;
 
   let codex: Codex;
   let thread: Thread;
@@ -379,7 +382,16 @@ async function queryCodex(
   const seenGeneratedImages = new Set<string>();
 
   try {
-    codex = new Codex(inRoom ? {} : { config: { developer_instructions: CODEX_APP_PROMPT } });
+    // 다른 대화와 주고받는 신호 도구. 룸 참가자도 붙인다(룸 주소로 주고받는다).
+    const signalMcp = buildAgentSignalMcpServer(sessionId);
+    const codexConfig: Record<string, unknown> = {};
+    if (!inRoom) {
+      codexConfig.developer_instructions = codexAppPrompt;
+    }
+    if (signalMcp) {
+      codexConfig.mcp_servers = { [AGENT_SIGNAL_MCP_NAME]: signalMcp };
+    }
+    codex = new Codex(Object.keys(codexConfig).length > 0 ? { config: codexConfig as never } : {});
 
     const threadOptions: ThreadOptions = {
       workingDirectory,
@@ -419,7 +431,7 @@ async function queryCodex(
     // 그 대화의 첫 글에 한 번 안내를 붙인다(기록에서는 숨긴다).
     const resumeKey = providerSessionId && !inRoom ? providerSessionId : null;
     const promptWithApp = resumeKey && !appPromptSentToThreads.has(resumeKey)
-      ? appendAppInstructions(command, CODEX_APP_PROMPT)
+      ? appendAppInstructions(command, codexAppPrompt)
       : command;
     if (resumeKey) {
       appPromptSentToThreads.add(resumeKey);

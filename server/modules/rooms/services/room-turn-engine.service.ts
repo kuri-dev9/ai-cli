@@ -4,7 +4,7 @@ import path from 'node:path';
 import { getDatabasePath, roomsDb, scheduledMessagesDb, sessionsDb } from '@/modules/database/index.js';
 import type { RoomRow } from '@/modules/database/index.js';
 import { onBackgroundWorkCompleted } from '@/modules/notifications/index.js';
-import { peekSignalHop, sendSignalsFromReply } from '@/modules/scheduled-messages/index.js';
+import { peekSignalHop, peekSignalSender, ROOM_REPLY_WINDOW_MS, sendSignalsFromReply } from '@/modules/scheduled-messages/index.js';
 import { providerTokenUsageService, sessionsService } from '@/modules/providers/index.js';
 import { isSessionHandedToTelegram, notifyTelegramRoundFinished } from '@/modules/telegram-bridge/index.js';
 import {
@@ -60,7 +60,7 @@ import {
   COMPACTABLE_PROVIDERS,
   decideAutoCompact,
 } from '@/shared/auto-compact.js';
-import { parseSignalLines } from '@/shared/schedule-time.js';
+import { parseSignalLines, shortSessionId } from '@/shared/schedule-time.js';
 import { AppError } from '@/shared/utils.js';
 
 /**
@@ -565,6 +565,7 @@ async function runParticipantTurnNow(room: RoomRow, participant: RoomParticipant
     standby,
     speakers: listAllSpeakers(room),
     fullTextPaths: writeFullTexts(room.room_id, delta),
+    roomAddress: shortSessionId(room.host_session_id),
     delta,
     isFirstTurn,
     roleChanged,
@@ -850,7 +851,7 @@ function recordTurnReply(
     ? parseHandoff(texts.last, roster, me.participantId)
     : { kind: 'none' };
   const assignments = status === 'complete' && options.readAssignments
-    ? parseAssignments(texts.all, roster)
+    ? parseAssignments(texts.all, roster, texts.last)
     : [];
 
   // 의견 차례는 보탤 말이 없거나 실패했으면 흔적을 남기지 않는다. 의견은 덧붙임이라
@@ -940,6 +941,8 @@ function scheduleFollowUps(room: RoomRow, me: RoomParticipant, loop: RoomLoopSta
         userId,
         text,
         previousHop: peekSignalHop(room.host_session_id, ROOM_SIGNAL_HOP_WINDOW_MS),
+        // 룸에 일을 맡긴 대화로 보내는 것은 회신이다. 그쪽이 다시 자동 회신하지 않는다.
+        replyTo: peekSignalSender(room.host_session_id, ROOM_REPLY_WINDOW_MS),
       });
       if (sent.length > 0) {
         changed = true;
@@ -970,9 +973,26 @@ async function runAssignments(
   lead: RoomParticipant,
   assignments: TurnResult['assignments'],
   loop: RoomLoopState,
+  inOrder = false,
 ): Promise<void> {
   const roster = listRoster(room);
   loop.phase = 'working';
+  if (inOrder) {
+    // 분담 모드가 아니면 부른 순서대로 한 명씩 한다. 한 번에 한 명이라 누구나 고칠 수 있다.
+    for (const { participantId, task } of assignments) {
+      if (loop.halted || loop.pendingUserMessage) return;
+      const assignee = roster.find((participant) => participant.participantId === participantId);
+      if (!assignee) continue;
+      await runParticipantTurn(room, assignee, loop, {
+        mode: { kind: 'task', task: { ...task, canEdit: true }, leadName: lead.displayName, inOrder: true },
+        readOnly: false,
+        turnKind: 'task',
+        readAssignments: false,
+        dropPass: false,
+      });
+    }
+    return;
+  }
   await Promise.all(assignments.map(async ({ participantId, task }) => {
     const assignee = roster.find((participant) => participant.participantId === participantId);
     if (!assignee) return;
@@ -1486,7 +1506,9 @@ async function runLoop(roomId: string): Promise<void> {
         mode,
         readOnly: false,
         turnKind: nextKind === 'summary' ? 'summary' : 'reply',
-        readAssignments: splitting,
+        // 부르기(`@이름 할 일`)는 어느 모드에서나 읽는다. 분담 모드면 동시에, 아니면
+        // 차례로 돈다. 방장 주도에서 부르기는 방장만 한다.
+        readAssignments: !hostLed || speaker.isHost,
         dropPass: false,
       });
       loop.mainSpeakerId = null;
@@ -1520,7 +1542,7 @@ async function runLoop(roomId: string): Promise<void> {
         }
         loop.turnCount += 1;
         broadcastState(room);
-        await runAssignments(room, speaker, assignments, loop);
+        await runAssignments(room, speaker, assignments, loop, !splitting);
         broadcastState(room);
         if (loop.halted) {
           break;
