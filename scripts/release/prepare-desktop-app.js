@@ -64,6 +64,42 @@ async function copyNodeModule(packageName) {
   return true;
 }
 
+/**
+ * 패키지와 그 의존성 전부를 복사한다. Node 가 찾는 순서대로 — 패키지 안
+ * (`<pkg>/node_modules`), 감싼 패키지들의 `node_modules`, 그다음 최상위 — 찾고, 최상위에서
+ * 찾은 것만 새로 복사한다. 안쪽에 깔린 패키지는 바깥 패키지와 함께 이미 복사됐지만, 그
+ * 의존성은 최상위에 있을 수 있어(`fs-extra` → `graceful-fs`) 안쪽까지 따라 들어간다.
+ */
+async function copyNodeModuleTree(packageName, copied = new Set()) {
+  if (copied.has(packageName)) return true;
+  if (!(await copyNodeModule(packageName))) return false;
+  copied.add(packageName);
+  await copyDependenciesOf([path.join(rootDir, 'node_modules', ...packageName.split('/'))], copied);
+  return true;
+}
+
+async function copyDependenciesOf(packageDirs, copied) {
+  const packageDir = packageDirs[packageDirs.length - 1];
+  const manifest = JSON.parse(await fs.readFile(path.join(packageDir, 'package.json'), 'utf8'));
+  for (const dependency of Object.keys(manifest.dependencies || {})) {
+    const parts = dependency.split('/');
+    let nested = null;
+    for (const dir of [...packageDirs].reverse()) {
+      const candidate = path.join(dir, 'node_modules', ...parts);
+      if (await pathExists(candidate)) {
+        nested = candidate;
+        break;
+      }
+    }
+    if (nested) {
+      if (packageDirs.includes(nested)) continue;
+      await copyDependenciesOf([...packageDirs, nested], copied);
+    } else if (!(await copyNodeModuleTree(dependency, copied))) {
+      throw new Error(`Desktop dependency ${dependency} (needed by ${manifest.name}) is missing from node_modules`);
+    }
+  }
+}
+
 function buildDesktopPackageJson(copiedOptionalDependencies) {
   return {
     name: `${packageJson.name}-desktop`,
@@ -76,6 +112,7 @@ function buildDesktopPackageJson(copiedOptionalDependencies) {
     main: 'electron/main.js',
     dependencies: {
       ws: packageJson.dependencies.ws,
+      'electron-updater': packageJson.devDependencies['electron-updater'],
     },
     optionalDependencies: copiedOptionalDependencies,
     build: {
@@ -102,6 +139,8 @@ function buildDesktopPackageJson(copiedOptionalDependencies) {
       mac: packageJson.build.mac,
       win: packageJson.build.win,
       nsis: packageJson.build.nsis,
+      // 자동 업데이트가 확인할 릴리스. 빌드가 `latest.yml` 과 앱 안의 `app-update.yml` 을 만든다.
+      publish: packageJson.build.publish,
     },
   };
 }
@@ -119,6 +158,12 @@ if (await copyNodeModule('ws')) {
 } else {
   throw new Error('Required desktop dependency is missing from node_modules: ws');
 }
+
+// 자동 업데이트(electron/autoUpdate.js).
+if (!(await copyNodeModuleTree('electron-updater'))) {
+  throw new Error('Required desktop dependency is missing from node_modules: electron-updater');
+}
+copiedRuntimeDependencies.push('electron-updater');
 
 const copiedOptionalDependencies = {};
 for (const [name, version] of Object.entries(packageJson.optionalDependencies || {})) {

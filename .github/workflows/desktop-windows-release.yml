@@ -1,0 +1,87 @@
+name: Desktop Windows Release
+
+# Windows 설치 파일과 자동 업데이트 파일을 이 저장소의 릴리스(v<package.json 버전>)에 올린다.
+#
+# - 설치 파일(.exe), `.blockmap`, `latest.yml`: 설치된 앱이 `latest.yml` 로 새 버전을 알아보고
+#   받는다(electron/autoUpdate.js).
+# - 로컬 서버 번들(cloudcli-local-server-*.tar.gz, .sha256): 앱이 처음 켜질 때 같은 릴리스에서
+#   받는다(electron/serverInstaller.js 의 기본 주소와 태그 v<버전>).
+#
+# 버전을 올리고 push 한 뒤 Actions 화면에서 직접 실행한다. 같은 버전으로 다시 실행하면
+# 파일을 덮어쓴다. macOS 는 서명·공증이 필요해 여기서 만들지 않는다.
+
+on:
+  workflow_dispatch:
+
+jobs:
+  release-windows:
+    name: Build and publish Windows desktop release
+    runs-on: windows-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e # v6
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Resolve release tag
+        id: release
+        shell: bash
+        run: |
+          VERSION="$(node -p "require('./package.json').version")"
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+          echo "tag=v${VERSION}" >> "$GITHUB_OUTPUT"
+
+      - name: Build unsigned Windows installer
+        run: npm run desktop:dist:win -- --publish never
+        env:
+          CLOUDCLI_SEMANTICS_BUILD_REQUIRED: "1"
+          CSC_IDENTITY_AUTO_DISCOVERY: "false"
+
+      - name: Build Windows local server bundle
+        run: node scripts/release/build-server-bundle.js
+
+      - name: Verify release assets
+        shell: bash
+        run: |
+          test -n "$(find release/desktop -maxdepth 1 -name '*.exe' -print -quit)"
+          test -n "$(find release/desktop -maxdepth 1 -name '*.exe.blockmap' -print -quit)"
+          test -f release/desktop/latest.yml
+          test -n "$(find release/local-server -maxdepth 1 -name 'cloudcli-local-server-*-win-x64.tar.gz' -print -quit)"
+          test -n "$(find release/local-server -maxdepth 1 -name 'cloudcli-local-server-*-win-x64.tar.gz.sha256' -print -quit)"
+          cat release/desktop/latest.yml
+
+      - name: Publish GitHub release
+        shell: bash
+        env:
+          GH_REPO: ${{ github.repository }}
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ steps.release.outputs.tag }}
+        run: |
+          shopt -s nullglob
+          ASSETS=(release/desktop/*.exe release/desktop/*.exe.blockmap release/desktop/latest.yml release/local-server/*)
+          if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
+            gh release upload "$RELEASE_TAG" "${ASSETS[@]}" --clobber
+          else
+            # 초안으로 만들어 파일을 다 올린 뒤 공개한다. 그 사이에 앱이 파일 없는 릴리스를 보지 않게.
+            gh release create "$RELEASE_TAG" --draft --target "$GITHUB_SHA" --title "$RELEASE_TAG" \
+              --notes "Windows 설치 파일: 아래 Assets 의 .exe 를 받아 실행하세요. 설치된 앱은 새 버전을 스스로 받습니다."
+            gh release upload "$RELEASE_TAG" "${ASSETS[@]}" --clobber
+          fi
+          gh release edit "$RELEASE_TAG" --draft=false --prerelease=false --latest

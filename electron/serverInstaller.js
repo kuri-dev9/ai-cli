@@ -14,7 +14,8 @@ import path from 'node:path';
  */
 
 const DEFAULT_INSTALL_ROOT = path.join(os.homedir(), '.cloudcli', 'server');
-const DEFAULT_BUNDLE_BASE_URL = 'https://github.com/siteboon/claudecodeui/releases/download';
+// 이 저장소의 릴리스에서 받는다. 원본 저장소에는 이 포크의 버전·코드가 없다.
+const DEFAULT_BUNDLE_BASE_URL = 'https://github.com/kuri-dev9/ai-cli/releases/download';
 const MAX_REDIRECTS = 5;
 const LOCAL_DOWNLOAD_HOSTS = new Set(['localhost', '127.0.0.1', '::1']);
 

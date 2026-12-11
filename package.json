@@ -120,7 +120,15 @@
     "nsis": {
       "installerIcon": "electron/assets/logo-windows.ico",
       "uninstallerIcon": "electron/assets/logo-windows.ico"
-    }
+    },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "kuri-dev9",
+        "repo": "ai-cli",
+        "releaseType": "release"
+      }
+    ]
   },
   "keywords": [
     "claude code",
@@ -230,6 +238,7 @@
     "cross-env": "^10.1.0",
     "electron": "^38.0.0",
     "electron-builder": "^26.16.1",
+    "electron-updater": "^6.8.11",
     "eslint": "^9.39.3",
     "eslint-import-resolver-typescript": "^4.4.4",
     "eslint-plugin-boundaries": "^6.0.2",

@@ -3,6 +3,7 @@ import { spawn } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { AutoUpdateController } from './autoUpdate.js';
 import { CloudController } from './cloud.js';
 import { DesktopWindowManager } from './desktopWindow.js';
 import { DesktopNotificationsController } from './desktopNotifications.js';
@@ -30,6 +31,7 @@ let desktopWindow = null;
 let localServer = null;
 let cloud = null;
 let desktopNotifications = null;
+let autoUpdate = null;
 let isQuitting = false;
 let isRefreshingCloud = false;
 let pendingCloudConnectStartedAt = 0;
@@ -796,11 +798,13 @@ function registerAppEvents() {
 
   app.on('before-quit', () => {
     desktopNotifications?.stop();
+    autoUpdate?.stop();
   });
 
   app.on('before-quit', (event) => {
     if (isQuitting || !localServer?.hasOwnedServer()) return;
-    if (localServer.getSettings().keepLocalServerRunning) {
+    // 업데이트를 설치하며 끄는 때는 서버도 끈다. 서버가 이 앱의 실행 파일로 돌아 설치를 막는다.
+    if (localServer.getSettings().keepLocalServerRunning && !autoUpdate?.hasPendingInstall()) {
       localServer.detachOwnedServer();
       return;
     }
@@ -934,6 +938,10 @@ async function bootstrap() {
   registerAppEvents();
   await createDesktopWindow();
   void refreshCloudEnvironments({ showErrors: false });
+  autoUpdate = new AutoUpdateController({ getWindow: () => desktopWindow?.getMainWindow() });
+  void autoUpdate.start().catch((error) => {
+    console.warn('[AutoUpdate] 자동 업데이트를 켜지 못했습니다', error?.message || error);
+  });
 }
 
 if (registerSingleInstance()) {
