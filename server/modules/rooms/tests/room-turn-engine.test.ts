@@ -1318,6 +1318,55 @@ test('interrupting stops everyone working in parallel', async () => {
   }, { splitWork: true });
 });
 
+test('방장이 "[중지 @이름]" 을 쓰면 그 참가자가 하던 일이 끊기고 중단으로 남는다', async () => {
+  await withRoom(6, async () => {
+    const calls: Call[] = [];
+    const aborts: string[] = [];
+    roomTurnEngine.initialize(createRuntime({
+      [HOST]: [
+        '@Claude2 로컬에 주입해 주세요',
+        '알겠습니다. 주입은 하지 않겠습니다.\n[중지 @Claude2]\n[DONE]',
+        '정리했습니다 [DONE]',
+      ],
+      // 끊어도 스스로는 끝나지 않는 실행이다.
+      [REVIEWER]: [() => new Promise<string>(() => {})],
+    }, calls, aborts));
+
+    roomsService.postUserMessage(ROOM_ID, { content: '주입 준비해' }, 1);
+    await waitFor(() => calls.length === 2, 'task started');
+    roomsService.postUserMessage(ROOM_ID, { content: '아냐 하지 마' }, 1);
+    await waitFor(() => aborts.includes(REVIEWER), 'host stopped the task');
+    await waitFor(() => isIdle(), 'round closed');
+
+    const task = roomsDb.listMessages(ROOM_ID).find((row) => row.turn_kind === 'task');
+    assert.equal(task?.status, 'aborted');
+  }, { splitWork: true });
+});
+
+test('실행 기록부에서 실행이 사라졌는데 차례가 풀리지 않으면 감시가 차례를 끝낸다', async () => {
+  await withRoom(6, async () => {
+    const calls: Call[] = [];
+    let lost = false;
+    roomTurnEngine.initialize(createRuntime({
+      [HOST]: ['@Claude2 조사해 주세요', '정리했습니다 [DONE]'],
+      // 끝났다는 신호도, 실행의 끝도 오지 않는다. 기록부에서는 사라졌다.
+      [REVIEWER]: [() => {
+        setTimeout(() => {
+          chatRunRegistry.clearAll();
+          lost = true;
+        }, 5);
+        return new Promise<string>(() => {});
+      }],
+    }, calls), { stallCheckMs: 20 });
+
+    roomsService.postUserMessage(ROOM_ID, { content: '조사해' }, 1);
+    await waitFor(() => lost, 'run lost');
+    // 풀린 차례는 빈 답이라 한 번 다시 묻고(기존 동작), 방장이 정리한다.
+    await waitFor(() => isIdle() && calls.length === 4, 'lead summed up after the stalled task');
+    assert.equal(calls[3].sessionId, HOST);
+  }, { splitWork: true });
+});
+
 /**
  * 의견 차례에 적힌 넘김 표시.
  *

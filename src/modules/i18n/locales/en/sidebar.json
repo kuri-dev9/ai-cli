@@ -129,6 +129,7 @@
   "version": {
     "updateAvailable": "Update available",
     "agentSdkUpdate": "New {{list}} — restart the server to apply",
+    "agentSdkUpdateFailed": "{{list}} available — held back after failing the install checks. Will retry on next restart",
     "restartRequired": "Update installed — restart the server to apply"
   },
   "search": {

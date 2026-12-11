@@ -22,6 +22,14 @@ import { fileURLToPath } from 'node:url';
 const PROJECT_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const STATE_FILE = path.join(PROJECT_ROOT, '.run', 'agent-sdk-update.json');
 const MANIFEST_FILES = ['package.json', 'package-lock.json'];
+/** 검사가 실패했을 때의 전체 출력. 재시작 화면에는 몇 줄만 보이고 빌드 로그는 빌드가 덮어쓴다. */
+const FAILURE_LOG = path.join(PROJECT_ROOT, 'logs', 'agent-sdk-update-failure.log');
+/**
+ * 한 번 실패하면 한 번 더 돌려 보는 검사. 서버 테스트는 실제 Codex 실행 파일을 띄우는 것도
+ * 있어, 재시작 중처럼 바쁠 때 가끔 실패한다. 그 한 번 때문에 업데이트가 매번 되돌려졌다.
+ * 두 번 다 실패하면 진짜 실패로 본다.
+ */
+const RETRIED_COMMANDS = new Set(['npm test']);
 
 /** 따라갈 패키지. 같은 줄의 패키지는 버전이 맞물려 있어 함께 올린다. */
 const TRACKED_PACKAGES = ['@openai/codex', '@openai/codex-sdk', '@anthropic-ai/claude-agent-sdk'];
@@ -43,6 +51,34 @@ function log(message) {
 
 function run(command, args, options = {}) {
   return execFileSync(command, args, { cwd: PROJECT_ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], ...options });
+}
+
+/** 실패한 테스트 이름과 그 바로 아래 오류 한 줄. 같은 것은 한 번만. */
+function listFailures(error) {
+  const lines = [error.stdout, error.stderr].filter(Boolean).join('\n').split('\n');
+  const failures = [];
+  for (let index = 0; index < lines.length; index += 1) {
+    const line = lines[index];
+    if (!/^\s*(?:✖|not ok|error TS)/u.test(line) || /failing tests/u.test(line)) continue;
+    const next = (lines[index + 1] ?? '').trim();
+    const detail = /^(?:✖|ℹ|▶)/u.test(next) || !next ? '' : ` — ${next.slice(0, 160)}`;
+    const entry = `${line.trim()}${detail}`;
+    if (!failures.includes(entry)) failures.push(entry);
+  }
+  return failures.slice(0, 5);
+}
+
+/** 실패한 검사의 전체 출력을 파일에 덧붙인다. 남겼으면 true. */
+function saveFailureOutput(label, error) {
+  const output = [error.stdout, error.stderr].filter(Boolean).join('\n').trim();
+  if (!output) return false;
+  try {
+    fs.mkdirSync(path.dirname(FAILURE_LOG), { recursive: true });
+    fs.appendFileSync(FAILURE_LOG, `\n===== ${new Date().toISOString()} ${label} =====\n${output}\n`);
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 function readJson(filePath) {
@@ -145,12 +181,25 @@ function apply() {
     if (exact.length > 0) run('npm', ['install', '--save-exact', '--no-audit', '--no-fund', ...exact]);
     if (ranged.length > 0) run('npm', ['install', '--no-audit', '--no-fund', ...ranged]);
     for (const [command, args] of VERIFY_COMMANDS) {
-      log(`검사: ${command} ${args.join(' ')}`);
-      run(command, args, { maxBuffer: 64 * 1024 * 1024 });
+      const label = `${command} ${args.join(' ')}`;
+      log(`검사: ${label}`);
+      try {
+        run(command, args, { maxBuffer: 64 * 1024 * 1024 });
+      } catch (error) {
+        if (!RETRIED_COMMANDS.has(label)) throw error;
+        saveFailureOutput(label, error);
+        for (const failure of listFailures(error)) log(`  실패: ${failure}`);
+        log(`한 번 더 돌려 봅니다(간헐 실패인지 확인): ${label}`);
+        run(command, args, { maxBuffer: 64 * 1024 * 1024 });
+        log('다시 돌리니 통과했습니다. 간헐 실패로 보고 계속합니다');
+      }
     }
   } catch (error) {
     const output = [error.stdout, error.stderr].filter(Boolean).join('\n').trim().split('\n').slice(-20).join('\n');
     log(`실패해서 원래 버전으로 되돌립니다: ${error.message.split('\n')[0]}`);
+    // 재시작 화면에는 `[agent-sdk-update]` 줄만 보인다. 무엇이 실패했는지는 거기에 적는다.
+    for (const failure of listFailures(error)) log(`  실패: ${failure}`);
+    if (saveFailureOutput('마지막 검사', error)) log(`  전체 출력: ${path.relative(PROJECT_ROOT, FAILURE_LOG)}`);
     if (output) console.error(output);
     restore();
     writeState({

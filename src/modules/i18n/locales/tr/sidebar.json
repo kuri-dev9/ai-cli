@@ -119,6 +119,7 @@
   "version": {
     "updateAvailable": "Güncelleme mevcut",
     "agentSdkUpdate": "Yeni {{list}} sürümü — uygulamak için sunucuyu yeniden başlatın",
+    "agentSdkUpdateFailed": "{{list}} mevcut — kontroller başarısız olduğu için bekletildi. Sonraki yeniden başlatmada tekrar denenecek",
     "restartRequired": "Güncelleme yüklendi — uygulamak için sunucuyu yeniden başlatın"
   },
   "search": {

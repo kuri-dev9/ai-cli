@@ -136,7 +136,7 @@ const CALL_RULE = '누구에게 일을 맡길 때는 줄 맨 앞에 "@이름 할
  * 룸 밖의 대화를 부르는 규칙. "@이름" 은 룸 안의 참가자만 부르므로, 다른 폴더의
  * 대화나 룸에 없는 대화는 신호 줄로 부른다. 답은 신호로 룸에 돌아온다.
  */
-const SIGNAL_RULE = '룸 밖의 다른 대화(다른 폴더의 대화 포함)는 위의 "@#번호 할 일" 로 부르거나, "[신호 @대상] 할 일" 줄로 부릅니다(나중이면 "[예약 14:50 @대상] 할 일"). 대상은 그 대화의 "#번호"(대화 머리글의 주소)가 가장 확실하고, 제목이나 "프로젝트폴더/제목" 도 됩니다. 사용자가 입력창에서 고른 대화는 "@제목(#번호)" 로 들어옵니다. 그 대화가 일을 마치면 마지막 답이 "[회신]" 으로 이 룸에 자동으로 올라오므로, 확인 예약을 따로 걸지 마세요. ai_cli_signal 도구(signal_targets, signal_send, signal_inbox)가 있으면 줄 대신 그것으로 바로 보내고 답을 기다릴 수 있습니다. 룸 안의 참가자는 지금처럼 "@이름" 으로 부르세요. 룸 자신에게 거는 예약에는 대상을 붙이지 않습니다("[예약 14:50] 할 일").';
+const SIGNAL_RULE = '룸 밖의 다른 대화(다른 폴더의 대화 포함)는 위의 "@#번호 할 일" 로 부르거나, "[신호 @대상] 할 일" 줄로 부릅니다(나중이면 "[예약 14:50 @대상] 할 일"). 신호도 그 줄과 바로 아래 줄들이 빈 줄 전까지 내용이고, 빈 줄이 낀 여러 문단은 끝에 "[END]" 한 줄을 두세요. 대상은 그 대화의 "#번호"(대화 머리글의 주소)가 가장 확실하고, 제목이나 "프로젝트폴더/제목" 도 됩니다. 사용자가 입력창에서 고른 대화는 "@제목(#번호)" 로 들어옵니다. 그 대화가 일을 마치면 마지막 답이 "[회신]" 으로 이 룸에 자동으로 올라오므로, 확인 예약을 따로 걸지 마세요. ai_cli_signal 도구(signal_targets, signal_send, signal_inbox)가 있으면 줄 대신 그것으로 바로 보내고 답을 기다릴 수 있습니다. 룸 안의 참가자는 지금처럼 "@이름" 으로 부르세요. 룸 자신에게 거는 예약에는 대상을 붙이지 않습니다("[예약 14:50] 할 일").';
 
 /**
  * 이 룸에 걸린 예약. 참가자가 이미 걸린 것을 또 걸거나, 지울 것을 지우지 못하던
@@ -202,7 +202,7 @@ function buildReminder(me: RoomParticipant, participants: RoomParticipant[], sta
     .join(', ');
   const callableLine = callable ? `\n부를 수 있는 참가자: ${callable}` : '';
   // 예약 규칙은 짧게라도 매번 붙인다. 이 규칙이 생기기 전에 역할 안내를 받은 세션도 알아야 한다.
-  return `[팀 룸] 당신은 "@${me.displayName}"(${me.roleName}) 입니다. 마지막 줄에 "@이름", "${ROOM_PASS_MARKER}", "${ROOM_DONE_MARKER}" 중 하나를 쓰세요. 기다릴 일은 sleep 대신 "[예약 14:50] 할 일" 줄로 남기세요. 일을 맡길 때는 줄 맨 앞에 "@이름 할 일"(룸 밖 대화는 "@#번호 할 일")을 쓰고, 빈 줄(또는 "[END]" 줄)까지가 그 대상에게 가는 내용입니다. "@이름1, @이름2" 처럼 여럿을 적으면 같은 내용을 함께 받습니다.${callableLine}`;
+  return `[팀 룸] 당신은 "@${me.displayName}"(${me.roleName}) 입니다. 마지막 줄에 "@이름", "${ROOM_PASS_MARKER}", "${ROOM_DONE_MARKER}" 중 하나를 쓰세요. 기다릴 일은 sleep 대신 "[예약 14:50] 할 일" 줄로 남기세요. 일을 맡길 때는 줄 맨 앞에 "@이름 할 일"(룸 밖 대화는 "@#번호 할 일")을 쓰고, 빈 줄(또는 "[END]" 줄)까지가 그 대상에게 가는 내용입니다. "@이름1, @이름2" 처럼 여럿을 적으면 같은 내용을 함께 받습니다.${me.isHost ? STOP_REMINDER : ''}${callableLine}`;
 }
 
 /**
@@ -553,6 +553,31 @@ function readLineHandoff(line: string, others: RoomParticipant[]): RoomHandoff |
     return { kind: 'group', participantIds: called.map((participant) => participant.participantId) };
   }
   return { kind: 'mention', participantId: mentions[mentions.length - 1].participant.participantId };
+}
+
+/** 방장에게만 붙이는 한 줄. 맡긴 일을 멈추게 할 길이 없어, 사용자가 말려도 참가자는 계속 일했다. */
+const STOP_REMINDER = ' 사용자가 맡긴 일을 그만두라고 하면 줄 맨 앞에 "[중지 @이름]" 을 쓰세요. 지금 일하는 그 참가자의 실행이 바로 끊깁니다.';
+
+/**
+ * 방장 답의 `[중지 @이름]`(`[stop @name]`) 줄에서 멈출 참가자 이름들을 읽는다.
+ * 한 줄에 `[중지 @리오 @베라]` 처럼 여럿을 적어도 된다. 코드 블록과 인용은 건너뛴다.
+ */
+export function parseStopRequests(text: string): string[] {
+  const names: string[] = [];
+  let inFence = false;
+  for (const line of text.split('\n')) {
+    if (/^\s*(```|~~~)/u.test(line)) {
+      inFence = !inFence;
+      continue;
+    }
+    if (inFence) continue;
+    const match = /^[\s>*_-]*(?:\d+[.)]\s*)?[*_]*\[(?:중지|멈춤|stop)\s+((?:@[^\s\]@,]+[\s,]*)+)\]/iu.exec(line);
+    if (!match) continue;
+    for (const name of match[1].matchAll(/@([^\s\]@,]+)/gu)) {
+      if (!names.includes(name[1])) names.push(name[1]);
+    }
+  }
+  return names;
 }
 
 /**

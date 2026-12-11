@@ -49,7 +49,8 @@ export function scheduleFromSettledRun(sessionId: string): void {
       const complete = [...events].reverse().find((event) => event.kind === 'complete') as
         | (NormalizedMessage & { exitCode?: number; aborted?: boolean })
         | undefined;
-      const outcome = complete?.aborted ? 'aborted' : complete && complete.exitCode !== 0 ? 'failed' : 'done';
+      // 종료 코드가 적혀 있고 0 이 아닐 때만 실패다. 코드가 없는 `complete` 는 실패의 근거가 아니다.
+      const outcome = complete?.aborted ? 'aborted' : typeof complete?.exitCode === 'number' && complete.exitCode !== 0 ? 'failed' : 'done';
       if (Number.isInteger(userId)) {
         sendAutoReply({ sessionId, userId, delivered, reply: texts.at(-1) ?? '', outcome });
       }

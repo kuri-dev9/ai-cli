@@ -118,6 +118,7 @@
   "version": {
     "updateAvailable": "アップデートあり",
     "agentSdkUpdate": "{{list}} の新しいバージョン — サーバーを再起動すると適用されます",
+    "agentSdkUpdateFailed": "{{list}} の新しいバージョン — 検査に失敗したため保留しました。次回の再起動で再試行します",
     "restartRequired": "更新が適用されていません。サーバーを再起動してください"
   },
   "deleteConfirmation": {

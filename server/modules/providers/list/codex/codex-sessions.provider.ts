@@ -2323,12 +2323,16 @@ export class CodexSessionsProvider implements IProviderSessions {
     }
 
     if (raw.type === 'turn_complete') {
+      // 실행 중에는 이 `complete` 가 실행을 끝낸다(런타임이 뒤에 보내는 것은 중복이라 버려진다).
+      // 성공한 턴이므로 종료 코드를 0 으로 적는다 — 없으면 신호 회신이 "오류로 끝났다" 고 읽었다.
       return [createNormalizedMessage({
         id: baseId,
         sessionId,
         timestamp: ts,
         provider: PROVIDER,
         kind: 'complete',
+        exitCode: 0,
+        success: true,
       })];
     }
     if (raw.type === 'turn_failed') {

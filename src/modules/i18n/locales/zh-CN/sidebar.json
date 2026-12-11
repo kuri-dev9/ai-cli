@@ -119,6 +119,7 @@
   "version": {
     "updateAvailable": "有可用更新",
     "agentSdkUpdate": "{{list}} 有新版本 — 重启服务器后生效",
+    "agentSdkUpdateFailed": "{{list}} 有新版本 — 安装检查未通过，已暂缓。下次重启时会重试",
     "restartRequired": "已安装更新 — 请重启服务器以生效"
   },
   "search": {

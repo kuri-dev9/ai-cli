@@ -11,7 +11,13 @@ import type { InstallMode, ReleaseInfo } from '@/shared/types';
  * @returns positive if v1 > v2, negative if v1 < v2, 0 if equal
  */
 /** 재시작하면 적용될 에이전트 SDK 새 버전(`/health` 의 `agentSdkUpdates`). */
-export type AgentSdkUpdate = { name: string; installed: string | null; latest: string };
+export type AgentSdkUpdate = {
+  name: string;
+  installed: string | null;
+  latest: string;
+  /** 재시작 때 넣어 봤다가 검사에 실패해 되돌린 버전. */
+  failed?: boolean;
+};
 
 const HEALTH_POLL_MS = 5 * 60 * 1000;
 

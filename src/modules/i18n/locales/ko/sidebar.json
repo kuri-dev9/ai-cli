@@ -128,6 +128,7 @@
   "version": {
     "updateAvailable": "업데이트 가능",
     "agentSdkUpdate": "{{list}} 새 버전 — 서버를 재시작하면 적용됩니다",
+    "agentSdkUpdateFailed": "{{list}} 새 버전 — 설치 검사에 실패해 보류했습니다. 다음 재시작 때 다시 시도합니다",
     "restartRequired": "업데이트가 설치됨 — 적용하려면 서버를 재시작하세요"
   },
   "search": {

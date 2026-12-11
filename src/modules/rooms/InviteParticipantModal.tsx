@@ -492,6 +492,56 @@ export default function InviteParticipantModal({
             </p>
           )}
 
+          <div className="flex flex-wrap items-center gap-1.5">
+            <div className="inline-flex overflow-hidden rounded-md border border-border" role="group" aria-label={t('rooms.provider')}>
+              {ROOM_INVITABLE_PROVIDERS.map((option) => (
+                <button
+                  key={option}
+                  type="button"
+                  disabled={!providers.includes(option)}
+                  aria-pressed={provider === option}
+                  onClick={() => {
+                    if (option === provider) return;
+                    setProvider(option);
+                    setModel('');
+                    setClaudeAccountId('');
+                  }}
+                  className={cn(
+                    'flex items-center gap-1 px-2 py-1 text-xs transition-colors disabled:opacity-40',
+                    provider === option ? 'bg-primary/15 font-medium' : 'text-muted-foreground hover:bg-accent',
+                  )}
+                >
+                  <LLMProviderLogo provider={option} className="h-3.5 w-3.5" />
+                  {option === 'codex' ? 'Codex' : 'Claude'}
+                </button>
+              ))}
+            </div>
+            <select
+              value={model}
+              onChange={(event) => setModel(event.target.value)}
+              aria-label={t('rooms.model')}
+              className={cn(QUEUE_FIELD_CLASS, 'min-w-0 flex-1')}
+            >
+              <option value="">{t('rooms.modelDefault')}</option>
+              {(modelCatalogs[provider]?.OPTIONS ?? []).map((option) => (
+                <option key={option.value} value={option.value}>{option.label}</option>
+              ))}
+            </select>
+            {provider === 'claude' && claudeAccounts.length > 0 && (
+              <select
+                value={claudeAccountId}
+                onChange={(event) => setClaudeAccountId(event.target.value)}
+                aria-label={t('rooms.claudeAccount')}
+                className={cn(QUEUE_FIELD_CLASS, 'min-w-0 flex-1')}
+              >
+                <option value="">{t('rooms.claudeAccountDefault')}</option>
+                {claudeAccounts.map((account) => (
+                  <option key={account.id} value={account.id}>{account.label}</option>
+                ))}
+              </select>
+            )}
+          </div>
+
           <div className="grid gap-3 md:grid-cols-2">
           <label className="block">
             <span className="mb-1 block text-xs font-medium text-muted-foreground">{t('rooms.rolePrompt')}</span>

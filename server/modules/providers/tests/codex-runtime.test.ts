@@ -2,14 +2,38 @@ import assert from 'node:assert/strict';
 import { mkdtemp, mkdir, rm, utimes, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import test from 'node:test';
+import { after, before, test } from 'node:test';
 
 import { Codex } from '@openai/codex-sdk';
 import type { Thread, ThreadOptions } from '@openai/codex-sdk';
 
+import { closeConnection, initializeDatabase } from '@/modules/database/index.js';
 import { codexRuntime } from '@/modules/providers/list/codex/codex-runtime.provider.js';
 import { createNormalizedMessage } from '@/shared/index.js';
 import type { ProviderRuntimeContext } from '@/shared/index.js';
+
+// 이어 가는 실행은 세션이 룸 참가자인지 DB 에서 본다. 임시 DB 를 쓴다 — 서버가 띄운 셸은
+// DATABASE_PATH 로 실제 앱 DB 를 가리키고, 그 값이 없는 셸(run.sh 의 SDK 업데이트 검사)은
+// 표가 없는 옛 DB 파일을 열어 SQLITE_ERROR 로 실패했다.
+const previousDatabasePath = process.env.DATABASE_PATH;
+let databaseDirectory = '';
+
+before(async () => {
+  databaseDirectory = await mkdtemp(path.join(os.tmpdir(), 'codex-runtime-db-'));
+  closeConnection();
+  process.env.DATABASE_PATH = path.join(databaseDirectory, 'auth.db');
+  await initializeDatabase();
+});
+
+after(async () => {
+  closeConnection();
+  if (previousDatabasePath === undefined) {
+    delete process.env.DATABASE_PATH;
+  } else {
+    process.env.DATABASE_PATH = previousDatabasePath;
+  }
+  await rm(databaseDirectory, { recursive: true, force: true });
+});
 
 for (const resumed of [false, true]) {
   for (const permissionMode of [undefined, 'default', 'unknown', 'acceptEdits', 'bypassPermissions']) {

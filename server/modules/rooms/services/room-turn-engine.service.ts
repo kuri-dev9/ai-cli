@@ -24,6 +24,7 @@ import {
   parseHandoff,
   parseScheduleCancels,
   parseSchedules,
+  parseStopRequests,
   pickSpeakersForUserMessage,
   shortScheduleId,
   trimFirstTurnDelta,
@@ -193,6 +194,9 @@ let closing = false;
  * 룸에서 다시 차례를 받으면 지운다 — 그 뒤의 답은 그 차례가 직접 거둔다.
  */
 const backgroundWaits = new Map<string, number>();
+/** 차례를 기다리는 동안 실행 기록부를 들여다보는 간격. 두 번 연달아 실행 중이 아니면 차례를 끝낸다. */
+const DEFAULT_RUN_STALL_CHECK_MS = 20_000;
+let runStallCheckMs = DEFAULT_RUN_STALL_CHECK_MS;
 let stopWatchingBackgroundWork: (() => void) | null = null;
 
 /**
@@ -794,10 +798,32 @@ async function runTurnInSession(
       }
     });
   });
+  // 실행 기록부에서 이 세션의 실행이 사라졌거나 끝났는데 위 셋 중 아무것도 오지 않는
+  // 경우가 있었다 — 프로세스는 없는데 룸에는 "답하는 중" 이 끝없이 남고, 라운드도 닫히지
+  // 않았다. 실행 중이 아닌 것이 두 번 연달아 보이면 차례를 끝낸다.
+  let stopStallCheck = () => {};
+  const stalled = new Promise<{ started: boolean; error: string | null }>((resolve) => {
+    let idleChecks = 0;
+    const timer = setInterval(() => {
+      const current = chatRunRegistry.getRun(me.sessionId);
+      idleChecks = current && current.status === 'running' ? 0 : idleChecks + 1;
+      if (idleChecks >= 2) {
+        console.warn('[Rooms] 실행이 끝났는데 차례가 풀리지 않아 끝냅니다', {
+          roomId: room.room_id,
+          participantId: me.participantId,
+          sessionId: me.sessionId,
+        });
+        resolve({ started: true, error: null });
+      }
+    }, runStallCheckMs);
+    timer.unref?.();
+    stopStallCheck = () => clearInterval(timer);
+  });
   try {
-    return await Promise.race([run, released, turnSettled]);
+    return await Promise.race([run, released, turnSettled, stalled]);
   } finally {
     stopWatchingTurn();
+    stopStallCheck();
     loop.releaseWaiters.delete(me.sessionId);
   }
 }
@@ -877,6 +903,7 @@ function recordTurnReply(
   if (status === 'complete') {
     // 예약 줄은 답의 어디에 있어도 읽는다. 중간에 적고 마지막엔 요약만 남기는 답이 있다.
     scheduleFollowUps(room, me, loop, texts.all);
+    stopParticipantsByHost(room, me, loop, texts.all);
   }
   return { message, handoff, assignments };
 }
@@ -1673,32 +1700,59 @@ async function runLoop(roomId: string): Promise<void> {
  * 내지 않으므로 여기서 대신 낸다. `markInterrupted` 면 그 답들을 중단으로 남긴다.
  */
 async function abortActiveRuns(loop: RoomLoopState, markInterrupted: boolean): Promise<void> {
-  await Promise.all([...loop.active.values()].map(async (sessionId) => {
-    // 이미 끊는 중인 세션이다(사용자 글이 자동으로 끊은 뒤 끼어들기를 또 누른 경우).
-    if (markInterrupted && loop.interruptedSessions.has(sessionId)) return;
-    if (markInterrupted) loop.interruptedSessions.add(sessionId);
-    // 실행 기록부가 "실행 중" 이라고 할 때만 끊던 것을, 기록부와 상관없이 끊는다.
-    // 기록부가 먼저 끝났다고 적었는데 프로바이더 실행은 매달려 있는 경우가 있었고,
-    // 그때 끼어들기가 아무 일도 하지 않아 루프가 그 차례에 묶여 있었다.
-    const run = chatRunRegistry.getRun(sessionId);
-    const provider = run?.provider ?? sessionsDb.getSessionById(sessionId)?.provider;
-    if (runtime && provider) {
-      try {
-        // `chat.abort` 와 같은 모양이다.
-        const aborted = await runtime.abort(provider as LLMProvider, sessionId);
-        if (run && run.status === 'running') {
-          chatRunRegistry.completeRun(sessionId, { exitCode: aborted ? 0 : 1, aborted: true });
-        }
-      } catch (error) {
-        console.warn('[Rooms] 실행을 끊지 못했습니다. 루프는 그대로 놓습니다', {
-          sessionId,
-          error: error instanceof Error ? error.message : String(error),
-        });
+  await Promise.all([...loop.active.values()].map((sessionId) => abortSessionRun(loop, sessionId, markInterrupted)));
+}
+
+/** 일하는 세션 하나의 실행을 끊고, 루프가 그 차례를 더 기다리지 않게 한다. */
+async function abortSessionRun(loop: RoomLoopState, sessionId: string, markInterrupted: boolean): Promise<void> {
+  // 이미 끊는 중인 세션이다(사용자 글이 자동으로 끊은 뒤 끼어들기를 또 누른 경우).
+  if (markInterrupted && loop.interruptedSessions.has(sessionId)) return;
+  if (markInterrupted) loop.interruptedSessions.add(sessionId);
+  // 실행 기록부가 "실행 중" 이라고 할 때만 끊던 것을, 기록부와 상관없이 끊는다.
+  // 기록부가 먼저 끝났다고 적었는데 프로바이더 실행은 매달려 있는 경우가 있었고,
+  // 그때 끼어들기가 아무 일도 하지 않아 루프가 그 차례에 묶여 있었다.
+  const run = chatRunRegistry.getRun(sessionId);
+  const provider = run?.provider ?? sessionsDb.getSessionById(sessionId)?.provider;
+  if (runtime && provider) {
+    try {
+      // `chat.abort` 와 같은 모양이다.
+      const aborted = await runtime.abort(provider as LLMProvider, sessionId);
+      if (run && run.status === 'running') {
+        chatRunRegistry.completeRun(sessionId, { exitCode: aborted ? 0 : 1, aborted: true });
       }
+    } catch (error) {
+      console.warn('[Rooms] 실행을 끊지 못했습니다. 루프는 그대로 놓습니다', {
+        sessionId,
+        error: error instanceof Error ? error.message : String(error),
+      });
     }
-    // 실행이 끊겼든 아니든 루프는 이 차례를 기다리지 않는다.
-    loop.releaseWaiters.get(sessionId)?.();
-  }));
+  }
+  // 실행이 끊겼든 아니든 루프는 이 차례를 기다리지 않는다.
+  loop.releaseWaiters.get(sessionId)?.();
+}
+
+/**
+ * 방장이 답에 적은 `[중지 @이름]` 대로 그 참가자가 하던 일을 끊는다.
+ *
+ * 사용자가 "그거 하지 마" 라고 하면 글은 방장이 받는데, 방장에게는 다른 참가자의
+ * 실행을 멈출 길이 없었다. 방장은 "하지 않겠습니다" 라고 답했지만 맡은 참가자는
+ * 그대로 일했다. 끊긴 차례는 중단으로 남는다.
+ */
+function stopParticipantsByHost(room: RoomRow, me: RoomParticipant, loop: RoomLoopState, text: string): void {
+  if (!me.isHost) return;
+  const names = parseStopRequests(text);
+  if (names.length === 0) return;
+  const roster = listRoster(room);
+  for (const name of names) {
+    const target = roster.find((participant) => participant.displayName.toLowerCase() === name.toLowerCase());
+    const sessionId = target ? loop.active.get(target.participantId) : undefined;
+    if (!target || !sessionId || target.participantId === me.participantId) {
+      console.log('[Rooms] 중지할 참가자가 일하고 있지 않습니다', { roomId: room.room_id, name });
+      continue;
+    }
+    console.log('[Rooms] 방장이 참가자의 일을 멈춥니다', { roomId: room.room_id, participantId: target.participantId });
+    void abortSessionRun(loop, sessionId, true);
+  }
 }
 
 /**
@@ -1845,11 +1899,18 @@ function startIdleCompaction(room: RoomRow, participants: SpeakingParticipant[])
 
 /** Rooms 모듈 안에서 룸 서비스가 쓰는 턴 엔진. */
 export const roomTurnEngine = {
-  /** `readTokenUsage` 는 테스트가 맥락 사용량을 가짜로 줄 때만 넘긴다. */
-  initialize(gateway: ProviderRuntimeGateway, options: { readTokenUsage?: TokenUsageReader } = {}): void {
+  /**
+   * `readTokenUsage` 는 테스트가 맥락 사용량을 가짜로 줄 때만 넘긴다. `stallCheckMs` 도
+   * 테스트가 멈춘 실행 감시를 빨리 돌릴 때만 넘긴다.
+   */
+  initialize(
+    gateway: ProviderRuntimeGateway,
+    options: { readTokenUsage?: TokenUsageReader; stallCheckMs?: number } = {},
+  ): void {
     runtime = gateway;
     closing = false;
     readTokenUsage = options.readTokenUsage ?? defaultTokenUsageReader;
+    runStallCheckMs = options.stallCheckMs ?? DEFAULT_RUN_STALL_CHECK_MS;
     stopWatchingBackgroundWork?.();
     stopWatchingBackgroundWork = onBackgroundWorkCompleted(({ sessionId }: { sessionId: string | null }) => {
       if (!sessionId) return;

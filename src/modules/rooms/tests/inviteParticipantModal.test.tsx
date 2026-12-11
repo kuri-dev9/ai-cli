@@ -108,6 +108,20 @@ describe('InviteParticipantModal with several invitees', () => {
     expect(onInvited).toHaveBeenCalledTimes(3);
   });
 
+  it('lets a one-off invitee in the form pick its provider and model', async () => {
+    const { onOpenChange } = await renderModal({ kind: 'add', roomId: 'room-1' });
+
+    fillInvitee('코더', '구현자');
+    fireEvent.click(screen.getByRole('button', { name: /Codex/ }));
+    await waitFor(() => expect(within(screen.getByLabelText('모델')).getByRole('option', { name: 'GPT-5' })).toBeTruthy());
+    fireEvent.change(screen.getByLabelText('모델'), { target: { value: 'gpt-5' } });
+
+    fireEvent.click(screen.getByRole('button', { name: '초대' }));
+    await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
+
+    expect(inviteCalls[0].args[1]).toMatchObject({ displayName: '코더', provider: 'codex', model: 'gpt-5' });
+  });
+
   it('rejects a name already on the list', async () => {
     await renderModal({ kind: 'add', roomId: 'room-1' });
 

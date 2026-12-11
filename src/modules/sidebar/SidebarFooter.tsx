@@ -73,7 +73,9 @@ export default function SidebarFooter({
             <div className="flex items-center gap-2.5 rounded-lg border border-amber-300/60 bg-amber-50/80 px-2.5 py-2 dark:border-amber-700/40 dark:bg-amber-900/15">
               <ArrowUpCircle className="h-4 w-4 flex-shrink-0 text-amber-500 dark:text-amber-400" />
               <span className="min-w-0 flex-1 text-xs font-medium text-amber-700 dark:text-amber-300">
-                {t('version.agentSdkUpdate', { list: describeAgentSdkUpdates(agentSdkUpdates) })}
+                {t(agentSdkUpdates.every((update) => update.failed) ? 'version.agentSdkUpdateFailed' : 'version.agentSdkUpdate', {
+                  list: describeAgentSdkUpdates(agentSdkUpdates),
+                })}
               </span>
             </div>
           </div>

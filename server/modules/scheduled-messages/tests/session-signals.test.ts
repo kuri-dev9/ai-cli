@@ -250,9 +250,24 @@ test('같은 곳으로 가는 신호 줄은 한 통으로 합치고, 대상만 �
   ].join('\n'), now);
   assert.deepEqual(block.map((signal) => [signal.target, signal.task]), [['베라', '서버 화면을 확인해 주세요.\n- 8008 RCA 화면\n- 8009 생성기 화면']]);
 
-  // 같은 줄에 내용이 있으면 바로 아래 줄은 답의 다른 말이다.
-  const inline = parseSignalLines('[신호 @베라] 확인 부탁\n베라에게 보냈습니다.', now);
-  assert.equal(inline[0].task, '확인 부탁');
+  // 같은 줄에 내용이 있어도 바로 아래 줄은 이어지는 내용이다. 빈 줄 뒤는 답의 다른 말이다.
+  const inline = parseSignalLines('[신호 @베라] 확인 부탁\n- 8008 화면\n\n베라에게 보냈습니다.', now);
+  assert.equal(inline[0].task, '확인 부탁\n- 8008 화면');
+
+  // "다음과 같습니다." 로 끝나면 빈 줄 너머의 목록까지 보낸다. 실제로 여기서 잘렸다.
+  const lead = parseSignalLines([
+    '[신호 @#4c3bd832] 이어서 점검해 주세요. 바뀐 것은 다음과 같습니다.',
+    '',
+    '- RCA 화면 문구',
+    '- 생성기 포트 8009',
+    '',
+    '보냈습니다.',
+  ].join('\n'), now);
+  assert.equal(lead[0].task, '이어서 점검해 주세요. 바뀐 것은 다음과 같습니다.\n\n- RCA 화면 문구\n- 생성기 포트 8009');
+
+  // [END] 가 있으면 빈 줄이 여럿 있어도 거기까지다.
+  const ended = parseSignalLines('[신호 @베라] 첫 문단\n\n둘째 문단\n[END]\n보냈습니다.', now);
+  assert.equal(ended[0].task, '첫 문단\n\n둘째 문단');
 });
 
 test('대상을 못 찾으면 후보를 붙여 보낸 대화로 돌려보낸다', async () => {
@@ -550,5 +565,21 @@ test('"@주소" 는 # 없이 8자리만 적어도 부르고, 여러 대상과 [E
     ]);
     const sent = sendSignalsFromReply({ sessionId: SOURCE, userId, text, previousHop: 0, now });
     assert.deepEqual(sent.map((row) => row.session_id), [TARGET, OTHER_PROJECT_TARGET, TARGET]);
+  });
+});
+
+test('종료 코드 없이 끝난 실행(Codex 의 턴 완료)은 오류가 아니라 마친 것으로 회신한다', async () => {
+  await withSignalWorld((userId) => {
+    recordDeliveredSignal(TARGET, 1, Date.now() - 1_000, { fromSessionId: SOURCE });
+    const run = chatRunRegistry.startRun({ appSessionId: TARGET, provider: 'codex', providerSessionId: null, connection: null, userId });
+    assert.ok(run);
+    run.writer.send(createNormalizedMessage({ kind: 'text', role: 'assistant', content: '확인했습니다.', sessionId: TARGET, provider: 'codex' }));
+    // 런타임이 아니라 기록 정규화가 만든 `complete` — 예전에는 종료 코드가 없었다.
+    run.writer.send(createNormalizedMessage({ kind: 'complete', sessionId: TARGET, provider: 'codex' }));
+    scheduleFromSettledRun(TARGET);
+
+    const [reply] = scheduledMessagesDb.listPendingForSession(SOURCE);
+    assert.ok(reply);
+    assert.match(reply.content, /맡긴 일을 마치고 답했습니다\./);
   });
 });

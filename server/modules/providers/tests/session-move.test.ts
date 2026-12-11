@@ -529,7 +529,10 @@ test('codex app-server records the requested directory in a forked thread', { co
     } else {
       process.env.CODEX_HOME = previousCodexHome;
     }
-    await rm(root, { recursive: true, force: true });
+    // app-server 가 끝난 뒤에도 잠시 CODEX_HOME 에 파일을 쓴다. 바쁠 때는 지우는 사이에
+    // 새 파일이 생겨 ENOTEMPTY 가 나므로 몇 번 다시 지우고, 임시 폴더 정리 실패는 테스트
+    // 실패로 치지 않는다(이 때문에 SDK 자동 업데이트 검사가 되돌려졌다).
+    await rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 }).catch(() => {});
   }
 });
 

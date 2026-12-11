@@ -202,15 +202,14 @@ export function parseSignalLines(text: string, now: Date): Array<{ at: Date; tas
     if (!at || at.getTime() < now.getTime() || at.getTime() - now.getTime() > MAX_SCHEDULE_AHEAD_MS) continue;
 
     let task = (match[3] ?? '').trim();
-    // 대상만 적은 머리 줄이면 그 아래 여러 줄이 내용이다. 빈 줄이나 다음 예약·신호 줄에서
-    // 끝난다. 같은 줄에 내용이 있으면 아래 줄은 답의 다른 말이므로 가져가지 않는다.
-    const body: string[] = [];
-    while (!task && index + 1 < lines.length && lines[index + 1].trim() && !BRACKET_LINE_START.test(lines[index + 1]) && !CALL_LINE_START.test(lines[index + 1])) {
-      body.push(lines[index + 1]);
-      index += 1;
-    }
-    if (body.length > 0) {
-      task = [task, ...body].filter((part) => part.trim()).join('\n').trim();
+    // 아래 줄들도 내용이다 — 빈 줄, 다음 예약·신호·부르기 줄, 또는 `[END]` 까지(`readCallBody`).
+    // 같은 줄에 내용을 쓰고 아래에 목록을 이어 적는 일이 흔해, 아래를 버리면 신호가 잘린다.
+    if (CALL_END_TAIL.test(task)) {
+      task = task.replace(CALL_END_TAIL, '').trim();
+    } else {
+      const { body, end } = readCallBody(lines, index + 1, task);
+      index = Math.max(index, end);
+      task = [task, ...body].join('\n').replace(/^\s*\n|\n\s*$/gu, '').trim();
     }
     if (!task) continue;
 
@@ -231,8 +230,8 @@ export function parseSignalLines(text: string, now: Date): Array<{ at: Date; tas
 
 /** 내용 없이 대상만 적은 신호 머리 줄. 내용은 그 아래 줄들이다. */
 const SIGNAL_HEAD_LINE = /^[\s>*_`-]*(?:\d+[.)]\s*)?[*_`]*\[(신호|signal|예약|schedule)\s+([^\]]+?)\s*\][*_`]*\s*()$/iu;
-/** 예약·신호·작업 줄의 시작. 여러 줄 내용이 여기서 끝난다. */
-const BRACKET_LINE_START = /^[\s>*_`-]*(?:\d+[.)]\s*)?[*_`]*\[(?:신호|signal|예약|schedule|작업|task)/iu;
+/** 예약·신호·작업·중지 줄의 시작. 여러 줄 내용이 여기서 끝난다. */
+const BRACKET_LINE_START = /^[\s>*_`-]*(?:\d+[.)]\s*)?[*_`]*\[(?:신호|signal|예약|schedule|작업|task|중지|stop)/iu;
 
 /**
  * 부르기 줄의 시작: 줄 맨 앞의 `@`. 룸 참가자(`@에스터`)든 다른 대화(`@#4c3bd832`,
@@ -270,7 +269,7 @@ const CALL_HEAD = new RegExp(
  *
  * 그래서 "어디까지가 그 대상에게 가는 말인가" 가 늘 분명하다.
  */
-export function readCallBody(lines: string[], start: number): { body: string[]; end: number } {
+export function readCallBody(lines: string[], start: number, lead = ''): { body: string[]; end: number } {
   for (let index = start; index < lines.length; index += 1) {
     if (CALL_END_TAIL.test(lines[index])) {
       const body = lines.slice(start, index + 1);
@@ -278,16 +277,39 @@ export function readCallBody(lines: string[], start: number): { body: string[]; 
       while (body.length > 0 && !body[body.length - 1].trim()) body.pop();
       return { body, end: index };
     }
-    if (BRACKET_LINE_START.test(lines[index]) || CALL_LINE_START.test(lines[index])) break;
+    if (isBlockStop(lines[index])) break;
   }
   const body: string[] = [];
   let index = start;
-  while (index < lines.length && lines[index].trim() && !BRACKET_LINE_START.test(lines[index]) && !CALL_LINE_START.test(lines[index])) {
-    body.push(lines[index]);
-    index += 1;
+  for (;;) {
+    while (index < lines.length && lines[index].trim() && !isBlockStop(lines[index])) {
+      body.push(lines[index]);
+      index += 1;
+    }
+    // "바뀐 것은 다음과 같습니다." 처럼 뒤를 예고하고 끝난 문단이면, 빈 줄 너머의 다음
+    // 문단(대개 목록)까지가 내용이다. 여기서 끊으면 받는 쪽에 머리말만 간다.
+    const last = (body.length > 0 ? body[body.length - 1] : lead).trim();
+    if (!LEADS_INTO_NEXT.test(last) || index >= lines.length || lines[index].trim()) break;
+    let next = index;
+    while (next < lines.length && !lines[next].trim()) next += 1;
+    if (next >= lines.length || isBlockStop(lines[next])) break;
+    body.push(...lines.slice(index, next));
+    index = next;
   }
   return { body, end: index - 1 };
 }
+
+/**
+ * 내용이 끝나는 줄: 다음 예약·신호·작업 줄, 다음 부르기(`@…`), 그리고 표시만 있는 줄
+ * (`[DONE]`, `[PASS]` 같은 룸의 넘김 표시). 표시가 신호 내용에 딸려 가면 안 된다.
+ */
+function isBlockStop(line: string): boolean {
+  return BRACKET_LINE_START.test(line) || CALL_LINE_START.test(line) || MARKER_ONLY_LINE.test(line);
+}
+const MARKER_ONLY_LINE = /^\s*[*_`]*\[[^\]\s]{1,20}\][*_`]*\s*$/u;
+
+/** 뒤에 이어질 내용을 예고하며 끝나는 줄: `…:`, `다음과 같습니다.`, `as follows`. */
+const LEADS_INTO_NEXT = /(?:[:：]|(?:다음|아래)과?\s*같(?:습니다|다|아요)[.。]?|as follows[.:]?)[*_`]*$/iu;
 
 export type CallBlock = {
   /** `@` 를 뗀 대상들. 한 줄에 여럿을 부르면 모두 같은 내용을 받는다. */
@@ -368,7 +390,7 @@ export const APP_SIGNAL_PROMPT = [
   '## Signals to other conversations (this app)',
   'To wake another conversation in this app (same project or another) and hand it a message, put a line in your reply: "[신호 @<target>] <message>". For a later time: "[예약 14:50 @<target>] <message>".',
   '<target> is the conversation title, "<project folder>/<title>" when titles clash, or its address like "#1a2b3c4d" (the app shows it next to each conversation title; the user may hand it to you as "@#1a2b3c4d"). A room is reached through its own conversation and goes to the room host; room participants cannot be targeted.',
-  'Put the whole message on one signal: either after the bracket on the same line, or on the lines right below a bare "[신호 @<target>]" line up to the next blank line. Lines to the same target in one reply are joined into one message, so write a self-contained message (what you need, and what to report back).',
+  'Put the whole message on one signal: the text after the bracket plus the lines right below it, up to the next blank line. A line ending with ":" or "다음과 같습니다" also carries the list after the blank line. For several paragraphs, end the message with a line "[END]". Lines to the same target in one reply are joined into one message, so write a self-contained message (what you need, and what to report back).',
   'Simplest form: start a line with "@#1a2b3c4d <message>" (the target\'s address; "@1a2b3c4d" without "#" works too). That line and the lines right below it up to the next blank line are the message — only that part goes to that conversation, right away (not a schedule). For a message with blank lines, end it with a line "[END]"; everything up to it is the message. "@#1a2b3c4d, @#5e6f7a8b <message>" sends the same message to each. The user may point at a conversation as "@<title>(#1a2b3c4d)" (picked in the input box); you can call it the same way, or use the "#1a2b3c4d" inside the parentheses. Do not start a line with "@#…" unless you mean to send it.',
   'The other conversation receives the message with who sent it. When it finishes that work, its final answer comes back to you automatically as a "[회신]" message — no need to ask for a reply or schedule a check-back. If the target cannot be found, you get a message back listing likely conversations; resend to one of them.',
   'When you receive a "[신호]" message, just do the work and put the result (what you did, conclusion, open issues) in your final answer; it is sent back to the sender automatically. A "[회신]" message is an answer to work you handed off; it is not sent back again.',

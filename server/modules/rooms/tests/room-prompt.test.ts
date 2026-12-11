@@ -7,6 +7,7 @@ import {
   isValidRoomDisplayName,
   nextParticipantAfter,
   parseAssignments,
+  parseStopRequests,
   parseHandoff,
   buildScheduleSection,
   parseScheduleCancels,
@@ -370,4 +371,9 @@ test('부르기 규칙은 첫 안내와 매 차례 알림 모두에 들어간다
     assert.match(prompt, /빈 줄/);
     assert.match(prompt, /이 룸의 주소: #070fae16/);
   }
+});
+
+test('방장의 "[중지 @이름]" 줄에서 멈출 참가자를 읽고, 코드 블록 안은 읽지 않는다', () => {
+  assert.deepEqual(parseStopRequests('알겠습니다.\n[중지 @리오]\n- [stop @베라 @케이]\n본문 속 [중지 @로이] 는 아니다'), ['리오', '베라', '케이']);
+  assert.deepEqual(parseStopRequests('```\n[중지 @리오]\n```'), []);
 });

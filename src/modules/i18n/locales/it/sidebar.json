@@ -119,6 +119,7 @@
   "version": {
     "updateAvailable": "Aggiornamento disponibile",
     "agentSdkUpdate": "Nuova versione di {{list}} — riavvia il server per applicarla",
+    "agentSdkUpdateFailed": "{{list}} disponibile — sospeso dopo il fallimento dei controlli. Nuovo tentativo al prossimo riavvio",
     "restartRequired": "Aggiornamento installato — riavvia il server per applicarlo"
   },
   "search": {
