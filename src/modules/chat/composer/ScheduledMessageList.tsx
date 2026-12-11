@@ -1,4 +1,4 @@
-import { forwardRef } from 'react';
+import { forwardRef, useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AlertTriangle, ChevronDown, Clock, X } from 'lucide-react';
 
@@ -171,11 +171,26 @@ export const ScheduledMessagesTrigger = forwardRef<HTMLButtonElement, ScheduledM
  *
  * Failed ones are shown too: a message that did not go is exactly the thing a
  * user needs to know about, and the server records why. Dismissing one goes
- * through the same cancel endpoint, so it stays gone across reloads.
+ * through the same cancel endpoint, so it stays gone across reloads. 패널을 닫으면
+ * 그동안 본 실패는 모두 지운다. 하루가 지난 실패는 서버가 목록에서 뺀다.
  */
 export const ScheduledMessagesPanel = forwardRef<HTMLDivElement, ScheduledMessagesPanelProps>(
   function ScheduledMessagesPanel({ scheduledMessages, onCancel, onClose }, ref) {
     const { t, pending, failed, groups, now } = useScheduleSummary(scheduledMessages);
+
+    // 한 번 본 실패는 패널을 닫을 때 지운다. 보는 동안 사라지면 읽을 수 없으니 닫을 때다.
+    // 지우지 않으면 지난 실패가 남아 새로 생긴 문제처럼 보였다.
+    const seenFailedIds = useRef(new Set<string>());
+    const onCancelRef = useRef(onCancel);
+    const failedKey = failed.map((message) => message.id).join(',');
+    useEffect(() => {
+      onCancelRef.current = onCancel;
+      for (const id of failedKey.split(',').filter(Boolean)) seenFailedIds.current.add(id);
+    }, [failedKey, onCancel]);
+    useEffect(() => () => {
+      for (const id of seenFailedIds.current) onCancelRef.current(id);
+    }, []);
+
     if (pending.length === 0 && failed.length === 0) {
       return null;
     }

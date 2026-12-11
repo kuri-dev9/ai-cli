@@ -62,6 +62,15 @@ describe('ScheduledMessages', () => {
     expect(onCancel).toHaveBeenCalledWith('a');
   });
 
+  it('dismisses the failures it showed once the panel closes', () => {
+    const onCancel = vi.fn();
+    const { unmount } = render(React.createElement(ScheduledMessagesPanel, { scheduledMessages: messages(), onCancel, onClose: vi.fn() }));
+    // 보는 동안에는 지우지 않는다.
+    expect(onCancel).not.toHaveBeenCalled();
+    unmount();
+    expect(onCancel.mock.calls).toEqual([['d']]);
+  });
+
   it('renders nothing when nothing is waiting', () => {
     const { container } = render(React.createElement(ScheduledMessagesTrigger, {
       scheduledMessages: [message('e', at(10), '보낸 것', 'sent')], open: false, onToggle: vi.fn(),

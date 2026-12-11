@@ -46,9 +46,20 @@ export const scheduledMessagesDb = {
     return db.prepare(`SELECT ${COLUMNS} FROM scheduled_messages WHERE id = ?`).get(id) as ScheduledMessageRow;
   },
 
-  /** Everything still to come or recently resolved, newest schedule first. */
+  /**
+   * Everything still to come or recently resolved, newest schedule first.
+   * 하루가 지난 실패는 지운 것으로 치고(cancelled) 뺀다 — 지난 실패가 남아 새로 생긴
+   * 문제처럼 보였다.
+   */
   listForSession(userId: number, sessionId: string): ScheduledMessageRow[] {
-    return getConnection()
+    const db = getConnection();
+    db.prepare(
+      `UPDATE scheduled_messages
+       SET status = 'cancelled', updated_at = CURRENT_TIMESTAMP
+       WHERE user_id = ? AND session_id = ? AND status = 'failed'
+         AND updated_at < datetime('now', '-1 day')`
+    ).run(userId, sessionId);
+    return db
       .prepare(
         `SELECT ${COLUMNS} FROM scheduled_messages
          WHERE user_id = ? AND session_id = ?

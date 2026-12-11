@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 
-import { closeConnection, initializeDatabase, scheduledMessagesDb, sessionDraftsDb, sessionsDb, userDb } from '@/modules/database/index.js';
+import { closeConnection, getConnection, initializeDatabase, scheduledMessagesDb, sessionDraftsDb, sessionsDb, userDb } from '@/modules/database/index.js';
 import { dispatchDueScheduledMessages, dispatchQueuedMessages, nextWakeDelayMs } from '@/modules/scheduled-messages/services/scheduled-message-dispatcher.service.js';
 import { scheduleFromSettledRun } from '@/modules/scheduled-messages/services/reply-schedules.service.js';
 import { scheduledMessagesService } from '@/modules/scheduled-messages/services/scheduled-messages.service.js';
@@ -491,5 +491,19 @@ test('nextPendingAt 은 가장 이른 대기 예약 시각을 돌려준다', asy
     scheduledMessagesDb.create({ userId, sessionId: SESSION_ID, content: 'b', options: {}, scheduledFor: later });
     scheduledMessagesDb.create({ userId, sessionId: SESSION_ID, content: 'a', options: {}, scheduledFor: sooner });
     assert.equal(scheduledMessagesDb.nextPendingAt()?.getTime(), sooner.getTime());
+  });
+});
+
+test('하루가 지난 실패는 목록에서 빠지고, 하루가 안 된 실패는 남는다', async () => {
+  await withIsolatedDatabase((userId) => {
+    const old = scheduledMessagesDb.create({ userId, sessionId: SESSION_ID, content: '어제 실패', options: {}, scheduledFor: new Date() });
+    const recent = scheduledMessagesDb.create({ userId, sessionId: SESSION_ID, content: '방금 실패', options: {}, scheduledFor: new Date() });
+    scheduledMessagesDb.markFailed(old.id, '실패');
+    scheduledMessagesDb.markFailed(recent.id, '실패');
+    getConnection().prepare(`UPDATE scheduled_messages SET updated_at = datetime('now', '-25 hours') WHERE id = ?`).run(old.id);
+
+    const listed = scheduledMessagesDb.listForSession(userId, SESSION_ID);
+    assert.deepEqual(listed.filter((row) => row.status === 'failed').map((row) => row.content), ['방금 실패']);
+    assert.equal(listed.find((row) => row.id === old.id)?.status, 'cancelled');
   });
 });
