@@ -423,7 +423,8 @@ function turnStartedBackgroundWork(sessionId: string): boolean {
 function readTurnTexts(sessionId: string): { all: string; last: string; errors: string[] } {
   const events = chatRunRegistry.replayEvents(sessionId, 0) as NormalizedMessage[];
   const texts = events
-    .filter((event) => event.kind === 'text' && event.role === 'assistant' && event.content?.trim())
+    // 대화를 줄인 요약은 이 턴의 답이 아니다 — 거기 적힌 신호·예약 문법을 읽으면 안 된다.
+    .filter((event) => event.kind === 'text' && event.role === 'assistant' && !event.isCompactSummary && event.content?.trim())
     .map((event) => event.content!.trim());
   const errors = events
     .filter((event) => event.kind === 'error' && event.content?.trim())
@@ -1287,7 +1288,7 @@ async function pickUpBackgroundReport(sessionId: string): Promise<void> {
   try {
     const history = await sessionsService.fetchHistory(sessionId, { limit: 60 });
     texts = history.messages
-      .filter((message) => message.kind === 'text' && message.role === 'assistant' && message.content?.trim())
+      .filter((message) => message.kind === 'text' && message.role === 'assistant' && !message.isCompactSummary && message.content?.trim())
       .filter((message) => {
         const at = Date.parse(message.timestamp);
         return Number.isFinite(at) && at > since;

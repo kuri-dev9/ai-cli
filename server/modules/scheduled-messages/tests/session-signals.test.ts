@@ -477,6 +477,25 @@ test('쓰는 법을 설명하며 인용한 신호·예약 문법과 코드 블�
   assert.deepEqual(parseScheduleLines(text, now).map((schedule) => schedule.task), ['테스트 돌리기']);
 });
 
+test('대화를 줄인 요약에 적힌 신호 문법은 보내지 않고, 그 뒤의 진짜 답만 읽는다', async () => {
+  await withSignalWorld((userId) => {
+    const run = chatRunRegistry.startRun({ appSessionId: SOURCE, provider: 'claude', providerSessionId: null, connection: null, userId });
+    assert.ok(run);
+    run.writer.send(createNormalizedMessage({
+      kind: 'text',
+      role: 'assistant',
+      isCompactSummary: true,
+      content: 'This session is being continued from a previous conversation.\n     - `[신호 @대상]` lines, `@#addr` call blocks',
+      sessionId: SOURCE,
+      provider: 'claude',
+    }));
+    run.writer.send(createNormalizedMessage({ kind: 'text', role: 'assistant', content: '요약 뒤의 답입니다.', sessionId: SOURCE, provider: 'claude' }));
+    chatRunRegistry.completeRun(SOURCE, { exitCode: 0 });
+    scheduleFromSettledRun(SOURCE);
+    assert.deepEqual(scheduledMessagesDb.listForSession(userId, SOURCE), []);
+  });
+});
+
 test('신호를 넣은 기록은 재시작에도 남아, 끝나면 자동 회신이 간다', async () => {
   await withSignalWorld((userId) => {
     recordDeliveredSignal(TARGET, 1, Date.now() - 1_000, { fromSessionId: SOURCE });

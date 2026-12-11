@@ -31,8 +31,10 @@ export function scheduleFromSettledRun(sessionId: string): void {
   }
 
   const events = chatRunRegistry.replayEvents(sessionId, 0) as NormalizedMessage[];
+  // 대화를 줄인 요약(`isCompactSummary`)은 assistant 글로 흘러오지만 이번 답이 아니다.
+  // 요약에 적힌 신호 문법 설명이 실제 신호로 나간 일이 있었다.
   const texts = events
-    .filter((event) => event.kind === 'text' && event.role === 'assistant' && event.content?.trim())
+    .filter((event) => event.kind === 'text' && event.role === 'assistant' && !event.isCompactSummary && event.content?.trim())
     .map((event) => event.content!.trim());
   const text = texts.join('\n\n');
   let sentSignals: ScheduledMessageRow[] = [];
