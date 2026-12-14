@@ -365,10 +365,52 @@ function isUserPromptRow(row: AnyRecord): boolean {
  * rows and each tool result parents onto its own — and pruning those would
  * delete tool output from every transcript in the app.
  */
+/**
+ * 사람이 아니라 Claude 가 넣은 질문 줄(백그라운드 작업 완료 알림 등). 메시지를 고쳐
+ * 생긴 갈래가 아니므로 갈래를 가르는 데 쓰지 않는다. 같은 대화를 두 프로세스가 함께
+ * 이어 쓰면 같은 알림이 같은 부모 아래 두 번 기록되는데, 그 둘은 모두 실제로 한 일이다.
+ */
+function isSystemPromptRow(row: AnyRecord): boolean {
+  if (row.promptSource === 'system' || row.origin?.kind === 'task-notification') {
+    return true;
+  }
+  const content = row.message?.content;
+  const text = typeof content === 'string'
+    ? content
+    : Array.isArray(content) ? content.find((part: AnyRecord) => part?.type === 'text')?.text : '';
+  return typeof text === 'string' && text.trimStart().startsWith('<task-notification>');
+}
+
+/**
+ * 기록의 마지막 대화 줄(사용자·AI)에서 부모를 따라 올라간 줄들의 uuid. 대화를 줄인
+ * 자리(`compact_boundary`)는 `parentUuid` 가 비어 `logicalParentUuid` 로 이어 간다.
+ */
+function collectLivePath(rows: AnyRecord[]): Set<string> {
+  const byUuid = new Map<string, AnyRecord>();
+  for (const row of rows) {
+    if (typeof row.uuid === 'string') {
+      byUuid.set(row.uuid, row);
+    }
+  }
+  const leaf = [...rows].reverse().find((row) => (
+    typeof row.uuid === 'string'
+    && row.isSidechain !== true
+    && (row.type === 'user' || row.type === 'assistant')
+  ));
+  const path = new Set<string>();
+  let current: AnyRecord | undefined = leaf;
+  while (current && typeof current.uuid === 'string' && !path.has(current.uuid)) {
+    path.add(current.uuid);
+    const parent = typeof current.parentUuid === 'string' ? current.parentUuid : current.logicalParentUuid;
+    current = typeof parent === 'string' ? byUuid.get(parent) : undefined;
+  }
+  return path;
+}
+
 function dropSupersededPromptBranches(rows: AnyRecord[]): AnyRecord[] {
   const promptSiblings = new Map<string, AnyRecord[]>();
   for (const row of rows) {
-    if (typeof row.parentUuid !== 'string' || !isUserPromptRow(row)) {
+    if (typeof row.parentUuid !== 'string' || !isUserPromptRow(row) || isSystemPromptRow(row)) {
       continue;
     }
     const siblings = promptSiblings.get(row.parentUuid);
@@ -379,15 +421,21 @@ function dropSupersededPromptBranches(rows: AnyRecord[]): AnyRecord[] {
     }
   }
 
+  const livePath = collectLivePath(rows);
   const supersededRoots = new Set<string>();
   for (const siblings of promptSiblings.values()) {
     if (siblings.length < 2) {
       continue;
     }
-    // The transcript is append-only, so the last prompt written under a parent
-    // is the one that replaced the others.
-    for (const row of siblings.slice(0, -1)) {
-      if (typeof row.uuid === 'string') {
+    // 살아 있는 갈래는 기록의 마지막 대화 줄까지 이어지는 쪽이다. 나중에 쓴 쪽이 늘
+    // 이기는 것은 아니다 — Claude 는 대기열에 넣은 알림(`<task-notification>`)을 먼저
+    // 한 줄 쓰고 대화를 그 아래로 이어 간 뒤, 실제로 차례가 올 때 같은 부모 아래에 한 줄을
+    // 더 쓴다. "나중 것이 이긴다" 로 고르면 그 뒤의 대화(사용자 질문까지)가 통째로 숨는다.
+    // 마지막 줄로 가릴 수 없을 때만(갈래가 끊긴 기록) 나중에 쓴 쪽을 남긴다 — 메시지를
+    // 고치면 Claude 가 중간부터 이어 쓰며 고친 질문을 뒤에 붙이기 때문이다.
+    const keep = siblings.find((row) => livePath.has(row.uuid)) ?? siblings[siblings.length - 1];
+    for (const row of siblings) {
+      if (row !== keep && typeof row.uuid === 'string') {
         supersededRoots.add(row.uuid);
       }
     }

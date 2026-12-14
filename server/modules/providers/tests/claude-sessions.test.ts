@@ -510,6 +510,85 @@ test('an edited prompt replaces the one it superseded instead of stacking on it'
   }
 });
 
+test('a queued task notification written twice does not hide the conversation that followed it', { concurrency: false }, async () => {
+  // Claude 는 대기열에 넣은 알림을 먼저 한 줄 쓰고 대화를 그 아래로 이어 간 뒤, 차례가
+  // 오면 같은 부모 아래에 같은 알림을 한 줄 더 쓴다. 나중 줄이 이긴다고 보면 그 사이의
+  // 사용자 질문과 답이 모두 숨는다.
+  const tempRoot = await mkdtemp(path.join(os.tmpdir(), 'claude-queued-notification-'));
+  const sessionId = 'claude-queued-notification';
+  const notification = '<task-notification> <task-id>b1</task-id> </task-notification>';
+  const row = (uuid: string, parentUuid: string | null, type: string, text: string, extra: Record<string, unknown> = {}) => ({
+    type, uuid, parentUuid, sessionId, timestamp: '2026-12-14T02:49:26.000Z', ...extra,
+    message: type === 'user'
+      ? { role: 'user', content: text }
+      : { role: 'assistant', model: 'claude-opus-5', content: [{ type: 'text', text }] },
+  });
+
+  try {
+    const transcriptPath = path.join(tempRoot, `${sessionId}.jsonl`);
+    const rows = [
+      row('u1', null, 'user', 'start the experiment'),
+      row('a1', 'u1', 'assistant', 'started'),
+      row('n1', 'a1', 'user', notification, { promptSource: 'system', rowSource: 'harness', queueTranscriptOnly: true }),
+      row('u2', 'n1', 'user', 'is it done yet?'),
+      row('a2', 'u2', 'assistant', 'yes, here are the results'),
+      // 차례가 와서 다시 쓴 같은 알림. 부모는 처음 줄과 같다. 표시(promptSource)가 없는
+      // 기록도 있어, 내용만으로 알림을 알아보는지도 함께 본다.
+      row('n2', 'a1', 'user', notification, { rowSource: 'recorded' }),
+      row('a3', 'n2', 'assistant', 'noted'),
+      row('u3', 'a2', 'user', 'great, commit it'),
+      row('a4', 'u3', 'assistant', 'committed'),
+    ];
+    await writeFile(transcriptPath, `${rows.map((entry) => JSON.stringify(entry)).join('\n')}\n`, 'utf8');
+
+    await withIsolatedDatabase(async () => {
+      const now = new Date().toISOString();
+      sessionsDb.createSession(sessionId, 'claude', tempRoot, 'Queued notification', now, now, transcriptPath);
+      const history = await new ClaudeSessionsProvider().fetchHistory(sessionId, { providerSessionId: sessionId });
+      const texts = history.messages.map((message) => message.content);
+      assert.ok(texts.includes('is it done yet?'), JSON.stringify(texts));
+      assert.ok(texts.includes('great, commit it'), JSON.stringify(texts));
+      assert.equal(texts.at(-1), 'committed');
+      // 다시 쓴 알림 아래의 답도 실제로 한 일이라 숨기지 않는다.
+      assert.ok(texts.includes('noted'), JSON.stringify(texts));
+    });
+  } finally {
+    await rm(tempRoot, { recursive: true, force: true });
+  }
+});
+
+test('an edit is still resolved by the branch the transcript continues on', { concurrency: false }, async () => {
+  // 고친 질문을 뒤에 붙였는데 대화가 옛 갈래에서 이어지는 일은 없지만, 갈래를 마지막
+  // 줄로 고르므로 순서가 아니라 이어진 쪽이 남는다.
+  const tempRoot = await mkdtemp(path.join(os.tmpdir(), 'claude-live-branch-'));
+  const sessionId = 'claude-live-branch';
+  const row = (uuid: string, parentUuid: string | null, type: string, text: string) => ({
+    type, uuid, parentUuid, sessionId, timestamp: '2026-12-14T02:00:00.000Z',
+    message: type === 'user'
+      ? { role: 'user', content: [{ type: 'text', text }] }
+      : { role: 'assistant', model: 'claude-opus-5', content: [{ type: 'text', text }] },
+  });
+  try {
+    const transcriptPath = path.join(tempRoot, `${sessionId}.jsonl`);
+    const rows = [
+      row('u1', null, 'user', 'first'),
+      row('a1', 'u1', 'assistant', 'first answer'),
+      row('u2', 'a1', 'user', 'kept prompt'),
+      row('u2x', 'a1', 'user', 'dead-end prompt'),
+      row('a2', 'u2', 'assistant', 'kept answer'),
+    ];
+    await writeFile(transcriptPath, `${rows.map((entry) => JSON.stringify(entry)).join('\n')}\n`, 'utf8');
+    await withIsolatedDatabase(async () => {
+      const now = new Date().toISOString();
+      sessionsDb.createSession(sessionId, 'claude', tempRoot, 'Live branch', now, now, transcriptPath);
+      const history = await new ClaudeSessionsProvider().fetchHistory(sessionId, { providerSessionId: sessionId });
+      assert.deepEqual(history.messages.map((message) => message.content), ['first', 'first answer', 'kept prompt', 'kept answer']);
+    });
+  } finally {
+    await rm(tempRoot, { recursive: true, force: true });
+  }
+});
+
 test('parallel tool calls are not mistaken for an edit', { concurrency: false }, async () => {
   const tempRoot = await mkdtemp(path.join(os.tmpdir(), 'claude-parallel-tools-'));
   const sessionId = 'claude-parallel-session';

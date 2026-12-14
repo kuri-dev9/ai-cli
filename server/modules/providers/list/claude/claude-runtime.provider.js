@@ -395,6 +395,48 @@ export function isClaudeProcessExitError(error) {
   return /Claude Code process (exited with code \d+|terminated by signal)/i.test(message);
 }
 
+const SUPERSEDED_INTERRUPT_TIMEOUT_MS = 5000;
+
+/**
+ * 새 실행에 자리를 내준 실행을 끝낸다.
+ *
+ * 먼저 `interrupt()` 로 하던 턴을 멈추게 하고(기록에 중단이 남는다), 그다음 입력을 닫고
+ * `close()` 로 프로세스를 끝낸다. 예전에는 입력을 먼저 닫아 `interrupt()` 가 "Query closed
+ * before response received" 로 실패했고, 실패해도 기록만 남겨 앞 실행이 백그라운드 작업
+ * 알림을 받으며 15분 넘게 같은 대화를 함께 이어 썼다 — 기록이 두 갈래로 갈라졌다.
+ * 자리를 내준 실행의 이벤트는 어차피 버리므로 끝까지 살려 둘 까닭이 없다.
+ *
+ * @param {{ interrupt: () => Promise<unknown>, close?: () => void }} instance
+ * @param {(() => void) | null | undefined} releaseInput
+ * @param {{ sessionId?: string, timeoutMs?: number }} [options]
+ * @returns {Promise<'closed' | 'exited'>}
+ */
+export async function stopSupersededQuery(instance, releaseInput, { sessionId, timeoutMs = SUPERSEDED_INTERRUPT_TIMEOUT_MS } = {}) {
+  let timer = null;
+  try {
+    await Promise.race([
+      Promise.resolve().then(() => instance.interrupt()),
+      new Promise((resolve) => { timer = setTimeout(resolve, timeoutMs); }),
+    ]);
+  } catch (error) {
+    // 이미 끝난 프로세스 — 바라던 대로다.
+    if (isClaudeProcessExitError(error)) {
+      releaseInput?.();
+      return 'exited';
+    }
+    console.warn(`Interrupting superseded run for session ${sessionId} failed, closing it: ${error?.message || error}`);
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+  releaseInput?.();
+  try {
+    instance.close?.();
+  } catch (error) {
+    console.warn(`Closing superseded run for session ${sessionId} failed: ${error?.message || error}`);
+  }
+  return 'closed';
+}
+
 /**
  * Adds a session to the active sessions map
  * @param {string} sessionId - Session identifier
@@ -416,14 +458,7 @@ function addSession(sessionId, queryInstance, writer = null, releaseInput = null
   );
   if (superseding) {
     supersededInstances.add(existing.instance);
-    Promise.resolve()
-      .then(() => existing.instance.interrupt())
-      .catch((error) => {
-        // The superseded CLI already exited — that is the goal, not a failure.
-        if (isClaudeProcessExitError(error)) return;
-        console.error(`Error interrupting superseded run for session ${sessionId}:`, error?.message || error);
-      });
-    existing.releaseInput?.();
+    void stopSupersededQuery(existing.instance, existing.releaseInput, { sessionId });
   }
   const carried = superseding ? null : existing;
   activeSessions.set(sessionId, {
