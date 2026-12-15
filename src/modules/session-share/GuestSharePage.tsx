@@ -2,11 +2,11 @@ import { useEffect, useRef, useState } from 'react';
 import type { FormEvent, KeyboardEvent } from 'react';
 import ReactMarkdown from 'react-markdown';
 import remarkBreaks from 'remark-breaks';
-import remarkGfm from 'remark-gfm';
 import { AlertCircle, Link2, Loader2, Send, ShieldQuestion, Wrench } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
 import { GUEST_MESSAGE_MAX_LENGTH } from '@/modules/session-share/guestApi';
+import { baseRemarkPlugins } from '@/shared/markdownPlugins';
 import type { GuestMessage } from '@/modules/session-share/guestApi';
 import { useGuestSession } from '@/modules/session-share/hooks/useGuestSession';
 
@@ -21,7 +21,7 @@ import { useGuestSession } from '@/modules/session-share/hooks/useGuestSession';
 function MarkdownBody({ children }: { children: string }) {
   return (
     <div className="prose prose-sm max-w-none break-words dark:prose-invert">
-      <ReactMarkdown remarkPlugins={[remarkGfm, remarkBreaks]}>{children}</ReactMarkdown>
+      <ReactMarkdown remarkPlugins={[...baseRemarkPlugins, remarkBreaks] as any}>{children}</ReactMarkdown>
     </div>
   );
 }

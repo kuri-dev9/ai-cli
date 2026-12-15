@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import ReactMarkdown from "react-markdown";
-import remarkGfm from "remark-gfm";
 import { useTranslation } from "react-i18next";
 
 import { api } from "@/shared/api";
+import { baseRemarkPlugins } from "@/shared/markdownPlugins";
 import type { ReleaseInfo,InstallMode } from "@/shared/types";
 import { copyTextToClipboard,IS_PLATFORM } from "@/shared/utils";
 
@@ -198,7 +198,7 @@ export function VersionUpgradeModal({
                         </div>
                         <div className="max-h-64 overflow-y-auto rounded-lg border border-gray-200 bg-gray-50 p-4 dark:border-gray-600 dark:bg-gray-700/50">
                             <div className="prose prose-sm max-w-none text-sm text-gray-700 dark:prose-invert dark:text-gray-300">
-                                <ReactMarkdown remarkPlugins={[remarkGfm]} components={changelogComponents}>
+                                <ReactMarkdown remarkPlugins={[...baseRemarkPlugins] as any} components={changelogComponents}>
                                     {cleanChangelog(releaseInfo.body)}
                                 </ReactMarkdown>
                             </div>

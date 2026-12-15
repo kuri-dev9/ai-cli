@@ -1,7 +1,6 @@
 import React, { memo, useMemo, useState } from 'react';
 import ReactMarkdown from 'react-markdown';
 import remarkBreaks from 'remark-breaks';
-import remarkGfm from 'remark-gfm';
 import remarkMath from 'remark-math';
 import rehypeKatex from 'rehype-katex';
 import { oneDark, oneLight } from 'react-syntax-highlighter/dist/esm/styles/prism';
@@ -15,6 +14,7 @@ import { MediaPlayer } from '@/modules/media-library';
 import { normalizeInlineCodeFences } from '@/modules/chat/utils/chatFormatting';
 import { orderedListIndent } from '@/modules/chat/utils/orderedListIndent';
 import { copyTextToClipboard } from '@/shared/utils';
+import { baseRemarkPlugins } from '@/shared/markdownPlugins';
 import { SyntaxHighlighter } from '@/shared/syntaxHighlighter';
 import { usePaletteOps } from '@/modules/command-palette';
 import { buildSyntaxTheme } from '@/modules/chat/utils/syntaxHighlightTheme';
@@ -449,7 +449,8 @@ function MarkdownBodyRenderer({ children, breaks = false }: Omit<MarkdownProps, 
   const hasMath = useMemo(() => MATH_DELIMITER.test(content), [content]);
   const remarkPlugins = useMemo(
     () => {
-      const plugins: unknown[] = [remarkGfm];
+      // GFM + 한국어에 맞춘 강조·취소선 규칙(`@/shared/markdownPlugins`).
+      const plugins: unknown[] = [...baseRemarkPlugins];
       if (hasMath) {
         plugins.push([remarkMath, { singleDollarTextMath: false }]);
       }
