@@ -370,7 +370,33 @@
       "button": "Anmelden",
       "reLoginButton": "Erneut anmelden"
     },
-    "error": "Fehler: {{error}}"
+    "error": "Fehler: {{error}}",
+    "localModels": {
+      "tab": "Lokal",
+      "title": "Lokale Modelle",
+      "description": "Nutze Modelle, die auf diesem Computer laufen, über Claude Code. Verbundene Modelle erscheinen in der Modellliste eines neuen Chats unter „Lokal“.",
+      "claudeHidden": "Claude ist ausgeschaltet, daher sind diese Modelle in neuen Chats nicht wählbar. Schalte es im Claude-Tab wieder ein.",
+      "connected": "Verbundene Modelle",
+      "empty": "Noch keine Modelle verbunden.",
+      "remove": "Trennen",
+      "loadFailed": "Die verbundenen Modelle konnten nicht geladen werden.",
+      "removeFailed": "Das Modell konnte nicht getrennt werden.",
+      "add": "Modell verbinden",
+      "address": "Serveradresse",
+      "apiKey": "API-Schlüssel",
+      "apiKeyPlaceholder": "Nur wenn der Server einen verlangt",
+      "find": "Modelle suchen",
+      "model": "Modell",
+      "noModels": "Keine Chat-Modelle gefunden. Lade zuerst eines in {{server}} herunter.",
+      "unreachable": "{{server}} ist nicht erreichbar. Prüfe, ob der Server läuft und die Adresse stimmt.",
+      "keyRequired": "Der API-Schlüssel fehlt oder ist falsch.",
+      "tooSmall": "Dieses Modell hat einen Kontext von {{size}}. Claude Code braucht mindestens 48K. Erhöhe ihn in {{server}} und suche erneut.",
+      "ollamaHint": "Stelle den Ollama-Kontext auf mindestens 64K (OLLAMA_CONTEXT_LENGTH=65536).",
+      "connect": "Verbinden",
+      "connectFailed": "Verbindung fehlgeschlagen: {{error}}",
+      "removeConfirm": "Chats mit diesem Modell verschwinden ebenfalls aus der Liste. Sie kehren zurück, wenn du es wieder verbindest.",
+      "cancel": "Abbrechen"
+    }
   },
   "permissions": {
     "title": "Berechtigungseinstellungen",

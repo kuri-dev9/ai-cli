@@ -5,16 +5,9 @@ import { useParams } from 'react-router-dom';
 
 import { api } from '@/shared/api';
 import { ALL_PROVIDERS } from '@/shared/providerVisibility';
-import type { AgentProvider } from '@/shared/types';
+import type { AgentProvider, ClaudeAccount } from '@/shared/types';
 import { Button, LLMProviderLogo, Pill, PillBar } from '@/shared/ui';
 import { cn } from '@/shared/utils';
-
-type ClaudeAccount = {
-  id: string;
-  label: string;
-  /** `null` 은 `CLAUDE_CONFIG_DIR` 미설정 — 기본 `~/.claude`. */
-  configDir: string | null;
-};
 
 type RateLimitWindow = {
   type: string;
@@ -263,7 +256,9 @@ function ClaudeAccountsUsageSection({ refreshKey }: { refreshKey: number }) {
         throw new Error(`Request failed with ${response.status}`);
       }
       const payload = await response.json();
-      const accounts: ClaudeAccount[] = Array.isArray(payload?.data) ? payload.data : [];
+      const registered: ClaudeAccount[] = Array.isArray(payload?.data) ? payload.data : [];
+      // 로컬 모델에는 구독 한도가 없다.
+      const accounts = registered.filter((account) => !account.local);
       setEntries(accounts.map((account) => ({ account, snapshot: null, isLoading: true, error: null })));
       setIsLoadingAccounts(false);
 

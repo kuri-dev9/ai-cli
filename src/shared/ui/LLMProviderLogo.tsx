@@ -1,3 +1,5 @@
+import { Cpu } from 'lucide-react';
+
 import type { LLMProvider } from '@/shared/types';
 import ClaudeLogo from '@/shared/ui/ClaudeLogo';
 import CodexLogo from '@/shared/ui/CodexLogo';
@@ -24,6 +26,11 @@ export function LLMProviderLogo({
 
   if (provider === 'opencode') {
     return <OpenCodeLogo className={className} />;
+  }
+
+  // 이 컴퓨터에서 도는 모델.
+  if (provider === 'local') {
+    return <Cpu className={className} />;
   }
 
   return <ClaudeLogo className={className} />;

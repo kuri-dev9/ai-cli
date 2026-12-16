@@ -1,7 +1,7 @@
 import express, { type Request, type Response } from 'express';
 
 import { claudeAccountService } from '@/modules/providers/services/claude-account.service.js';
-import { claudeLocalEndpointService } from '@/modules/providers/services/claude-local-endpoint.service.js';
+import { claudeLocalEndpointService, readClaudeLocalModel } from '@/modules/providers/services/claude-local-endpoint.service.js';
 import { claudeRateLimitService } from '@/modules/providers/services/claude-rate-limit.service.js';
 import { codexRateLimitService } from '@/modules/providers/services/codex-rate-limit.service.js';
 import { claudeUsageService } from '@/modules/providers/services/claude-usage.service.js';
@@ -1047,7 +1047,10 @@ const parseClaudeAccountUpdatePayload = (payload: unknown): { label?: string; co
 router.get(
   '/claude/accounts',
   asyncHandler(async (_req: Request, res: Response) => {
-    res.json(createApiSuccessResponse(claudeAccountService.listAccounts()));
+    res.json(createApiSuccessResponse(claudeAccountService.listAccounts().map((account) => ({
+      ...account,
+      local: readClaudeLocalModel(account.configDir),
+    }))));
   }),
 );
 
@@ -1060,11 +1063,11 @@ router.post(
   }),
 );
 
-/** 로컬 Anthropic 호환 서버(Ollama 등)에 설치된 모델 목록. */
-router.get(
+/** 로컬 Anthropic 호환 서버(oMLX·Ollama)에 설치된 모델 목록. API 키가 주소에 남지 않게 POST 로 받는다. */
+router.post(
   '/claude/local-endpoint/models',
   asyncHandler(async (req: Request, res: Response) => {
-    res.json(createApiSuccessResponse(await claudeLocalEndpointService.listModels(req.query.baseUrl)));
+    res.json(createApiSuccessResponse(await claudeLocalEndpointService.listModels(req.body ?? {})));
   }),
 );
 

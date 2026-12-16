@@ -185,3 +185,17 @@ describe('model picker branches', () => {
     expect(screen.getByText('Loading models…')).toBeTruthy();
   });
 });
+
+describe('로컬 모델 branch', () => {
+  it('Claude 와 provider 가 같아도 지금 고른 로컬 모델 쪽을 펼친다', () => {
+    render(<Picker
+      groups={[
+        ...ALL_GROUPS,
+        { key: 'local', provider: 'claude', logo: 'local', name: '로컬', models: [model('local:a', 'oMLX · qwen')] },
+      ]}
+      currentModel="local:a"
+    />);
+    expect(screen.getByText('oMLX · qwen')).toBeTruthy();
+    expect(screen.queryByText('Claude Opus 4')).toBeNull();
+  });
+});

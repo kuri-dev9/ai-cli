@@ -1325,6 +1325,29 @@ export type SettingsMainTab = 'agents' | 'appearance' | 'git' | 'api' | 'voice' 
 /** The coding-agent CLI a settings screen is configuring, aliasing LLMProvider so agent-scoped settings read as being about an agent rather than a chat model. */
 export type AgentProvider = LLMProvider;
 
+/** What the agents settings tab can have open: one CLI provider, or the list of models served from this computer, which run through Claude Code and so are not a provider of their own. */
+export type AgentSettingsTarget = AgentProvider | 'local';
+
+/** Local model servers the settings screen knows how to connect. */
+export type LocalServerKind = 'omlx' | 'ollama';
+
+/** A model on a local server that was connected as a Claude account; `contextWindow` is null when the server does not report it. */
+export type ClaudeLocalModel = {
+  server: LocalServerKind;
+  baseUrl: string;
+  model: string;
+  contextWindow: number | null;
+};
+
+/** One registered Claude config home. `local` is set when it points at a local model instead of a signed-in account. */
+export type ClaudeAccount = {
+  id: string;
+  label: string;
+  /** `null` 은 `CLAUDE_CONFIG_DIR` 미설정 — 기본 `~/.claude`. */
+  configDir: string | null;
+  local?: ClaudeLocalModel | null;
+};
+
 /** One category of per-agent configuration in the agents settings tab (account, permissions, MCP servers or skills); use it to key which panel the tab renders. */
 export type AgentCategory = 'account' | 'permissions' | 'mcp' | 'skills';
 

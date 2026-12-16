@@ -15,6 +15,8 @@ import { Badge, CommandGroup, CommandItem, LLMProviderLogo } from "@/shared/ui";
 export type ModelGroup = {
   key: string;
   provider: LLMProvider;
+  /** Logo to draw when the branch is not a provider of its own; defaults to `provider`. */
+  logo?: string;
   name: string;
   models: ProviderModelOption[];
 };
@@ -55,8 +57,12 @@ export default function ModelGroupList({
   const { t } = useTranslation("chat");
 
   const defaultKey = useMemo(
-    () => groups.find((group) => group.provider === provider)?.key ?? null,
-    [groups, provider],
+    // 같은 provider 를 쓰는 branch 가 둘일 수 있어(로컬 모델) 지금 모델이 든 쪽을 먼저 찾는다.
+    () => (
+      groups.find((group) => group.provider === provider && group.models.some((model) => model.value === currentModel))
+      ?? groups.find((group) => group.provider === provider)
+    )?.key ?? null,
+    [currentModel, groups, provider],
   );
 
   // `undefined` 는 "아직 아무것도 누르지 않음"(= defaultKey 를 편다) 이고,
@@ -97,7 +103,7 @@ export default function ModelGroupList({
             )}
             heading={showToggleRow ? undefined : (
               <span className="flex w-full items-center gap-1.5">
-                <LLMProviderLogo provider={group.provider} className="h-3.5 w-3.5 shrink-0" />
+                <LLMProviderLogo provider={group.logo ?? group.provider} className="h-3.5 w-3.5 shrink-0" />
                 {group.name}
                 {/*
                   검색 중에는 개수를 감춘다. 여기 적을 수 있는 숫자는 이 provider 가
@@ -120,7 +126,7 @@ export default function ModelGroupList({
             */}
             {showToggleRow ? (
               <CommandItem
-                value={`${group.name} ${group.provider}`}
+                value={`${group.name} ${group.logo ?? group.provider}`}
                 onSelect={() => toggle(group.key)}
                 disabled={isEmpty && !loading}
                 aria-expanded={isOpen}
@@ -139,7 +145,7 @@ export default function ModelGroupList({
                 ) : (
                   <ChevronRight className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
                 )}
-                <LLMProviderLogo provider={group.provider} className="h-4 w-4 shrink-0" />
+                <LLMProviderLogo provider={group.logo ?? group.provider} className="h-4 w-4 shrink-0" />
                 <span className="truncate">{group.name}</span>
                 {holdsCurrentModel && !isOpen && (
                   <Check className="h-3.5 w-3.5 shrink-0 text-primary" aria-hidden />
@@ -188,7 +194,8 @@ export default function ModelGroupList({
                         <Badge className="h-4 shrink-0 rounded-full px-1.5 text-[8px]">Custom</Badge>
                       )}
                     </div>
-                    {model.label !== model.value && (
+                    {/* 따로 그린 branch(로컬)의 값은 안에서만 쓰는 번호라 보여 줄 것이 없다. */}
+                    {!group.logo && model.label !== model.value && (
                       <div className="truncate font-mono text-[10px] text-muted-foreground">
                         {model.value}
                       </div>

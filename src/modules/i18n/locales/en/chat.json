@@ -200,7 +200,8 @@
       "cursor": "Ready to use Cursor with {{model}}. Start typing your message below.",
       "codex": "Ready to use Codex with {{model}}. Start typing your message below.",
       "opencode": "Ready to use OpenCode with {{model}}. Start typing your message below.",
-      "default": "Select a provider above to begin"
+      "default": "Select a provider above to begin",
+      "local": "Ready to use the local model {{model}}. Start typing your message below."
     },
     "pressToSearch": "Press <kbd>{{shortcut}}</kbd> to search sessions, files, and commits",
     "chooseModel": "Choose a model",
@@ -212,7 +213,8 @@
     "loadingModels": "Loading models…",
     "clickToChange": "Click to change model",
     "providerModelCount": "{{name}}, {{total}} models",
-    "providerHasNoModels": "No models available"
+    "providerHasNoModels": "No models available",
+    "local": "Local"
   },
   "session": {
     "continue": {

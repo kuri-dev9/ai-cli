@@ -1,24 +1,16 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Eye, EyeOff, LogIn, Pencil, RefreshCw, Trash2 } from 'lucide-react';
+import { Eye, EyeOff, LogIn, Pencil, Trash2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
 import { api } from '@/shared/api';
 import { Badge, Button, Input, LLMProviderLogo } from '@/shared/ui';
 import { PROVIDER_CONNECTION_TONES } from '@/shared/constants';
-import type { AgentProvider, ProviderAuthStatus } from '@/shared/types';
+import { announceClaudeAccountsChanged } from '@/shared/sessionEvents';
+import type { AgentProvider, ClaudeAccount, ProviderAuthStatus } from '@/shared/types';
 import SettingsToggle from '@/modules/settings/SettingsToggle';
 import { setProviderEnabled } from '@/shared/providerVisibility';
 import { readProviderConnectionTone } from '@/shared/utils';
 import { useEnabledProviders } from '@/shared/hooks/useEnabledProviders';
-
-type ClaudeAccount = {
-  id: string;
-  label: string;
-  /** `null` 은 `CLAUDE_CONFIG_DIR` 미설정 — 기본 `~/.claude`. */
-  configDir: string | null;
-};
-
-const DEFAULT_LOCAL_BASE_URL = 'http://localhost:11434';
 
 const readErrorMessage = async (response: Response): Promise<string | null> => {
   try {
@@ -28,110 +20,6 @@ const readErrorMessage = async (response: Response): Promise<string | null> => {
     return null;
   }
 };
-
-/**
- * Ollama 같은 로컬 Anthropic 호환 서버를 Claude 계정으로 붙인다. 열리자마자
- * 설치된 모델을 불러와 첫 번째를 골라 두므로, 사용자는 "연결"만 누르면 된다.
- * 실제 설정 파일 작성·계정 등록은 서버(`claude-local-endpoint.service.ts`)가 한다.
- */
-function LocalModelConnectForm({ onConnected }: { onConnected: () => void }) {
-  const { t } = useTranslation('settings');
-  const [baseUrl, setBaseUrl] = useState(DEFAULT_LOCAL_BASE_URL);
-  const [models, setModels] = useState<string[]>([]);
-  const [model, setModel] = useState('');
-  const [isLoading, setIsLoading] = useState(false);
-  const [isConnecting, setIsConnecting] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  const loadModels = useCallback(async (url: string) => {
-    setIsLoading(true);
-    setError(null);
-    try {
-      const response = await api.providers.claudeLocalModels(url);
-      if (!response.ok) {
-        throw new Error(await readErrorMessage(response) ?? `Request failed with ${response.status}`);
-      }
-      const payload = await response.json();
-      const list: string[] = Array.isArray(payload?.data?.models) ? payload.data.models : [];
-      setModels(list);
-      setModel((previous) => (list.includes(previous) ? previous : list[0] ?? ''));
-      if (list.length === 0) {
-        setError(t('agents.claudeAccounts.local.noModels'));
-      }
-    } catch (loadError) {
-      setModels([]);
-      setModel('');
-      setError(t('agents.claudeAccounts.local.unreachable', {
-        error: loadError instanceof Error ? loadError.message : String(loadError),
-      }));
-    } finally {
-      setIsLoading(false);
-    }
-  }, [t]);
-
-  useEffect(() => {
-    loadModels(DEFAULT_LOCAL_BASE_URL);
-  }, [loadModels]);
-
-  const handleConnect = useCallback(async () => {
-    if (!model) {
-      return;
-    }
-    setIsConnecting(true);
-    setError(null);
-    try {
-      const response = await api.providers.connectClaudeLocalModel({ baseUrl: baseUrl.trim(), model });
-      if (!response.ok) {
-        throw new Error(await readErrorMessage(response) ?? `Request failed with ${response.status}`);
-      }
-      onConnected();
-    } catch (connectError) {
-      setError(t('agents.claudeAccounts.local.connectFailed', {
-        error: connectError instanceof Error ? connectError.message : String(connectError),
-      }));
-    } finally {
-      setIsConnecting(false);
-    }
-  }, [baseUrl, model, onConnected, t]);
-
-  return (
-    <div className="mt-3 space-y-2 rounded-md border border-dashed border-border p-3">
-      <p className="text-xs text-muted-foreground">{t('agents.claudeAccounts.local.description')}</p>
-      <div className="flex gap-2">
-        <Input
-          placeholder={DEFAULT_LOCAL_BASE_URL}
-          value={baseUrl}
-          onChange={(event) => setBaseUrl(event.target.value)}
-        />
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={() => loadModels(baseUrl.trim() || DEFAULT_LOCAL_BASE_URL)}
-          disabled={isLoading}
-          aria-label={t('agents.claudeAccounts.local.refresh')}
-        >
-          <RefreshCw className={`h-4 w-4 ${isLoading ? 'animate-spin' : ''}`} />
-        </Button>
-      </div>
-      {models.length > 0 && (
-        <select
-          className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm text-foreground"
-          value={model}
-          onChange={(event) => setModel(event.target.value)}
-        >
-          {models.map((name) => (
-            <option key={name} value={name}>{name}</option>
-          ))}
-        </select>
-      )}
-      {error && <p className="text-xs text-destructive">{error}</p>}
-      <p className="text-xs text-muted-foreground">{t('agents.claudeAccounts.local.contextHint')}</p>
-      <Button size="sm" onClick={handleConnect} disabled={isLoading || isConnecting || !model}>
-        {isConnecting ? t('agents.claudeAccounts.local.connecting') : t('agents.claudeAccounts.local.connect')}
-      </Button>
-    </div>
-  );
-}
 
 /**
  * 이 PC에 로그인된 Claude 계정을 등록해 두면, 방/대화를 새로 시작할 때 그중
@@ -144,7 +32,6 @@ function ClaudeAccountsManager() {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [showAddForm, setShowAddForm] = useState(false);
-  const [showLocalForm, setShowLocalForm] = useState(false);
   const [newLabel, setNewLabel] = useState('');
   const [newConfigDir, setNewConfigDir] = useState('');
   const [isSaving, setIsSaving] = useState(false);
@@ -162,7 +49,9 @@ function ClaudeAccountsManager() {
         throw new Error(`Request failed with ${response.status}`);
       }
       const payload = await response.json();
-      setAccounts(Array.isArray(payload?.data) ? payload.data as ClaudeAccount[] : []);
+      const all: ClaudeAccount[] = Array.isArray(payload?.data) ? payload.data : [];
+      // 로컬 모델은 '로컬' 탭에서 따로 관리한다.
+      setAccounts(all.filter((account) => !account.local));
     } catch (loadError) {
       console.error('Failed to load Claude accounts:', loadError);
       setError(t('agents.claudeAccounts.loadFailed'));
@@ -183,6 +72,7 @@ function ClaudeAccountsManager() {
         throw new Error(`Request failed with ${response.status}`);
       }
       await load();
+      announceClaudeAccountsChanged();
     } catch (removeError) {
       console.error('Failed to remove Claude account:', removeError);
       setError(t('agents.claudeAccounts.removeFailed'));
@@ -216,6 +106,7 @@ function ClaudeAccountsManager() {
       }
       setEditingId(null);
       await load();
+      announceClaudeAccountsChanged();
     } catch (updateError) {
       console.error('Failed to update Claude account:', updateError);
       setError(updateError instanceof Error ? updateError.message : t('agents.claudeAccounts.updateFailed'));
@@ -243,6 +134,7 @@ function ClaudeAccountsManager() {
       setNewConfigDir('');
       setShowAddForm(false);
       await load();
+      announceClaudeAccountsChanged();
     } catch (addError) {
       console.error('Failed to add Claude account:', addError);
       setError(addError instanceof Error ? addError.message : t('agents.claudeAccounts.addFailed'));
@@ -280,20 +172,7 @@ function ClaudeAccountsManager() {
           <Button
             variant="outline"
             size="sm"
-            onClick={() => {
-              setShowLocalForm((previous) => !previous);
-              setShowAddForm(false);
-            }}
-          >
-            {t('agents.claudeAccounts.local.open')}
-          </Button>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => {
-              setShowAddForm((previous) => !previous);
-              setShowLocalForm(false);
-            }}
+            onClick={() => setShowAddForm((previous) => !previous)}
           >
             {t('agents.claudeAccounts.add')}
           </Button>
@@ -365,15 +244,6 @@ function ClaudeAccountsManager() {
           )
         ))}
       </div>
-
-      {showLocalForm && (
-        <LocalModelConnectForm
-          onConnected={() => {
-            setShowLocalForm(false);
-            load();
-          }}
-        />
-      )}
 
       {showAddForm && (
         <div className="mt-3 space-y-2 rounded-md border border-dashed border-border p-3">

@@ -3,6 +3,7 @@ import { ChevronDown, Plus } from "lucide-react";
 import { Trans, useTranslation } from "react-i18next";
 
 import type {
+  ClaudeAccount,
   ProjectSession,
   LLMProvider,
   ProviderModelActions,
@@ -34,6 +35,9 @@ const ALL_PROVIDER_META: { id: LLMProvider; name: string }[] = [
   { id: "opencode", name: "OpenCode" },
 ];
 
+/** 모델 목록에서 로컬 모델을 가리키는 값의 앞머리. 뒤에 계정 id 가 온다. */
+const LOCAL_VALUE_PREFIX = "local:";
+
 const MOD_KEY =
   typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform) ? "⌘" : "Ctrl";
 
@@ -64,8 +68,8 @@ type ProviderSelectionEmptyStateProps = {
   isTaskMasterInstalled: boolean | null;
   onShowAllTasks?: (() => void) | null;
   setInput: React.Dispatch<React.SetStateAction<string>>;
-  /** 등록된 Claude 계정. 있으면 Claude 상자 오른쪽에 계정 선택을 띄운다. */
-  claudeAccounts?: Array<{ id: string; label: string }>;
+  /** 등록된 Claude 계정. 로그인 계정은 Claude 상자 오른쪽에서, 로컬 모델은 모델 목록에서 고른다. */
+  claudeAccounts?: ClaudeAccount[];
   /** 고른 계정 id. 빈 문자열은 기본 계정. */
   claudeAccountId?: string;
   onClaudeAccountChange?: (accountId: string) => void;
@@ -116,8 +120,12 @@ export default function ProviderSelectionEmptyState({
   const [modelLibraryOpen, setModelLibraryOpen] = useState(false);
 
   const [modelSearch, setModelSearch] = useState("");
+  const signedInAccounts = claudeAccounts?.filter((account) => !account.local) ?? [];
+  const selectedLocal = provider === "claude"
+    ? claudeAccounts?.find((account) => account.id === claudeAccountId)?.local
+    : undefined;
   const showClaudeAccountPicker =
-    provider === "claude" && Boolean(onClaudeAccountChange) && (claudeAccounts?.length ?? 0) > 0;
+    provider === "claude" && Boolean(onClaudeAccountChange) && !selectedLocal && signedInAccounts.length > 0;
 
   /**
    * Opens and closes the picker, clearing the search on the way out.
@@ -138,40 +146,68 @@ export default function ProviderSelectionEmptyState({
    * 설정에서 꺼 둔 CLI 는 목록에 넣지 않는다.
    */
   const visibleProviderGroups = useMemo<ModelGroup[]>(
-    () => ALL_PROVIDER_META
-      .filter((meta) => enabledProviders.includes(meta.id))
-      .map((meta) => ({
-        key: meta.id,
-        provider: meta.id,
-        name: meta.name,
-        models: providerModelCatalog[meta.id]?.OPTIONS ?? [],
-      })),
-    [enabledProviders, providerModelCatalog],
+    () => {
+      const groups: ModelGroup[] = ALL_PROVIDER_META
+        .filter((meta) => enabledProviders.includes(meta.id))
+        .map((meta) => ({
+          key: meta.id,
+          provider: meta.id,
+          name: meta.name,
+          models: providerModelCatalog[meta.id]?.OPTIONS ?? [],
+        }));
+      // 로컬 모델은 Claude Code 로 돌므로 Claude 를 꺼 두면 쓸 수 없다.
+      const localModels = enabledProviders.includes("claude")
+        ? (claudeAccounts ?? []).filter((account) => account.local)
+        : [];
+      if (localModels.length > 0) {
+        groups.push({
+          key: "local",
+          provider: "claude",
+          logo: "local",
+          name: t("providerSelection.local"),
+          models: localModels.map((account) => ({
+            value: `${LOCAL_VALUE_PREFIX}${account.id}`,
+            label: account.label,
+          })),
+        });
+      }
+      return groups;
+    },
+    [claudeAccounts, enabledProviders, providerModelCatalog, t],
   );
 
   const nextTaskPrompt = t("tasks.nextTaskPrompt", {
     defaultValue: "Start the next task",
   });
 
-  const currentModel = providerModels[provider];
+  const currentModel = selectedLocal
+    ? `${LOCAL_VALUE_PREFIX}${claudeAccountId}`
+    : providerModels[provider];
 
   const currentModelLabel = useMemo(() => {
+    if (selectedLocal) return selectedLocal.model;
     const config = getModelConfig(provider, providerModelCatalog);
     const found = config.OPTIONS.find(
       (o: { value: string; label: string }) => o.value === currentModel,
     );
     return found?.label || currentModel;
-  }, [provider, currentModel, providerModelCatalog]);
+  }, [provider, currentModel, providerModelCatalog, selectedLocal]);
 
   const handleModelSelect = useCallback(
     (providerId: LLMProvider, modelValue: string) => {
       setProvider(providerId);
       writeSelectedProvider(providerId);
-      setProviderModel(providerId, modelValue);
+      if (modelValue.startsWith(LOCAL_VALUE_PREFIX)) {
+        onClaudeAccountChange?.(modelValue.slice(LOCAL_VALUE_PREFIX.length));
+      } else {
+        setProviderModel(providerId, modelValue);
+        // 로컬에서 다른 모델로 옮기면 기본 계정으로 돌아간다. 고른 로그인 계정은 그대로 둔다.
+        if (selectedLocal) onClaudeAccountChange?.("");
+      }
       setPickerOpen(false);
       setTimeout(() => textareaRef.current?.focus(), 100);
     },
-    [setProvider, setProviderModel, setPickerOpen, textareaRef],
+    [onClaudeAccountChange, selectedLocal, setProvider, setProviderModel, setPickerOpen, textareaRef],
   );
 
   const openModelLibrary = () => {
@@ -207,13 +243,13 @@ export default function ProviderSelectionEmptyState({
               >
                 <div className="flex items-center gap-2 p-3">
                   <LLMProviderLogo
-                    provider={provider}
+                    provider={selectedLocal ? "local" : provider}
                     className="h-5 w-5 shrink-0"
                   />
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-1">
                       <span className="text-xs font-semibold text-foreground">
-                        {getProviderDisplayName(provider)}
+                        {selectedLocal ? t("providerSelection.local") : getProviderDisplayName(provider)}
                       </span>
                       <span className="text-xs text-muted-foreground">·</span>
                       <span className="truncate text-xs text-foreground">
@@ -301,7 +337,7 @@ export default function ProviderSelectionEmptyState({
                 <option value="">
                   {t("composer.claudeAccountDefault", { defaultValue: "Default account" })}
                 </option>
-                {claudeAccounts?.map((account) => (
+                {signedInAccounts.map((account) => (
                   <option key={account.id} value={account.id}>{account.label}</option>
                 ))}
               </select>
@@ -335,8 +371,9 @@ export default function ProviderSelectionEmptyState({
           </Dialog>
 
           <p className="mt-4 text-center text-sm text-muted-foreground/70">
-            {
-              {
+            {selectedLocal
+              ? t("providerSelection.readyPrompt.local", { model: selectedLocal.model })
+              : {
                 claude: t("providerSelection.readyPrompt.claude", {
                   model: providerModels.claude,
                 }),

@@ -373,7 +373,33 @@
       "button": "Se connecter",
       "reLoginButton": "Se reconnecter"
     },
-    "error": "Erreur : {{error}}"
+    "error": "Erreur : {{error}}",
+    "localModels": {
+      "tab": "Local",
+      "title": "Modèles locaux",
+      "description": "Utilisez via Claude Code les modèles qui tournent sur cet ordinateur. Les modèles connectés apparaissent sous « Local » dans la liste des modèles d’une nouvelle discussion.",
+      "claudeHidden": "Claude est désactivé : ces modèles ne peuvent pas être choisis dans une nouvelle discussion. Réactivez-le dans l’onglet Claude.",
+      "connected": "Modèles connectés",
+      "empty": "Aucun modèle connecté pour le moment.",
+      "remove": "Déconnecter",
+      "loadFailed": "Impossible de charger les modèles connectés.",
+      "removeFailed": "Impossible de déconnecter le modèle.",
+      "add": "Connecter un modèle",
+      "address": "Adresse du serveur",
+      "apiKey": "Clé API",
+      "apiKeyPlaceholder": "Seulement si le serveur en exige une",
+      "find": "Rechercher les modèles",
+      "model": "Modèle",
+      "noModels": "Aucun modèle de discussion trouvé. Téléchargez-en d’abord un dans {{server}}.",
+      "unreachable": "Impossible de joindre {{server}}. Vérifiez qu’il est lancé et que l’adresse est correcte.",
+      "keyRequired": "La clé API est absente ou incorrecte.",
+      "tooSmall": "Ce modèle a un contexte de {{size}}. Claude Code a besoin d’au moins 48K : augmentez-le dans {{server}}, puis relancez la recherche.",
+      "ollamaHint": "Réglez le contexte d’Ollama sur 64K ou plus (OLLAMA_CONTEXT_LENGTH=65536).",
+      "connect": "Connecter",
+      "connectFailed": "Échec de la connexion : {{error}}",
+      "removeConfirm": "Les discussions avec ce modèle quittent aussi la liste. Elles reviennent si vous le reconnectez.",
+      "cancel": "Annuler"
+    }
   },
   "permissions": {
     "title": "Paramètres de permission",

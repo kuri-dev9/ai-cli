@@ -188,9 +188,11 @@
       "cursor": "Listo para usar Cursor con {{model}}. Escribe tu mensaje abajo.",
       "codex": "Listo para usar Codex con {{model}}. Escribe tu mensaje abajo.",
       "opencode": "Listo para usar OpenCode con {{model}}. Escribe tu mensaje abajo.",
-      "default": "Selecciona un proveedor arriba para empezar"
+      "default": "Selecciona un proveedor arriba para empezar",
+      "local": "El modelo local {{model}} está listo. Escribe tu mensaje abajo."
     },
-    "pressToSearch": "Pulsa <kbd>{{shortcut}}</kbd> para buscar sesiones, archivos y commits"
+    "pressToSearch": "Pulsa <kbd>{{shortcut}}</kbd> para buscar sesiones, archivos y commits",
+    "local": "Local"
   },
   "session": {
     "continue": {

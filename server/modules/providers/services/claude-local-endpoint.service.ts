@@ -1,38 +1,65 @@
 /**
- * Ollama 같은 로컬 Anthropic 호환 서버를 Claude 계정 하나로 붙이는 기능.
+ * oMLX·Ollama 같은 로컬 Anthropic 호환 서버를 Claude 계정 하나로 붙이는 기능.
  *
  * 새 런타임을 만들지 않는다. Claude Code 는 `CLAUDE_CONFIG_DIR` 의
  * `settings.json` → `env` 를 그대로 읽으므로, 그 집을 하나 만들어
  * `ANTHROPIC_BASE_URL` 을 로컬 서버로 돌려 두고 계정 목록에 등록하기만 하면
  * 나머지(세션별 계정 선택, 런타임 env 주입)는 기존 계정 기능이 그대로 처리한다.
  *
- * 앱의 모델 선택지는 `default/opus/sonnet/haiku` 같은 별칭이라, 별칭마다
- * `ANTHROPIC_DEFAULT_*_MODEL` 을 같은 로컬 모델로 묶어 어느 걸 골라도 그 모델이 돈다.
+ * 무엇으로 연결했는지는 따로 저장하지 않는다. 그 집의 `settings.json` 이 곧
+ * 기록이라, 화면·런타임·사용량 계산이 모두 `readClaudeLocalModel` 로 거기서 읽는다.
  */
 
-import { mkdir, writeFile } from 'node:fs/promises';
+import { readFileSync } from 'node:fs';
+import { chmod, mkdir, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 
 import { claudeAccountService, type ClaudeAccount } from '@/modules/providers/services/claude-account.service.js';
 import { AppError } from '@/shared/utils.js';
 
-export const DEFAULT_LOCAL_ENDPOINT_BASE_URL = 'http://localhost:11434';
+export type LocalServerKind = 'omlx' | 'ollama';
+
+/** `homePrefix` 는 집 이름 앞에 붙는다. `local-` 은 Ollama 만 있던 때부터 쓰던 이름이다. */
+const LOCAL_SERVERS: Record<LocalServerKind, { name: string; baseUrl: string; homePrefix: string }> = {
+  omlx: { name: 'oMLX', baseUrl: 'http://127.0.0.1:8000', homePrefix: 'omlx-' },
+  ollama: { name: 'Ollama', baseUrl: 'http://127.0.0.1:11434', homePrefix: 'local-' },
+};
+
+/** 계정으로 등록된 로컬 모델 하나. API 키는 담지 않는다 — 화면으로 나가는 값이다. */
+export type ClaudeLocalModel = {
+  server: LocalServerKind;
+  baseUrl: string;
+  model: string;
+  /** 서버가 알려 준 컨텍스트 크기. Ollama 처럼 알려 주지 않으면 null. */
+  contextWindow: number | null;
+};
+
+type LocalModelOption = { id: string; contextWindow: number | null };
 
 const LOCAL_HOMES_DIR = path.join(os.homedir(), '.claude-code-ui', 'claude-homes');
 const MODEL_LIST_TIMEOUT_MS = 5_000;
 
 type ClaudeLocalEndpointDependencies = {
-  fetchJson: (url: string) => Promise<unknown>;
+  fetchJson: (url: string, apiKey: string) => Promise<unknown>;
   writeSettings: (configDir: string, settings: Record<string, unknown>) => Promise<void>;
   listAccounts: () => ClaudeAccount[];
   addAccount: (input: { label: string; configDir: string | null }) => ClaudeAccount;
   homesDir: string;
 };
 
-/** http(s) URL 만 받고 끝의 `/` 는 떼어 낸다. */
-export const normalizeBaseUrl = (value: unknown): string => {
-  const raw = typeof value === 'string' && value.trim() ? value.trim() : DEFAULT_LOCAL_ENDPOINT_BASE_URL;
+const readServerKind = (value: unknown): LocalServerKind => (value === 'omlx' ? 'omlx' : 'ollama');
+
+const readApiKey = (value: unknown): string => (typeof value === 'string' ? value.trim() : '');
+
+const readPositiveInteger = (value: unknown): number | null => {
+  const parsed = Number(value);
+  return Number.isInteger(parsed) && parsed > 0 ? parsed : null;
+};
+
+/** http(s) URL 만 받는다. 끝의 `/` 와, OpenAI 쪽 주소를 붙여 넣었을 때의 `/v1` 은 떼어 낸다. */
+export const normalizeBaseUrl = (value: unknown, server: LocalServerKind): string => {
+  const raw = typeof value === 'string' && value.trim() ? value.trim() : LOCAL_SERVERS[server].baseUrl;
   let parsed: URL;
   try {
     parsed = new URL(raw);
@@ -42,41 +69,107 @@ export const normalizeBaseUrl = (value: unknown): string => {
   if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
     throw new AppError('baseUrl must be http(s).', { code: 'LOCAL_ENDPOINT_INVALID_URL', statusCode: 400 });
   }
-  return parsed.toString().replace(/\/+$/, '');
+  // 이 서버는 IPv6 가 막히면 IPv4 로 다시 시도하는 기능을 꺼 둔다(`configure-network.ts`).
+  // `localhost` 는 `::1` 로 먼저 풀려, 127.0.0.1 에만 여는 oMLX·Ollama 에 닿지 못한다.
+  if (parsed.hostname === 'localhost') parsed.hostname = '127.0.0.1';
+  return parsed.toString().replace(/\/+$/, '').replace(/\/v1$/, '');
 };
 
 /** 모델 이름을 디렉터리 이름으로 쓸 수 있게 바꾼다 (`gemma4:12b` → `gemma4-12b`). */
 const slugify = (value: string): string =>
   value.toLowerCase().replace(/[^a-z0-9._-]+/g, '-').replace(/^-+|-+$/g, '') || 'model';
 
-export const buildLocalEndpointSettings = (baseUrl: string, model: string): Record<string, unknown> => ({
+export const buildLocalEndpointSettings = (input: {
+  server: LocalServerKind;
+  baseUrl: string;
+  model: string;
+  apiKey: string;
+  contextWindow: number | null;
+}): Record<string, unknown> => ({
   env: {
-    ANTHROPIC_BASE_URL: baseUrl,
-    // Ollama 는 토큰을 검사하지 않는다. 빈 API 키는 서버 env 에 있는 진짜 키가
-    // 로컬 서버로 새어 나가지 않게 덮어쓰는 용도다.
-    ANTHROPIC_AUTH_TOKEN: 'ollama',
+    ANTHROPIC_BASE_URL: input.baseUrl,
+    // 키를 쓰지 않는 서버에도 빈 값이 아닌 토큰이 있어야 Claude Code 가 로그인을 묻지
+    // 않는다. 빈 API 키는 서버 env 에 있는 진짜 키가 새어 나가지 않게 덮어쓰는 용도다.
+    ANTHROPIC_AUTH_TOKEN: input.apiKey || input.server,
     ANTHROPIC_API_KEY: '',
-    ANTHROPIC_MODEL: model,
-    ANTHROPIC_DEFAULT_OPUS_MODEL: model,
-    ANTHROPIC_DEFAULT_SONNET_MODEL: model,
-    ANTHROPIC_DEFAULT_HAIKU_MODEL: model,
-    CLAUDE_CODE_SUBAGENT_MODEL: model,
+    ANTHROPIC_MODEL: input.model,
+    ANTHROPIC_DEFAULT_OPUS_MODEL: input.model,
+    ANTHROPIC_DEFAULT_SONNET_MODEL: input.model,
+    ANTHROPIC_DEFAULT_HAIKU_MODEL: input.model,
+    CLAUDE_CODE_SUBAGENT_MODEL: input.model,
     CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC: '1',
+    // 아래 값들은 oMLX 가 `omlx launch claude` 로 띄울 때 주는 것과 같다.
+    // 턴마다 바뀌는 머리말은 앞부분 캐시를 깨서 매번 프롬프트를 처음부터 다시 읽게 한다.
+    CLAUDE_CODE_ATTRIBUTION_HEADER: '0',
+    // 모델을 메모리에 올리고 긴 프롬프트를 읽는 동안 끊기지 않게 넉넉히 잡는다.
+    API_TIMEOUT_MS: '3000000',
+    // 실제 크기를 알려 줘야 컨텍스트가 넘치기 전에 대화가 줄어든다.
+    ...(input.contextWindow ? { CLAUDE_CODE_MAX_CONTEXT_TOKENS: String(input.contextWindow) } : {}),
   },
+  useAutoModeDuringPlan: false,
+  // 언어 서버가 붙는 순간 도구 목록이 바뀌어 역시 캐시가 깨진다.
+  permissions: { deny: ['LSP'] },
 });
 
-const defaultFetchJson = async (url: string): Promise<unknown> => {
-  const response = await fetch(url, { signal: AbortSignal.timeout(MODEL_LIST_TIMEOUT_MS) });
+const defaultFetchJson = async (url: string, apiKey: string): Promise<unknown> => {
+  const response = await fetch(url, {
+    signal: AbortSignal.timeout(MODEL_LIST_TIMEOUT_MS),
+    headers: apiKey ? { Authorization: `Bearer ${apiKey}` } : {},
+  });
+  if (response.status === 401 || response.status === 403) {
+    throw new AppError('The local server rejected the API key.', {
+      code: 'LOCAL_ENDPOINT_API_KEY_REQUIRED',
+      // 401 로 답하면 화면이 앱 로그인이 풀린 것으로 안다.
+      statusCode: 400,
+    });
+  }
   if (!response.ok) {
     throw new Error(`HTTP ${response.status}`);
   }
   return response.json();
 };
 
+/** API 키가 들어가는 파일이라 본인만 읽을 수 있게 둔다. */
 const defaultWriteSettings = async (configDir: string, settings: Record<string, unknown>): Promise<void> => {
+  const filePath = path.join(configDir, 'settings.json');
   await mkdir(configDir, { recursive: true });
-  await writeFile(path.join(configDir, 'settings.json'), `${JSON.stringify(settings, null, 2)}\n`, 'utf8');
+  await writeFile(filePath, `${JSON.stringify(settings, null, 2)}\n`, { encoding: 'utf8', mode: 0o600 });
+  // `mode` 는 새로 만들 때만 듣는다.
+  await chmod(filePath, 0o600);
 };
+
+/** 목록에서 대화에 쓸 수 있는 모델만 남긴다. oMLX 는 임베딩·음성 모델도 함께 준다. */
+const readModelOption = (entry: unknown): LocalModelOption | null => {
+  if (!entry || typeof entry !== 'object') return null;
+  const { id, model_type: type, max_model_len: length, anthropic_family_tier: tier } = entry as Record<string, unknown>;
+  if (typeof id !== 'string' || !id.trim()) return null;
+  if (typeof type === 'string' && type !== 'llm' && type !== 'vlm') return null;
+  // oMLX 가 Claude Desktop 용으로 덧붙이는 별명. 같은 모델이 두 번 보인다.
+  if (tier) return null;
+  return { id, contextWindow: readPositiveInteger(length) };
+};
+
+/** 이 계정이 로컬 모델이면 무엇에 연결됐는지 읽는다. 로그인 계정이면 null. */
+export function readClaudeLocalModel(
+  configDir: string | null | undefined,
+  homesDir = LOCAL_HOMES_DIR,
+): ClaudeLocalModel | null {
+  if (!configDir || path.dirname(configDir) !== homesDir) return null;
+  try {
+    const { env } = JSON.parse(readFileSync(path.join(configDir, 'settings.json'), 'utf8')) as { env?: Record<string, unknown> };
+    const model = env?.ANTHROPIC_MODEL;
+    const baseUrl = env?.ANTHROPIC_BASE_URL;
+    if (typeof model !== 'string' || typeof baseUrl !== 'string') return null;
+    return {
+      server: path.basename(configDir).startsWith(LOCAL_SERVERS.omlx.homePrefix) ? 'omlx' : 'ollama',
+      baseUrl,
+      model,
+      contextWindow: readPositiveInteger(env?.CLAUDE_CODE_MAX_CONTEXT_TOKENS),
+    };
+  } catch {
+    return null;
+  }
+}
 
 export function createClaudeLocalEndpointService(
   dependencies: Partial<ClaudeLocalEndpointDependencies> = {},
@@ -90,13 +183,17 @@ export function createClaudeLocalEndpointService(
   } = dependencies;
 
   return {
-    /** OpenAI 호환 `/v1/models` 로 설치된 모델 이름을 읽는다 (Ollama·LM Studio 공통). */
-    async listModels(baseUrlInput: unknown): Promise<{ baseUrl: string; models: string[] }> {
-      const baseUrl = normalizeBaseUrl(baseUrlInput);
+    /** OpenAI 호환 `/v1/models` 로 설치된 모델을 읽는다 (oMLX·Ollama 공통). */
+    async listModels(input: { server?: unknown; baseUrl?: unknown; apiKey?: unknown }): Promise<{
+      baseUrl: string;
+      models: LocalModelOption[];
+    }> {
+      const baseUrl = normalizeBaseUrl(input.baseUrl, readServerKind(input.server));
       let payload: unknown;
       try {
-        payload = await fetchJson(`${baseUrl}/v1/models`);
+        payload = await fetchJson(`${baseUrl}/v1/models`, readApiKey(input.apiKey));
       } catch (error) {
+        if (error instanceof AppError) throw error;
         throw new AppError(`Cannot reach ${baseUrl}: ${error instanceof Error ? error.message : String(error)}`, {
           code: 'LOCAL_ENDPOINT_UNREACHABLE',
           statusCode: 502,
@@ -105,30 +202,42 @@ export function createClaudeLocalEndpointService(
 
       const data = (payload as { data?: unknown })?.data;
       const models = Array.isArray(data)
-        ? data
-          .map((entry) => (entry && typeof entry === 'object' ? (entry as { id?: unknown }).id : null))
-          .filter((id): id is string => typeof id === 'string' && id.trim().length > 0)
+        ? data.map(readModelOption).filter((option): option is LocalModelOption => option !== null)
         : [];
       return { baseUrl, models };
     },
 
     /** 그 모델 전용 Claude 집을 만들고 계정으로 등록한다. 같은 모델을 다시 연결하면 설정만 새로 쓴다. */
-    async connect(input: { baseUrl?: unknown; model?: unknown; label?: unknown }): Promise<ClaudeAccount> {
-      const baseUrl = normalizeBaseUrl(input.baseUrl);
+    async connect(input: {
+      server?: unknown;
+      baseUrl?: unknown;
+      model?: unknown;
+      apiKey?: unknown;
+      contextWindow?: unknown;
+      label?: unknown;
+    }): Promise<ClaudeAccount> {
+      const server = readServerKind(input.server);
+      const baseUrl = normalizeBaseUrl(input.baseUrl, server);
       const model = typeof input.model === 'string' ? input.model.trim() : '';
       if (!model) {
         throw new AppError('model is required.', { code: 'LOCAL_ENDPOINT_MODEL_REQUIRED', statusCode: 400 });
       }
 
-      const configDir = path.join(homesDir, `local-${slugify(model)}`);
-      await writeSettings(configDir, buildLocalEndpointSettings(baseUrl, model));
+      const configDir = path.join(homesDir, `${LOCAL_SERVERS[server].homePrefix}${slugify(model)}`);
+      await writeSettings(configDir, buildLocalEndpointSettings({
+        server,
+        baseUrl,
+        model,
+        apiKey: readApiKey(input.apiKey),
+        contextWindow: readPositiveInteger(input.contextWindow),
+      }));
 
       const existing = listAccounts().find((account) => account.configDir === configDir);
       if (existing) {
         return existing;
       }
 
-      const label = typeof input.label === 'string' && input.label.trim() ? input.label.trim() : `Ollama · ${model}`;
+      const label = typeof input.label === 'string' && input.label.trim() ? input.label.trim() : `${LOCAL_SERVERS[server].name} · ${model}`;
       return addAccount({ label, configDir });
     },
   };

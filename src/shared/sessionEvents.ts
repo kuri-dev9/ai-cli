@@ -18,3 +18,13 @@ export const COMPOSER_INSERT_EVENT = 'composer:insert';
 export function insertIntoComposer(text: string): void {
   window.dispatchEvent(new CustomEvent<string>(COMPOSER_INSERT_EVENT, { detail: text }));
 }
+
+/**
+ * 설정에서 Claude 계정이나 로컬 모델을 바꿨을 때 알리는 창 이벤트. 새 대화 화면이
+ * 받아 고를 수 있는 목록을 다시 읽는다.
+ */
+export const CLAUDE_ACCOUNTS_CHANGED_EVENT = 'claude-accounts:changed';
+
+export function announceClaudeAccountsChanged(): void {
+  window.dispatchEvent(new Event(CLAUDE_ACCOUNTS_CHANGED_EVENT));
+}

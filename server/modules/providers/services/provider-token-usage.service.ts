@@ -6,9 +6,20 @@ import path from 'node:path';
 import Database from 'better-sqlite3';
 
 import { sessionsDb } from '@/modules/database/index.js';
+import { claudeAccountService } from '@/modules/providers/services/claude-account.service.js';
+import { readClaudeLocalModel } from '@/modules/providers/services/claude-local-endpoint.service.js';
 import { resolveContextWindow } from '@/modules/providers/services/context-window.service.js';
 import type { AnyRecord } from '@/shared/types.js';
 import { AppError, encodeClaudeProjectDirName, getClaudeHomeDirectory, getOpenCodeDatabasePath } from '@/shared/utils.js';
+
+/**
+ * 모델 이름만으로 크기를 알 수 없을 때 쓸 컨텍스트 윈도우. 로컬 모델이면 연결할 때
+ * 서버가 알려 준 값, 아니면 `CONTEXT_WINDOW` 설정이다. 대화 기록 쪽도 함께 쓴다.
+ */
+export function readConfiguredClaudeContextWindow(claudeAccountId: string | null | undefined): string | number | undefined {
+  return readClaudeLocalModel(claudeAccountService.resolveAccount(claudeAccountId)?.configDir)?.contextWindow
+    ?? process.env.CONTEXT_WINDOW;
+}
 
 type SessionRow = NonNullable<ReturnType<typeof sessionsDb.getSessionById>>;
 
@@ -26,7 +37,7 @@ type ProviderTokenUsageServiceDependencies = {
   readDirectory: (directoryPath: string) => Promise<Dirent[]>;
   readTextFile: (filePath: string) => Promise<string>;
   readTextFileTail: (filePath: string, maxBytes: number) => Promise<FileTail>;
-  getClaudeContextWindow: () => string | undefined;
+  getClaudeContextWindow: (session: SessionRow) => string | number | undefined;
   isProviderSessionSuperseded: (providerSessionId: string, provider: string) => boolean;
 };
 
@@ -94,7 +105,7 @@ const defaultDependencies: ProviderTokenUsageServiceDependencies = {
       await handle.close();
     }
   },
-  getClaudeContextWindow: () => process.env.CONTEXT_WINDOW,
+  getClaudeContextWindow: (session) => readConfiguredClaudeContextWindow(session.claude_account_id),
   isProviderSessionSuperseded: (providerSessionId, provider) =>
     sessionsDb.isProviderSessionSuperseded(providerSessionId, provider),
 };
@@ -204,7 +215,7 @@ function emptyCodexTokenUsage(): TokenUsageResult {
  */
 export function summarizeClaudeTokenUsage(
   entries: AnyRecord[],
-  configuredContextWindow: string | undefined = process.env.CONTEXT_WINDOW,
+  configuredContextWindow: string | number | undefined = process.env.CONTEXT_WINDOW,
 ): TokenUsageResult {
   let inputTokens = 0;
   let outputTokens = 0;
@@ -484,7 +495,7 @@ export function createProviderTokenUsageService(
       if (!claudeEntriesHaveUsage(entries) && !tail.isComplete) {
         entries = parseClaudeUsageEntries(await dependencies.readTextFile(sessionFilePath));
       }
-      return summarizeClaudeTokenUsage(entries, dependencies.getClaudeContextWindow());
+      return summarizeClaudeTokenUsage(entries, dependencies.getClaudeContextWindow(session));
     },
   };
 }

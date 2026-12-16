@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useState } from 'react';
 
-import type { AgentCategory, AgentContextByProvider, AgentProvider, AgentSettingsProject, ClaudePermissionsState, CodexPermissionMode, CursorPermissionsState, ProviderAuthStatus } from '@/shared/types';
+import type { AgentCategory, AgentContextByProvider, AgentProvider, AgentSettingsProject, AgentSettingsTarget, ClaudePermissionsState, CodexPermissionMode, CursorPermissionsState, ProviderAuthStatus } from '@/shared/types';
 import AgentCategoryContentSection from '@/modules/settings/tabs/agents-settings/sections/AgentCategoryContentSection';
 import AgentCategoryTabsSection from '@/modules/settings/tabs/agents-settings/sections/AgentCategoryTabsSection';
 import AgentSelectorSection from '@/modules/settings/tabs/agents-settings/sections/AgentSelectorSection';
+import LocalModelsContent from '@/modules/settings/tabs/agents-settings/sections/content/LocalModelsContent';
 import { ALL_PROVIDERS } from '@/shared/providerVisibility';
 import { useEnabledProviders } from '@/shared/hooks/useEnabledProviders';
 
@@ -33,12 +34,13 @@ export default function AgentsSettingsTab({
   onCodexPermissionModeChange,
   projects,
 }: AgentsSettingsTabProps) {
-  const [selectedAgent, setSelectedAgent] = useState<AgentProvider>('claude');
+  const [selectedAgent, setSelectedAgent] = useState<AgentSettingsTarget>('claude');
   const [selectedCategory, setSelectedCategory] = useState<AgentCategory>('account');
   const visibleCategories = useMemo<AgentCategory[]>(() => (
-    selectedAgent === 'opencode'
-      ? ['account', 'permissions', 'mcp']
-      : ['account', 'permissions', 'mcp', 'skills']
+    // Claude·Codex 스킬은 설정의 '스킬' 탭에서 함께 관리하고, opencode 는 올릴 자리가 없다.
+    selectedAgent === 'cursor'
+      ? ['account', 'permissions', 'mcp', 'skills']
+      : ['account', 'permissions', 'mcp']
   ), [selectedAgent]);
 
   /**
@@ -93,6 +95,11 @@ export default function AgentsSettingsTab({
         agentContextById={agentContextById}
       />
 
+      {selectedAgent === 'local' ? (
+        <div className="min-w-0 flex-1 overflow-y-auto overflow-x-hidden p-3 md:p-4">
+          <LocalModelsContent />
+        </div>
+      ) : (
       <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
         <AgentCategoryTabsSection
           categories={visibleCategories}
@@ -114,6 +121,7 @@ export default function AgentsSettingsTab({
           projects={projects}
         />
       </div>
+      )}
     </div>
   );
 }

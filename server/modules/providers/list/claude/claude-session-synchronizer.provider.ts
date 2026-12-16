@@ -95,7 +95,7 @@ export class ClaudeSessionSynchronizer implements IProviderSessionSynchronizer {
         }
 
         const timestamps = await readFileTimestamps(filePath);
-        sessionsDb.createSession(
+        const sessionId = sessionsDb.createSession(
           parsed.sessionId,
           this.provider,
           parsed.projectPath,
@@ -104,6 +104,7 @@ export class ClaudeSessionSynchronizer implements IProviderSessionSynchronizer {
           timestamps.updatedAt,
           filePath
         );
+        this.linkAccount(sessionId, filePath);
         processed += 1;
       }
     }
@@ -130,7 +131,7 @@ export class ClaudeSessionSynchronizer implements IProviderSessionSynchronizer {
     }
 
     const timestamps = await readFileTimestamps(filePath);
-    return sessionsDb.createSession(
+    const sessionId = sessionsDb.createSession(
       parsed.sessionId,
       this.provider,
       parsed.projectPath,
@@ -139,6 +140,21 @@ export class ClaudeSessionSynchronizer implements IProviderSessionSynchronizer {
       timestamps.updatedAt,
       filePath
     );
+    this.linkAccount(sessionId, filePath);
+    return sessionId;
+  }
+
+  /**
+   * 기록이 등록된 계정의 집에 있으면 그 계정으로 이어 가게 적어 둔다. 이것이 없으면
+   * 연결을 끊었다 다시 붙인 로컬 모델의 대화가 기본 계정으로 돌아, 앞 기록을 못 찾는다.
+   */
+  private linkAccount(sessionId: string, filePath: string): void {
+    const account = claudeAccountService.listAccounts().find(({ configDir }) => (
+      configDir && isPathInsideDirectory(filePath, configDir)
+    ));
+    if (account && !claudeAccountService.resolveAccount(sessionsDb.getSessionById(sessionId)?.claude_account_id)) {
+      sessionsDb.setSessionClaudeAccount(sessionId, account.id);
+    }
   }
 
   /**

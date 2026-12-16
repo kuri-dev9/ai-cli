@@ -370,7 +370,33 @@
       "button": "ログイン",
       "reLoginButton": "再ログイン"
     },
-    "error": "エラー: {{error}}"
+    "error": "エラー: {{error}}",
+    "localModels": {
+      "tab": "ローカル",
+      "title": "ローカルモデル",
+      "description": "このコンピューターで動くモデルを Claude Code につないで使います。つないだモデルは、新しいチャットのモデル一覧の「ローカル」に表示されます。",
+      "claudeHidden": "Claude がオフのため、新しいチャットで選べません。Claude タブでオンに戻してください。",
+      "connected": "接続済みのモデル",
+      "empty": "接続済みのモデルはまだありません。",
+      "remove": "接続を解除",
+      "loadFailed": "接続済みのモデルを読み込めませんでした。",
+      "removeFailed": "接続を解除できませんでした。",
+      "add": "モデルを接続",
+      "address": "サーバーのアドレス",
+      "apiKey": "API キー",
+      "apiKeyPlaceholder": "サーバーにキーを設定している場合のみ",
+      "find": "モデルを探す",
+      "model": "モデル",
+      "noModels": "チャットに使えるモデルがありません。先に {{server}} でモデルをダウンロードしてください。",
+      "unreachable": "{{server}} に接続できませんでした。起動しているか、アドレスが正しいか確認してください。",
+      "keyRequired": "API キーがないか、正しくありません。",
+      "tooSmall": "このモデルのコンテキストは {{size}} です。Claude Code には 48K 以上が必要なので、{{server}} の設定で増やしてからもう一度探してください。",
+      "ollamaHint": "Ollama のコンテキストは 64K 以上にしてください (OLLAMA_CONTEXT_LENGTH=65536)。",
+      "connect": "接続",
+      "connectFailed": "接続できませんでした: {{error}}",
+      "removeConfirm": "このモデルとのチャットも一覧から外れます。もう一度接続すると戻ります。",
+      "cancel": "キャンセル"
+    }
   },
   "permissions": {
     "title": "権限設定",

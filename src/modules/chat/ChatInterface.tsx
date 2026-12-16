@@ -7,8 +7,10 @@ import { useTasksSettings } from '@/modules/task-master';
 import { useWebSocket } from '@/shared/context/WebSocketContext';
 import PermissionContext from '@/modules/chat/context/PermissionContext';
 import { api } from '@/shared/api';
+import { CLAUDE_ACCOUNTS_CHANGED_EVENT } from '@/shared/sessionEvents';
 import type {
   ChatMessage,
+  ClaudeAccount,
   ConversationCutPoint,
   LLMProvider,
   Project,
@@ -197,11 +199,11 @@ function ChatInterface({
   // 세션의 계정이 기준이라 이 값은 더 이상 쓰이지 않는다(buildSendOptions 참고).
   const isNewClaudeChat = provider === 'claude' && !selectedSession && !currentSessionId;
   const [claudeAccountId, setClaudeAccountId] = useState('');
-  const [claudeAccounts, setClaudeAccounts] = useState<Array<{ id: string; label: string }>>([]);
+  // 로그인 계정과 로컬 모델. 모델 목록에 로컬 모델이 함께 나오므로 어느 CLI 를 고른 상태든 읽어 둔다.
+  const [claudeAccounts, setClaudeAccounts] = useState<ClaudeAccount[]>([]);
   useEffect(() => {
-    if (!isNewClaudeChat || claudeAccounts.length > 0) return;
     let cancelled = false;
-    void (async () => {
+    const load = async () => {
       try {
         const response = await api.providers.claudeAccounts();
         const body = await response.json();
@@ -211,12 +213,25 @@ function ChatInterface({
       } catch (error) {
         console.error('Failed to load Claude accounts:', error);
       }
-    })();
+    };
+    void load();
+    window.addEventListener(CLAUDE_ACCOUNTS_CHANGED_EVENT, load);
     return () => {
       cancelled = true;
+      window.removeEventListener(CLAUDE_ACCOUNTS_CHANGED_EVENT, load);
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isNewClaudeChat]);
+  }, []);
+
+  // 로컬 모델로 도는 대화에는 그 모델 하나뿐이다. 이름을 세션에 그대로 적어 두므로,
+  // 이미 시작한 대화는 모델 이름으로 알아본다.
+  const localModel = provider !== 'claude' ? undefined : claudeAccounts.find((account) => account.local && (
+    isNewClaudeChat ? account.id === claudeAccountId : account.local.model === currentProviderModel
+  ))?.local;
+  const activeModel = localModel?.model ?? currentProviderModel;
+  const activeModelOptions = useMemo(
+    () => (localModel ? [{ value: localModel.model, label: localModel.model }] : currentProviderModelOptions),
+    [currentProviderModelOptions, localModel],
+  );
 
   const {
     input,
@@ -281,7 +296,7 @@ function ChatInterface({
     provider,
     permissionMode,
     cyclePermissionMode,
-    currentProviderModel,
+    currentProviderModel: activeModel,
     currentProviderEffort,
     currentClaudeAccountId: isNewClaudeChat ? claudeAccountId : undefined,
     isLoading: isProcessing,
@@ -460,13 +475,13 @@ function ChatInterface({
     const scheduled = await scheduleMessage({
       content,
       scheduledFor,
-      options: { model: currentProviderModel, effort: currentProviderEffort, permissionMode },
+      options: { model: activeModel, effort: currentProviderEffort, permissionMode },
       targetSessionId,
     });
     if (scheduled) {
       setInput('');
     }
-  }, [currentProviderEffort, currentProviderModel, input, permissionMode, scheduleMessage, setInput]);
+  }, [activeModel, currentProviderEffort, input, permissionMode, scheduleMessage, setInput]);
 
   const permissionContextValue = useMemo(() => ({
     pendingPermissionRequests,
@@ -557,7 +572,7 @@ function ChatInterface({
           sessionName={String(selectedSession?.summary ?? '')}
           provider={provider}
           providerLabel={selectedProviderLabel}
-          model={currentProviderModel}
+          model={activeModel}
           project={selectedProject}
           permissionMode={permissionMode}
           permissionModes={availablePermissionModes}
@@ -599,7 +614,7 @@ function ChatInterface({
           isTaskMasterInstalled={isTaskMasterInstalled}
           onShowAllTasks={onShowAllTasks}
           setInput={setInput}
-          claudeAccounts={isNewClaudeChat ? claudeAccounts : undefined}
+          claudeAccounts={claudeAccounts}
           claudeAccountId={claudeAccountId}
           onClaudeAccountChange={setClaudeAccountId}
           isLoadingMoreMessages={isLoadingMoreMessages}
@@ -655,10 +670,10 @@ function ChatInterface({
           onSelectPermissionMode={selectPermissionMode}
           providerLabel={selectedProviderLabel}
           effort={currentProviderEffort}
-          availableEffortOptions={currentProviderEffortOptions}
+          availableEffortOptions={localModel ? [] : currentProviderEffortOptions}
           onSelectEffort={handleSelectComposerEffort}
-          model={currentProviderModel}
-          availableModelOptions={currentProviderModelOptions}
+          model={activeModel}
+          availableModelOptions={activeModelOptions}
           onSelectModel={handleSelectComposerModel}
           modelsLoading={providerModelsLoading}
           tokenBudget={tokenBudget}

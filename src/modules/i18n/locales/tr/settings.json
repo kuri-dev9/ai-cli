@@ -371,7 +371,33 @@
       "button": "Giriş Yap",
       "reLoginButton": "Tekrar Giriş Yap"
     },
-    "error": "Hata: {{error}}"
+    "error": "Hata: {{error}}",
+    "localModels": {
+      "tab": "Yerel",
+      "title": "Yerel modeller",
+      "description": "Bu bilgisayarda çalışan modelleri Claude Code üzerinden kullanın. Bağlanan modeller, yeni sohbetin model listesinde \"Yerel\" altında görünür.",
+      "claudeHidden": "Claude kapalı olduğu için bu modeller yeni sohbette seçilemez. Claude sekmesinden yeniden açın.",
+      "connected": "Bağlı modeller",
+      "empty": "Henüz bağlı model yok.",
+      "remove": "Bağlantıyı kes",
+      "loadFailed": "Bağlı modeller yüklenemedi.",
+      "removeFailed": "Modelin bağlantısı kesilemedi.",
+      "add": "Model bağla",
+      "address": "Sunucu adresi",
+      "apiKey": "API anahtarı",
+      "apiKeyPlaceholder": "Yalnızca sunucuda tanımlıysa",
+      "find": "Modelleri bul",
+      "model": "Model",
+      "noModels": "Sohbet modeli bulunamadı. Önce {{server}} içinde bir model indirin.",
+      "unreachable": "{{server}} sunucusuna ulaşılamadı. Çalıştığını ve adresin doğru olduğunu kontrol edin.",
+      "keyRequired": "API anahtarı eksik veya yanlış.",
+      "tooSmall": "Bu modelin bağlamı {{size}}. Claude Code en az 48K gerektirir; {{server}} içinde artırıp yeniden arayın.",
+      "ollamaHint": "Ollama bağlamını 64K veya üzerine ayarlayın (OLLAMA_CONTEXT_LENGTH=65536).",
+      "connect": "Bağla",
+      "connectFailed": "Bağlanamadı: {{error}}",
+      "removeConfirm": "Bu modelle yapılan sohbetler de listeden çıkar. Yeniden bağladığınızda geri gelir.",
+      "cancel": "İptal"
+    }
   },
   "permissions": {
     "title": "İzin Ayarları",

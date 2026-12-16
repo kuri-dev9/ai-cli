@@ -399,7 +399,33 @@
       "button": "登录",
       "reLoginButton": "重新登录"
     },
-    "error": "错误：{{error}}"
+    "error": "错误：{{error}}",
+    "localModels": {
+      "tab": "本地",
+      "title": "本地模型",
+      "description": "通过 Claude Code 使用在本机运行的模型。已连接的模型会显示在新对话模型列表的“本地”中。",
+      "claudeHidden": "Claude 已关闭，因此无法在新对话中选择这些模型。请在 Claude 标签页中重新开启。",
+      "connected": "已连接的模型",
+      "empty": "尚未连接任何模型。",
+      "remove": "断开连接",
+      "loadFailed": "无法加载已连接的模型。",
+      "removeFailed": "无法断开该模型。",
+      "add": "连接模型",
+      "address": "服务器地址",
+      "apiKey": "API 密钥",
+      "apiKeyPlaceholder": "仅在服务器设置了密钥时填写",
+      "find": "查找模型",
+      "model": "模型",
+      "noModels": "没有可用于对话的模型。请先在 {{server}} 中下载模型。",
+      "unreachable": "无法连接到 {{server}}。请确认它正在运行且地址正确。",
+      "keyRequired": "API 密钥缺失或不正确。",
+      "tooSmall": "该模型的上下文为 {{size}}。Claude Code 至少需要 48K，请在 {{server}} 中调大后重新查找。",
+      "ollamaHint": "请将 Ollama 的上下文设为 64K 或以上 (OLLAMA_CONTEXT_LENGTH=65536)。",
+      "connect": "连接",
+      "connectFailed": "连接失败：{{error}}",
+      "removeConfirm": "与该模型的对话也会从列表中移除。重新连接后会恢复。",
+      "cancel": "取消"
+    }
   },
   "permissions": {
     "title": "权限设置",

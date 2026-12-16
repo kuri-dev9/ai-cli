@@ -564,18 +564,33 @@
       "duplicateConfigDirWarning": "This account shares a config folder with another account, so their usage may look identical. Use a different path for each.",
       "labelPlaceholder": "Name (e.g. claude-work)",
       "configDirPlaceholder": "CLAUDE_CONFIG_DIR path (leave blank for default ~/.claude)",
-      "save": "Add",
-      "local": {
-        "open": "+ Connect local model",
-        "description": "Connect a model from a local server such as Ollama as a Claude account. Pick this account when starting a room or chat.",
-        "refresh": "Refresh model list",
-        "noModels": "No models installed. Pull one first with ollama pull.",
-        "unreachable": "Could not reach the local server: {{error}}",
-        "connectFailed": "Failed to connect: {{error}}",
-        "contextHint": "Claude Code prompts are long, so set the Ollama context to 64k or more (OLLAMA_CONTEXT_LENGTH=65536).",
-        "connect": "Connect",
-        "connecting": "Connecting..."
-      }
+      "save": "Add"
+    },
+    "localModels": {
+      "tab": "Local",
+      "title": "Local models",
+      "description": "Use models running on this computer through Claude Code. Connected models appear under \"Local\" in the model list of a new chat.",
+      "claudeHidden": "Claude is turned off, so these cannot be picked in a new chat. Turn it back on in the Claude tab.",
+      "connected": "Connected models",
+      "empty": "No models connected yet.",
+      "remove": "Disconnect",
+      "loadFailed": "Could not load the connected models.",
+      "removeFailed": "Could not disconnect the model.",
+      "add": "Connect a model",
+      "address": "Server address",
+      "apiKey": "API key",
+      "apiKeyPlaceholder": "Only if the server has one set",
+      "find": "Find models",
+      "model": "Model",
+      "noModels": "No chat models found. Download one in {{server}} first.",
+      "unreachable": "Could not reach {{server}}. Check that it is running and the address is right.",
+      "keyRequired": "The API key is missing or wrong.",
+      "tooSmall": "This model has a {{size}} context. Claude Code needs at least 48K, so raise it in {{server}} and search again.",
+      "ollamaHint": "Set the Ollama context to 64K or more (OLLAMA_CONTEXT_LENGTH=65536).",
+      "connect": "Connect",
+      "connectFailed": "Could not connect: {{error}}",
+      "removeConfirm": "Chats with this model also leave the list. They come back when you reconnect it.",
+      "cancel": "Cancel"
     }
   },
   "permissions": {

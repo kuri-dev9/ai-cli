@@ -28,6 +28,7 @@ import {
   CLAUDE_ULTRACODE_EFFORT
 } from '@/modules/providers/list/claude/claude-models.provider.js';
 import { claudeAccountService } from '@/modules/providers/services/claude-account.service.js';
+import { readClaudeLocalModel } from '@/modules/providers/services/claude-local-endpoint.service.js';
 import { AGENT_SIGNAL_MCP_NAME, AGENT_SIGNAL_TOOL_NAMES, buildAgentSignalMcpServer, buildSelfAddressLineForSession } from '@/modules/providers/services/signal-address.service.js';
 import { APP_SIGNAL_PROMPT } from '@/shared/schedule-time.js';
 import { readChartPrompt } from '@/modules/providers/services/chart-settings.service.js';
@@ -340,7 +341,9 @@ function mapCliOptionsToSDK(options = {}) {
     ...APP_REPLACED_TOOLS.filter((tool) => !(settings.disallowedTools || []).includes(tool)),
   ];
 
-  sdkOptions.model = options.model || CLAUDE_PREDEFINED_MODELS.DEFAULT;
+  // 로컬 서버는 자기 모델만 안다. `fable` 같은 이름이 실려 와도 연결한 모델로 돌린다.
+  sdkOptions.model = readClaudeLocalModel(account?.configDir)?.model
+    || options.model || CLAUDE_PREDEFINED_MODELS.DEFAULT;
 
   applyClaudeEffort(sdkOptions, resolveClaudeEffort(
     sdkOptions.model,
@@ -913,6 +916,10 @@ async function queryClaudeSDK(command, options = {}, ws, context) {
       };
     }
 
+    const localContextWindow = readClaudeLocalModel(
+      claudeAccountService.resolveAccount(options.claudeAccountId)?.configDir,
+    )?.contextWindow;
+
     const mcpServers = await loadMcpConfig(options.cwd);
     if (mcpServers) {
       sdkOptions.mcpServers = mcpServers;
@@ -1146,6 +1153,9 @@ async function queryClaudeSDK(command, options = {}, ws, context) {
       if (tokenBudgetData) {
         if (message.type === 'assistant') {
           assistantBudgetSent = true;
+        }
+        if (localContextWindow) {
+          tokenBudgetData.total = localContextWindow;
         }
         ws.send(createNormalizedMessage({ kind: 'status', text: 'token_budget', tokenBudget: tokenBudgetData, sessionId: capturedSessionId || sessionId || null, provider: 'claude' }));
       }

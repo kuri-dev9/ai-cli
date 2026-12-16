@@ -3,15 +3,15 @@ import { useTranslation } from 'react-i18next';
 
 import { LLMProviderLogo, PillBar, Pill } from '@/shared/ui';
 import { PROVIDER_CONNECTION_TONES } from '@/shared/constants';
-import type { AgentContextByProvider, AgentProvider } from '@/shared/types';
+import type { AgentContextByProvider, AgentProvider, AgentSettingsTarget } from '@/shared/types';
 import { readProviderConnectionTone } from '@/shared/utils';
 
 type AgentSelectorSectionProps = {
   agents: AgentProvider[];
   /** 설정에서 꺼 둔 CLI. 목록에는 남기고 흐리게만 그린다. */
   disabledAgents: AgentProvider[];
-  selectedAgent: AgentProvider;
-  onSelectAgent: (agent: AgentProvider) => void;
+  selectedAgent: AgentSettingsTarget;
+  onSelectAgent: (agent: AgentSettingsTarget) => void;
   agentContextById: AgentContextByProvider;
 };
 
@@ -34,7 +34,7 @@ export default function AgentSelectorSection({
 
   return (
     <div className="flex-shrink-0 border-b border-border px-3 py-2 md:px-4 md:py-3">
-      <PillBar className="w-full md:w-auto">
+      <PillBar className="w-full overflow-x-auto scrollbar-hide md:w-auto">
         {agents.map((agent) => {
           const { authStatus } = agentContextById[agent];
           // 점 색은 CLI 가 아니라 연결 상태를 말한다 — 초록은 연결됨, 빨강은 이상,
@@ -48,7 +48,7 @@ export default function AgentSelectorSection({
               isActive={selectedAgent === agent}
               onClick={() => onSelectAgent(agent)}
               // 누를 수는 있어야 한다 — 다시 켜는 토글이 이 CLI 의 계정 화면에 있다.
-              className="min-w-0 flex-1 justify-center md:flex-initial"
+              className="justify-center"
               title={isDisabled ? t('agents.visibility.disabledBadge') : undefined}
             >
               <LLMProviderLogo
@@ -69,6 +69,14 @@ export default function AgentSelectorSection({
             </Pill>
           );
         })}
+        <Pill
+          isActive={selectedAgent === 'local'}
+          onClick={() => onSelectAgent('local')}
+          className="justify-center"
+        >
+          <LLMProviderLogo provider="local" className="h-4 w-4 flex-shrink-0" />
+          <span className="truncate">{t('agents.localModels.tab')}</span>
+        </Pill>
       </PillBar>
     </div>
   );

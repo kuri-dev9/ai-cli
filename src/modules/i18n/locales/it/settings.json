@@ -370,7 +370,33 @@
       "button": "Accedi",
       "reLoginButton": "Ri-accedi"
     },
-    "error": "Errore: {{error}}"
+    "error": "Errore: {{error}}",
+    "localModels": {
+      "tab": "Locale",
+      "title": "Modelli locali",
+      "description": "Usa tramite Claude Code i modelli in esecuzione su questo computer. I modelli collegati compaiono sotto «Locale» nell’elenco dei modelli di una nuova chat.",
+      "claudeHidden": "Claude è disattivato, quindi questi modelli non si possono scegliere in una nuova chat. Riattivalo nella scheda Claude.",
+      "connected": "Modelli collegati",
+      "empty": "Nessun modello ancora collegato.",
+      "remove": "Scollega",
+      "loadFailed": "Impossibile caricare i modelli collegati.",
+      "removeFailed": "Impossibile scollegare il modello.",
+      "add": "Collega un modello",
+      "address": "Indirizzo del server",
+      "apiKey": "Chiave API",
+      "apiKeyPlaceholder": "Solo se il server ne richiede una",
+      "find": "Cerca modelli",
+      "model": "Modello",
+      "noModels": "Nessun modello di chat trovato. Scaricane prima uno in {{server}}.",
+      "unreachable": "Impossibile raggiungere {{server}}. Controlla che sia in esecuzione e che l’indirizzo sia corretto.",
+      "keyRequired": "La chiave API manca o è errata.",
+      "tooSmall": "Questo modello ha un contesto di {{size}}. Claude Code richiede almeno 48K: aumentalo in {{server}} e cerca di nuovo.",
+      "ollamaHint": "Imposta il contesto di Ollama ad almeno 64K (OLLAMA_CONTEXT_LENGTH=65536).",
+      "connect": "Collega",
+      "connectFailed": "Collegamento non riuscito: {{error}}",
+      "removeConfirm": "Anche le chat con questo modello escono dall’elenco. Tornano quando lo ricolleghi.",
+      "cancel": "Annulla"
+    }
   },
   "permissions": {
     "title": "Impostazioni permessi",
