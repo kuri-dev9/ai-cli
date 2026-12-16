@@ -172,6 +172,13 @@
         "wide": "Ampia",
         "full": "Tutta la larghezza"
       }
+    },
+    "topTabs": {
+      "title": "Schede in alto",
+      "description": "Le schede attive sono sempre visibili in alto. Le altre sono nel menu ⋯.",
+      "shell": "Esegui comandi direttamente in un terminale.",
+      "files": "Apri e carica i file del progetto.",
+      "git": "Controlla le modifiche ed esegui il commit."
     }
   },
   "mcpForm": {

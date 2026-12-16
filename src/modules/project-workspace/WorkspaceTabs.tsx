@@ -1,10 +1,12 @@
-import { MessageSquare, Terminal, Folder, GitBranch, ClipboardCheck, MonitorPlay, type LucideIcon } from 'lucide-react';
+import { MessageSquare, Terminal, Folder, GitBranch, ClipboardCheck, MonitorPlay, MoreHorizontal, type LucideIcon } from 'lucide-react';
 import { Fragment } from 'react';
 import type { Dispatch, KeyboardEvent, SetStateAction } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { Tooltip, PillBar, Pill } from '@/shared/ui';
+import { ActionMenu, Tooltip, PillBar, Pill } from '@/shared/ui';
 import type { AppTab } from '@/shared/types';
+import { usePinnedTabs } from '@/shared/hooks/usePinnedTabs';
+import { OPTIONAL_TAB_IDS } from '@/shared/workspaceTabs';
 import { usePlugins,PluginIcon } from '@/modules/plugins';
 
 type WorkspaceTabsProps = {
@@ -54,7 +56,12 @@ const TASKS_TAB: BuiltInTab = {
   icon: ClipboardCheck,
 };
 
-/** Rendered by WorkspaceHeader to show the built-in workspace tabs plus any enabled plugin tabs. */
+const isOptionalTab = (tab: BuiltInTab) => OPTIONAL_TAB_IDS.some((id) => id === tab.id);
+
+/**
+ * Rendered by WorkspaceHeader to show the built-in workspace tabs plus any enabled plugin tabs.
+ * Shell·파일·소스 관리는 설정에서 꺼내 두지 않으면 끝의 `⋯` 안에 있고, 열려 있는 동안만 줄에 나온다.
+ */
 export default function WorkspaceTabs({
   activeTab,
   setActiveTab,
@@ -64,9 +71,18 @@ export default function WorkspaceTabs({
 }: WorkspaceTabsProps) {
   const { t } = useTranslation();
   const { plugins } = usePlugins();
+  const pinnedTabs = usePinnedTabs();
+
+  const isInBar = (tab: BuiltInTab) => (
+    !isOptionalTab(tab)
+    || pinnedTabs.some((id) => id === tab.id)
+    || tab.id === activeTab
+    || tab.id === sidePanel
+  );
+  const menuTabs = BASE_TABS.filter((tab) => !isInBar(tab));
 
   const builtInTabs: BuiltInTab[] = [
-    ...BASE_TABS,
+    ...BASE_TABS.filter(isInBar),
     ...(shouldShowBrowserTab ? [BROWSER_TAB] : []),
     ...(shouldShowTasksTab ? [TASKS_TAB] : []),
   ];
@@ -103,48 +119,69 @@ export default function WorkspaceTabs({
   };
 
   return (
-    <PillBar
-      role="tablist"
-      aria-label={t('tabs.views', { defaultValue: 'Workspace views' })}
-      className="min-w-max border border-border/40 bg-muted/50 shadow-inner shadow-black/[0.025] dark:shadow-black/10"
-    >
-      {tabs.map((tab, index) => {
-        const isActive = tab.id === activeTab || tab.id === sidePanel;
-        const displayLabel = tab.kind === 'builtin' ? t(tab.labelKey) : tab.label;
+    <PillBar className="min-w-max border border-border/40 bg-muted/50 shadow-inner shadow-black/[0.025] dark:shadow-black/10">
+      <div
+        role="tablist"
+        aria-label={t('tabs.views', { defaultValue: 'Workspace views' })}
+        className="inline-flex items-center gap-[2px]"
+      >
+        {tabs.map((tab, index) => {
+          const isActive = tab.id === activeTab || tab.id === sidePanel;
+          const displayLabel = tab.kind === 'builtin' ? t(tab.labelKey) : tab.label;
 
-        return (
-          <Fragment key={`${tab.id}-${index}`}>
-            {index === builtInTabs.length && pluginTabs.length > 0 && (
-              <span aria-hidden="true" className="mx-1 h-4 w-px shrink-0 bg-border" />
-            )}
-            <Tooltip content={displayLabel} position="bottom">
-              <Pill
-                role="tab"
-                aria-label={displayLabel}
-                aria-selected={isActive}
-                tabIndex={isActive ? 0 : -1}
-                isActive={isActive}
-                onClick={() => setActiveTab(tab.id)}
-                onKeyDown={handleTabKeyDown}
-                className="h-8 max-w-44 px-2.5 py-[5px]"
-              >
-                {tab.kind === 'builtin' ? (
-                  <tab.icon className="h-3.5 w-3.5 shrink-0" strokeWidth={isActive ? 2.2 : 1.8} />
-                ) : (
-                  <PluginIcon
-                    pluginName={tab.pluginName}
-                    iconFile={tab.iconFile}
-                    className="flex h-3.5 w-3.5 shrink-0 items-center justify-center [&>svg]:h-full [&>svg]:w-full"
-                  />
-                )}
-                <span className={`${isActive ? 'inline max-w-28' : 'hidden'} truncate sm:max-w-36 lg:inline`}>
-                  {displayLabel}
+          return (
+            <Fragment key={`${tab.id}-${index}`}>
+              {index === builtInTabs.length && pluginTabs.length > 0 && (
+                <span role="presentation" className="ml-1 flex shrink-0 items-center gap-2 pr-0.5 text-[11px] text-muted-foreground">
+                  <span aria-hidden="true" className="h-4 w-px bg-border" />
+                  {t('tabs.plugins')}
                 </span>
-              </Pill>
-            </Tooltip>
-          </Fragment>
-        );
-      })}
+              )}
+              <Tooltip content={displayLabel} position="bottom">
+                <Pill
+                  role="tab"
+                  aria-label={displayLabel}
+                  aria-selected={isActive}
+                  tabIndex={isActive ? 0 : -1}
+                  isActive={isActive}
+                  onClick={() => setActiveTab(tab.id)}
+                  onKeyDown={handleTabKeyDown}
+                  className="h-8 max-w-44 px-2.5 py-[5px]"
+                >
+                  {tab.kind === 'builtin' ? (
+                    <tab.icon className="h-3.5 w-3.5 shrink-0" strokeWidth={isActive ? 2.2 : 1.8} />
+                  ) : (
+                    <PluginIcon
+                      pluginName={tab.pluginName}
+                      iconFile={tab.iconFile}
+                      className="flex h-3.5 w-3.5 shrink-0 items-center justify-center [&>svg]:h-full [&>svg]:w-full"
+                    />
+                  )}
+                  <span className={`${isActive ? 'inline max-w-28' : 'hidden'} truncate sm:max-w-36 lg:inline`}>
+                    {displayLabel}
+                  </span>
+                </Pill>
+              </Tooltip>
+            </Fragment>
+          );
+        })}
+      </div>
+      {menuTabs.length > 0 && (
+        <ActionMenu
+          label={t('tabs.more')}
+          icon={MoreHorizontal}
+          iconOnly
+          portal
+          variant="ghost"
+          triggerClassName="h-8 w-8 p-0 text-muted-foreground"
+          items={menuTabs.map((tab) => ({
+            key: tab.id,
+            label: t(tab.labelKey),
+            icon: tab.icon,
+            onSelect: () => setActiveTab(tab.id),
+          }))}
+        />
+      )}
     </PillBar>
   );
 }

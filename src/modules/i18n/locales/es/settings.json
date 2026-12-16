@@ -198,6 +198,13 @@
         "wide": "Ancho",
         "full": "Ancho completo"
       }
+    },
+    "topTabs": {
+      "title": "Pestañas superiores",
+      "description": "Las pestañas activadas siempre se ven arriba. Las demás están en el menú ⋯.",
+      "shell": "Ejecuta comandos tú mismo en un terminal.",
+      "files": "Abre y sube archivos del proyecto.",
+      "git": "Revisa los cambios y confírmalos."
     }
   },
   "mcpForm": {

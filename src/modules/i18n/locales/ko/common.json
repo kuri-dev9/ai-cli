@@ -24,7 +24,9 @@
     "git": "소스 관리",
     "tasks": "작업",
     "browser": "Browser",
-    "computer": "Computer"
+    "computer": "Computer",
+    "plugins": "플러그인",
+    "more": "더 보기"
   },
   "status": {
     "loading": "로딩 중...",
@@ -450,5 +452,10 @@
     "close": "닫기",
     "saveFailed": "이 브라우저에서는 이미지로 저장할 수 없습니다",
     "diagram": "다이어그램"
+  },
+  "sidePanel": {
+    "expand": "크게 보기",
+    "restore": "원래 크기로",
+    "resize": "끌어서 크기 조절(두 번 누르면 절반)"
   }
 }

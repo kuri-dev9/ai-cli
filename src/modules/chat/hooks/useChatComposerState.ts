@@ -1285,6 +1285,25 @@ export function useChatComposerState({
     resizeTextarea(textareaRef.current);
   }, [input, resizeTextarea]);
 
+  // 폭이 바뀌면 줄바꿈이 달라지고, 가려진 동안(폭 0)에는 높이를 잴 수 없다. 오른쪽
+  // 패널을 열거나 끌거나, 가렸던 대화가 다시 나타날 때 높이를 새로 잰다.
+  const hasSelectedProject = Boolean(selectedProject);
+  useEffect(() => {
+    const textarea = textareaRef.current;
+    if (!textarea || typeof ResizeObserver === 'undefined') {
+      return;
+    }
+    let measuredWidth = textarea.clientWidth;
+    const observer = new ResizeObserver(() => {
+      const width = textarea.clientWidth;
+      if (width === measuredWidth) return;
+      measuredWidth = width;
+      if (width > 0 && textarea.value.trim()) resizeTextarea(textarea);
+    });
+    observer.observe(textarea);
+    return () => observer.disconnect();
+  }, [hasSelectedProject, resizeTextarea]);
+
   useEffect(() => {
     if (!textareaRef.current || input.trim()) {
       return;

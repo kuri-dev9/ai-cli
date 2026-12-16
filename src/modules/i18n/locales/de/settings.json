@@ -172,6 +172,13 @@
         "wide": "Breit",
         "full": "Volle Breite"
       }
+    },
+    "topTabs": {
+      "title": "Obere Tabs",
+      "description": "Eingeschaltete Tabs sind oben immer sichtbar. Die übrigen liegen im Menü ⋯.",
+      "shell": "Befehle selbst im Terminal ausführen.",
+      "files": "Projektdateien öffnen und hochladen.",
+      "git": "Änderungen ansehen und committen."
     }
   },
   "mcpForm": {

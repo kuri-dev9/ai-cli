@@ -24,7 +24,9 @@
     "git": "Kaynak Kontrolü",
     "tasks": "Görevler",
     "browser": "Browser",
-    "computer": "Bilgisayar"
+    "computer": "Bilgisayar",
+    "plugins": "Eklentiler",
+    "more": "Daha fazla"
   },
   "status": {
     "loading": "Yükleniyor...",
@@ -321,5 +323,10 @@
     "close": "Kapat",
     "saveFailed": "Bu tarayıcı resmi kaydedemedi",
     "diagram": "Diyagram"
+  },
+  "sidePanel": {
+    "expand": "Büyüt",
+    "restore": "Boyutu geri yükle",
+    "resize": "Boyutlandırmak için sürükleyin (yarısı için çift tıklayın)"
   }
 }

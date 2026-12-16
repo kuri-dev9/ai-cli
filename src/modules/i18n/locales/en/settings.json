@@ -316,6 +316,13 @@
         "wide": "Wide",
         "full": "Full width"
       }
+    },
+    "topTabs": {
+      "title": "Top tabs",
+      "description": "Tabs that are on always show at the top. The rest are in the ⋯ menu.",
+      "shell": "Run commands yourself in a terminal.",
+      "files": "Open and upload project files.",
+      "git": "Review changes and commit them."
     }
   },
   "mcpForm": {

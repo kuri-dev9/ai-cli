@@ -172,6 +172,13 @@
         "wide": "Large",
         "full": "Pleine largeur"
       }
+    },
+    "topTabs": {
+      "title": "Onglets du haut",
+      "description": "Les onglets activés restent visibles en haut. Les autres sont dans le menu ⋯.",
+      "shell": "Exécutez vous-même des commandes dans un terminal.",
+      "files": "Ouvrez et importez des fichiers du projet.",
+      "git": "Consultez les modifications et validez-les."
     }
   },
   "mcpForm": {

@@ -21,6 +21,7 @@ import SettingsSection from '@/modules/settings/SettingsSection';
 import SettingsToggle from '@/modules/settings/SettingsToggle';
 import ChartsSettings from '@/modules/settings/tabs/ChartsSettings';
 import QuietFoldersSettings from '@/modules/settings/tabs/QuietFoldersSettings';
+import WorkspaceTabsSettings from '@/modules/settings/tabs/WorkspaceTabsSettings';
 
 type AppearanceSettingsTabProps = {
   projectSortOrder: ProjectSortOrder;
@@ -32,7 +33,7 @@ type AppearanceSettingsTabProps = {
   onCodeEditorFontSizeChange: (value: string) => void;
 };
 
-/** Rendered by Settings for the "appearance" tab, covering theme, project sorting, quiet folders and code editor preferences. */
+/** Rendered by Settings for the "appearance" tab, covering theme, top tabs, charts, project sorting, quiet folders and code editor preferences. */
 export default function AppearanceSettingsTab({
   projectSortOrder,
   onProjectSortOrderChange,
@@ -157,6 +158,8 @@ export default function AppearanceSettingsTab({
           </SettingsRow>
         </SettingsCard>
       </SettingsSection>
+
+      <WorkspaceTabsSettings />
 
       <ChartsSettings />
 

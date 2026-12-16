@@ -24,7 +24,9 @@
     "git": "Control de versiones",
     "tasks": "Tareas",
     "browser": "Navegador",
-    "computer": "Equipo"
+    "computer": "Equipo",
+    "plugins": "Plugins",
+    "more": "Más"
   },
   "status": {
     "loading": "Cargando...",
@@ -321,5 +323,10 @@
     "close": "Cerrar",
     "saveFailed": "Este navegador no pudo guardar la imagen",
     "diagram": "Diagrama"
+  },
+  "sidePanel": {
+    "expand": "Ampliar",
+    "restore": "Restaurar tamaño",
+    "resize": "Arrastra para cambiar el tamaño (doble clic para la mitad)"
   }
 }

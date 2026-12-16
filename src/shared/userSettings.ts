@@ -47,6 +47,10 @@ export type UserPreferences = {
   mcpDescriptions: unknown;
   /** 대화 본문과 입력창의 폭. */
   chatWidth: unknown;
+  /** 상단 `⋯` 에서 꺼내 늘 보이게 둔 탭. */
+  pinnedWorkspaceTabs: unknown;
+  /** 오른쪽 패널의 폭(%). 열린 화면 이름별로 기억한다. */
+  sidePanelWidths: unknown;
   /** CLI 별로 꺼 둔 스킬 이름. 서버도 읽어 실행할 때 끈다. */
   disabledSkills: unknown;
 };
@@ -111,6 +115,9 @@ const LEGACY_STORAGE_KEYS: Record<UserPreferenceKey, string> = {
   mcpDescriptions: '',
   // Unused: chat width was introduced as a server-stored setting.
   chatWidth: '',
+  // Unused: the top tab bar and side panel settings were introduced as server-stored settings.
+  pinnedWorkspaceTabs: '',
+  sidePanelWidths: '',
   // Unused: disabled skills were introduced as a server-stored setting.
   disabledSkills: '',
 };

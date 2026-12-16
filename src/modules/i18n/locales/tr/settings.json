@@ -173,6 +173,13 @@
         "wide": "Geniş",
         "full": "Tam genişlik"
       }
+    },
+    "topTabs": {
+      "title": "Üst sekmeler",
+      "description": "Açık olan sekmeler her zaman üstte görünür. Diğerleri ⋯ menüsündedir.",
+      "shell": "Komutları terminalde kendiniz çalıştırın.",
+      "files": "Proje dosyalarını açın ve yükleyin.",
+      "git": "Değişiklikleri inceleyin ve commit edin."
     }
   },
   "mcpForm": {

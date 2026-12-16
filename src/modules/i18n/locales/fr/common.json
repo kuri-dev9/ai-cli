@@ -24,7 +24,9 @@
     "git": "Contrôle de source",
     "tasks": "Tâches",
     "browser": "Navigateur",
-    "computer": "Ordinateur"
+    "computer": "Ordinateur",
+    "plugins": "Plugins",
+    "more": "Plus"
   },
   "status": {
     "loading": "Chargement...",
@@ -321,5 +323,10 @@
     "close": "Fermer",
     "saveFailed": "Ce navigateur n'a pas pu enregistrer l'image",
     "diagram": "Diagramme"
+  },
+  "sidePanel": {
+    "expand": "Agrandir",
+    "restore": "Rétablir la taille",
+    "resize": "Glisser pour redimensionner (double-clic pour la moitié)"
   }
 }

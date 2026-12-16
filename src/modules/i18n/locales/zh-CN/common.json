@@ -24,7 +24,9 @@
     "git": "源代码管理",
     "tasks": "任务",
     "browser": "浏览器",
-    "computer": "计算机"
+    "computer": "计算机",
+    "plugins": "插件",
+    "more": "更多"
   },
   "status": {
     "loading": "加载中...",
@@ -321,5 +323,10 @@
     "close": "关闭",
     "saveFailed": "此浏览器无法保存图片",
     "diagram": "图示"
+  },
+  "sidePanel": {
+    "expand": "放大",
+    "restore": "恢复大小",
+    "resize": "拖动调整大小（双击恢复一半）"
   }
 }

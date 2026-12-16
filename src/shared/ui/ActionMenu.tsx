@@ -39,7 +39,7 @@ type ActionMenuProps = {
   onOpenChange?: (open: boolean) => void;
 };
 
-/** Used by the mcp and sidebar modules for the "…" overflow menu on a server or session row. */
+/** Used by the mcp, sidebar and project-workspace modules for the "…" overflow menu on a server row, a session row or the top tab bar. */
 export function ActionMenu({
   label,
   items,
@@ -114,12 +114,19 @@ export function ActionMenu({
       return;
     }
 
-    const closeOnViewportChange = () => setMenuOpen(false);
-    window.addEventListener('resize', closeOnViewportChange);
-    window.addEventListener('scroll', closeOnViewportChange, true);
+    const closeOnResize = () => setMenuOpen(false);
+    // 단추가 함께 움직이는 스크롤에만 닫는다. 답변이 흐르는 동안 대화가 저절로
+    // 내려가도 다른 곳의 메뉴가 닫히면 고를 수가 없다.
+    const closeOnScroll = (event: Event) => {
+      if (event.target instanceof Node && event.target.contains(triggerRef.current)) {
+        setMenuOpen(false);
+      }
+    };
+    window.addEventListener('resize', closeOnResize);
+    window.addEventListener('scroll', closeOnScroll, true);
     return () => {
-      window.removeEventListener('resize', closeOnViewportChange);
-      window.removeEventListener('scroll', closeOnViewportChange, true);
+      window.removeEventListener('resize', closeOnResize);
+      window.removeEventListener('scroll', closeOnScroll, true);
     };
   }, [isOpen, portal, setMenuOpen]);
 

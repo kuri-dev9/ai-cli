@@ -104,6 +104,7 @@
           "src/shared/userSettings.ts",
           "src/shared/fontSettings.ts",
           "src/shared/chatWidth.ts",
+          "src/shared/workspaceTabs.ts",
           "src/shared/chatDrafts.ts",
           "src/shared/sessionAttention.ts",
           "src/shared/sessionEvents.ts",

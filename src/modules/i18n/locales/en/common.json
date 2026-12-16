@@ -24,7 +24,9 @@
     "git": "Source Control",
     "tasks": "Tasks",
     "browser": "Browser",
-    "computer": "Computer"
+    "computer": "Computer",
+    "plugins": "Plugins",
+    "more": "More"
   },
   "status": {
     "loading": "Loading...",
@@ -451,5 +453,10 @@
     "close": "Close",
     "saveFailed": "This browser could not save the image",
     "diagram": "Diagram"
+  },
+  "sidePanel": {
+    "expand": "Expand",
+    "restore": "Restore size",
+    "resize": "Drag to resize (double-click for half)"
   }
 }

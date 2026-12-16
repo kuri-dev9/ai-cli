@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ArrowLeft, X } from 'lucide-react';
 
 import { ChatInterface } from '@/modules/chat';
 import { RoomInterface, RoomSessionNotice } from '@/modules/rooms';
@@ -8,7 +7,7 @@ import { FileTree } from '@/modules/file-tree';
 import { StandaloneShell } from '@/modules/standalone-shell';
 import { GitPanel } from '@/modules/git-panel';
 import { insertIntoComposer } from '@/shared/sessionEvents';
-import { PluginTabContent } from '@/modules/plugins';
+import { PluginTabContent, usePlugins } from '@/modules/plugins';
 import { BrowserUsePanel, useBrowserUseEnabled } from '@/modules/browser-use';
 import { usePaletteOpsRegister } from '@/modules/command-palette';
 import { TaskMasterPanel, useTaskMasterProjectSync, useTasksSettings } from '@/modules/task-master';
@@ -21,13 +20,16 @@ import type { CodeEditorDiffInfo } from '@/shared/types';
 import { useMediaFolders } from '@/shared/hooks/useMediaFolders';
 import { useIsPlainChatView, useRoomIndexSync, useRoomMembership } from '@/shared/hooks/useRoomIndex';
 import WorkspaceHeader from '@/modules/project-workspace/WorkspaceHeader';
+import WorkspaceSidePanel from '@/modules/project-workspace/WorkspaceSidePanel';
 import WorkspaceStateView from '@/modules/project-workspace/WorkspaceStateView';
 import WorkspaceErrorBoundary from '@/modules/project-workspace/WorkspaceErrorBoundary';
 
-/** 데스크톱에서 탭 대신 오른쪽 절반에 여는 화면. */
-type SidePanelTab = 'files' | 'git';
+/** 데스크톱에서 탭 대신 대화 오른쪽 패널에 여는 화면. */
+type SidePanelTab = Extract<AppTab, 'files' | 'git' | `plugin:${string}`>;
 
-const isSidePanelTab = (tab: AppTab): tab is SidePanelTab => tab === 'files' || tab === 'git';
+const isSidePanelTab = (tab: AppTab): tab is SidePanelTab => (
+  tab === 'files' || tab === 'git' || tab.startsWith('plugin:')
+);
 
 type WorkspaceMainProps = {
   selectedProject: Project | null;
@@ -147,11 +149,13 @@ function WorkspaceMain({
   }, [handleFileOpen]);
   const openDocument = useFileOpenResolver(selectedProject, handleDocumentOpen);
 
-  // 파일과 소스 관리는 데스크톱에서 탭을 바꾸지 않고, 지금 화면(채팅·셸 등)
-  // 오른쪽 절반에 띄운다. 크게 볼 일이 없어 대화를 보면서 곁에 두는 편이 낫다.
+  // 파일·소스 관리·플러그인은 데스크톱에서 탭을 바꾸지 않고, 지금 화면(채팅·셸 등)
+  // 오른쪽 패널에 띄운다. 폭은 경계선을 끌어 바꾸고, 크게 보기를 누르면 화면을 채운다. 크게 볼 일이 없어 대화를 보면서 곁에 두는 편이 낫다.
   // 모바일은 폭이 모자라 예전처럼 화면 전체로 연다.
   const [sidePanel, setSidePanel] = useState<SidePanelTab | null>(null);
-  // 오른쪽 패널을 여는 동안 왼쪽에 남길 화면. 파일·소스 관리가 아닌 마지막 탭이다.
+  // 패널이 왼쪽 화면을 덮고 크게 보이는지.
+  const [sidePanelExpanded, setSidePanelExpanded] = useState(false);
+  // 오른쪽 패널을 여는 동안 왼쪽에 남길 화면. 패널에 여는 화면이 아닌 마지막 탭이다.
   const lastMainTabRef = useRef<AppTab>(isSidePanelTab(activeTab) ? 'chat' : activeTab);
   const useSplitPanels = !isMobile;
 
@@ -166,15 +170,35 @@ function WorkspaceMain({
       setSidePanel((current) => (current === target ? null : target));
       return;
     }
+    setSidePanelExpanded(false);
     setActiveTab(target);
   }, [activeTab, setActiveTab, useSplitPanels]);
 
-  // 명령 팔레트, 저장된 마지막 탭 등 다른 길로 파일·소스 관리 탭이 열려도
+  const closeSidePanel = useCallback(() => {
+    setSidePanel(null);
+    setSidePanelExpanded(false);
+  }, []);
+
+  // 다른 대화나 탭으로 옮기면 크게 보기를 푼다. 그대로 두면 옮겨 간 화면이 가려진다.
+  useEffect(() => {
+    setSidePanelExpanded(false);
+  }, [activeTab, selectedSession?.id, newSessionTrigger]);
+
+  // 열어 둔 플러그인을 끄거나 지우면 빈 패널이 남지 않게 닫는다.
+  const { plugins, loading: pluginsLoading, pluginsError } = usePlugins();
+  const sidePanelPluginName = sidePanel?.startsWith('plugin:') ? sidePanel.slice('plugin:'.length) : null;
+  const sidePanelPlugin = plugins.find((plugin) => plugin.enabled && plugin.name === sidePanelPluginName);
+  const isSidePanelPluginGone = Boolean(sidePanelPluginName && !sidePanelPlugin && !pluginsLoading && !pluginsError);
+  useEffect(() => {
+    if (isSidePanelPluginGone) closeSidePanel();
+  }, [closeSidePanel, isSidePanelPluginGone]);
+
   const handlePluginInsert = useCallback((text: string) => {
     insertIntoComposer(text);
     selectTab('chat');
   }, [selectTab]);
 
+  // 명령 팔레트, 저장된 마지막 탭 등 다른 길로 패널에 여는 탭이 열려도
   // 데스크톱에서는 오른쪽 패널로 돌린다.
   useEffect(() => {
     if (!isSidePanelTab(activeTab)) {
@@ -252,7 +276,7 @@ function WorkspaceMain({
       />
 
       <div className="flex min-h-0 flex-1 overflow-hidden">
-        <div className={`flex min-h-0 min-w-[200px] flex-col overflow-hidden ${editorExpanded ? 'hidden' : ''} flex-1`}>
+        <div className={`flex min-h-0 min-w-[200px] flex-col overflow-hidden ${editorExpanded || (useSplitPanels && sidePanel && sidePanelExpanded) ? 'hidden' : ''} flex-1`}>
           <div className={`h-full ${activeTab === 'chat' ? 'block' : 'hidden'}`}>
             <WorkspaceErrorBoundary showDetails>
               {roomHostSessionId ? (
@@ -353,32 +377,17 @@ function WorkspaceMain({
         </div>
 
         {useSplitPanels && sidePanel && (
-          <div className={`flex min-h-0 w-1/2 min-w-[320px] shrink-0 flex-col border-l border-border ${editorExpanded ? 'hidden' : ''}`}>
-            <div className="flex flex-shrink-0 items-center justify-between border-b border-border/60 px-3 py-1.5">
-              {editorInSidePanel ? (
-                <button
-                  type="button"
-                  onClick={handleCloseEditor}
-                  className="inline-flex items-center gap-1 rounded-md px-1 text-xs font-medium text-muted-foreground hover:text-foreground"
-                >
-                  <ArrowLeft className="h-3.5 w-3.5" />
-                  {t(sidePanel === 'files' ? 'tabs.files' : 'tabs.git')}
-                </button>
-              ) : (
-                <span className="text-xs font-medium text-muted-foreground">
-                  {t(sidePanel === 'files' ? 'tabs.files' : 'tabs.git')}
-                </span>
-              )}
-              <button
-                type="button"
-                onClick={() => setSidePanel(null)}
-                aria-label={t('buttons.close')}
-                title={t('buttons.close')}
-                className="rounded-md p-1 text-muted-foreground hover:bg-accent hover:text-foreground"
-              >
-                <X className="h-3.5 w-3.5" />
-              </button>
-            </div>
+          <WorkspaceSidePanel
+            panelId={sidePanel}
+            title={sidePanelPluginName
+              ? sidePanelPlugin?.displayName ?? sidePanelPluginName
+              : t(sidePanel === 'files' ? 'tabs.files' : 'tabs.git')}
+            isHidden={editorExpanded}
+            isExpanded={sidePanelExpanded}
+            onToggleExpand={() => setSidePanelExpanded((expanded) => !expanded)}
+            onClose={closeSidePanel}
+            onBack={editorInSidePanel ? handleCloseEditor : null}
+          >
             {editorInSidePanel && editingFile && (
               <div className="min-h-0 flex-1 overflow-hidden">
                 <CodeEditor
@@ -394,6 +403,13 @@ function WorkspaceMain({
             <div className={`min-h-0 flex-1 overflow-hidden ${editorInSidePanel ? 'hidden' : ''}`}>
               {sidePanel === 'files' ? (
                 <FileTree selectedProject={selectedProject} onFileOpen={handleWorkspaceFileOpen} />
+              ) : sidePanelPluginName ? (
+                <PluginTabContent
+                  pluginName={sidePanelPluginName}
+                  selectedProject={selectedProject}
+                  selectedSession={selectedSession}
+                  onInsertIntoComposer={handlePluginInsert}
+                />
               ) : (
                 <GitPanel
                   selectedProject={selectedProject}
@@ -404,7 +420,7 @@ function WorkspaceMain({
                 />
               )}
             </div>
-          </div>
+          </WorkspaceSidePanel>
         )}
 
         {/* 한 번 열면 계속 마운트된 채로 둔다. 에디터를 열면 가려질 뿐이라

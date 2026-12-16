@@ -24,7 +24,9 @@
     "git": "Quellcodeverwaltung",
     "tasks": "Aufgaben",
     "browser": "Browser",
-    "computer": "Computer"
+    "computer": "Computer",
+    "plugins": "Plugins",
+    "more": "Mehr"
   },
   "status": {
     "loading": "Lädt...",
@@ -291,5 +293,10 @@
     "close": "Schließen",
     "saveFailed": "Dieser Browser konnte das Bild nicht speichern",
     "diagram": "Diagramm"
+  },
+  "sidePanel": {
+    "expand": "Vergrößern",
+    "restore": "Größe wiederherstellen",
+    "resize": "Ziehen, um die Größe zu ändern (Doppelklick für die Hälfte)"
   }
 }
