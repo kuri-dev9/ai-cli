@@ -500,8 +500,8 @@
   },
   "pluginSettings": {
     "title": "Плагины",
-    "description": "Расширяйте интерфейс с помощью кастомных плагинов. Установите из git или добавьте папку в ~/.claude-code-ui/plugins/",
-    "installPlaceholder": "https://github.com/user/my-plugin",
+    "description": "Расширяйте интерфейс с помощью кастомных плагинов. Установите из git или укажите путь к папке на этом компьютере, чтобы подключить её напрямую.",
+    "installPlaceholder": "https://github.com/user/my-plugin или ~/proj/my-plugin",
     "installButton": "Установить",
     "installing": "Установка…",
     "securityWarning": "Устанавливайте только те плагины, исходный код которых вы проверили или от авторов, которым вы доверяете.",
@@ -512,6 +512,16 @@
     "uninstallPlugin": "Удалить плагин",
     "confirmUninstall": "Нажмите еще раз для подтверждения",
     "confirmUninstallMessage": "Удалить {{name}}? Это действие нельзя отменить.",
+    "browseFolder": "Выбрать папку",
+    "link": "Подключить",
+    "sections": {
+      "foundTitle": "Найдено на этом компьютере",
+      "foundDescription": "Найдено в папках зарегистрированных проектов. Нажмите, чтобы подключить напрямую."
+    },
+    "linkedFolder": "Моя папка",
+    "reloadLinked": "Перезагрузить изменения",
+    "confirmUnlinkMessage": "Отключить {{name}}? Ваша папка не будет удалена.",
+    "unlink": "Отключить",
     "cancel": "Отмена",
     "remove": "Удалить",
     "updateFailed": "Ошибка обновления",
@@ -530,7 +540,7 @@
     "morePlugins": "Ещё",
     "enable": "Включить",
     "disable": "Выключить",
-    "installAriaLabel": "URL git-репозитория плагина",
+    "installAriaLabel": "URL git-репозитория или путь к локальной папке плагина",
     "tab": "вкладка",
     "runningStatus": "запущен"
   },

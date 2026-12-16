@@ -159,7 +159,11 @@ export function scanPlugins() {
   const seenNames = new Set();
 
   for (const entry of entries) {
-    if (!entry.isDirectory()) continue;
+    // 링크는 사용자가 연결한 로컬 폴더다. 끊어진 링크는 건너뛴다.
+    let linkedPath = null;
+    if (entry.isSymbolicLink()) {
+      try { linkedPath = fs.realpathSync(path.join(pluginsDir, entry.name)); } catch { continue; }
+    } else if (!entry.isDirectory()) continue;
     // Skip transient temp directories from in-progress installs
     if (entry.name.startsWith('.tmp-')) continue;
 
@@ -215,6 +219,7 @@ export function scanPlugins() {
         enabled: config[manifest.name]?.enabled !== false, // enabled by default
         dirName: entry.name,
         repoUrl,
+        linkedPath,
       });
     } catch (err) {
       console.warn(`[Plugins] Failed to read manifest for ${entry.name}:`, err.message);
@@ -434,6 +439,9 @@ export async function uninstallPlugin(name) {
   if (!pluginDir) {
     throw new Error(`Plugin "${name}" not found`);
   }
+
+  // 연결한 폴더는 링크만 지운다. 원본은 사용자의 작업 폴더다.
+  if (fs.lstatSync(pluginDir).isSymbolicLink()) fs.unlinkSync(pluginDir);
 
   // On Windows, file handles may be released slightly after process exit.
   // Retry a few times with a short delay before giving up.

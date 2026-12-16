@@ -31,6 +31,7 @@ import { escapeRegExp } from '@/modules/chat/utils/chatFormatting';
 import { useSessionMentions } from '@/modules/chat/hooks/useSessionMentions';
 import { useFileMentions } from '@/modules/chat/hooks/useFileMentions';
 import { useInputHistory } from '@/modules/chat/hooks/useInputHistory';
+import { COMPOSER_INSERT_EVENT } from '@/shared/sessionEvents';
 import { isPromptPrefixCommand, useSlashCommands } from '@/modules/chat/hooks/useSlashCommands';
 
 type UseChatComposerStateArgs = {
@@ -331,6 +332,23 @@ export function useChatComposerState({
   const setInputFromHistory = useCallback((value: string) => {
     setInput(value);
     inputValueRef.current = value;
+  }, [setInput]);
+  useEffect(() => {
+    const handleInsert = (event: Event) => {
+      const { detail: text } = event as CustomEvent<string>;
+      // 쓰던 글을 지우지 않고 뒤에 잇는다.
+      const current = inputValueRef.current;
+      const next = `${current}${current && !/\s$/.test(current) ? ' ' : ''}${text}`;
+      setInput(next);
+      inputValueRef.current = next;
+      // 채팅 탭이 다시 보인 뒤에야 초점을 받을 수 있다.
+      window.requestAnimationFrame(() => {
+        textareaRef.current?.focus();
+        textareaRef.current?.setSelectionRange(next.length, next.length);
+      });
+    };
+    window.addEventListener(COMPOSER_INSERT_EVENT, handleInsert);
+    return () => window.removeEventListener(COMPOSER_INSERT_EVENT, handleInsert);
   }, [setInput]);
   const { recordSentMessage, handleHistoryKeyDown } = useInputHistory({
     setInput: setInputFromHistory,

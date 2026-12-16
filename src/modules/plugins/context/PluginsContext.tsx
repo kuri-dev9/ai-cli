@@ -8,6 +8,8 @@ import type { Plugin } from '@/shared/types';
 type PluginsContextValue = {
   plugins: Plugin[];
   loading: boolean;
+  /** 플러그인마다 업데이트·다시 불러오기가 끝난 횟수. 열려 있는 탭이 새 코드로 다시 뜨게 한다. */
+  pluginRevisions: Record<string, number>;
   pluginsError: string | null;
   refreshPlugins: () => Promise<void>;
   installPlugin: (url: string) => Promise<{ success: boolean; error?: string }>;
@@ -15,6 +17,12 @@ type PluginsContextValue = {
   updatePlugin: (name: string) => Promise<{ success: boolean; error?: string }>;
   togglePlugin: (name: string, enabled: boolean) => Promise<{ success: boolean; error: string | null }>;
 };
+
+/** 서버 오류는 `{ error: { message } }` 객체로도, 예전처럼 문자열로도 온다. */
+function readErrorMessage(data: any, fallback: string): string {
+  const message = data?.error?.message || data?.details || data?.error;
+  return typeof message === 'string' && message ? message : fallback;
+}
 
 const PluginsContext = createContext<PluginsContextValue | null>(null);
 
@@ -30,6 +38,8 @@ export function usePlugins() {
 export function PluginsProvider({ children }: { children: ReactNode }) {
   const [plugins, setPlugins] = useState<Plugin[]>([]);
   const [loading, setLoading] = useState(true);
+  // 업데이트해도 entry 이름은 그대로라, 탭이 바뀐 것을 알 수 있게 횟수를 센다.
+  const [pluginRevisions, setPluginRevisions] = useState<Record<string, number>>({});
   const [pluginsError, setPluginsError] = useState<string | null>(null);
 
   const refreshPlugins = useCallback(async () => {
@@ -43,7 +53,7 @@ export function PluginsProvider({ children }: { children: ReactNode }) {
         let errorMessage = `Failed to fetch plugins (${res.status})`;
         try {
           const data = await res.json();
-          errorMessage = data.details || data.error || errorMessage;
+          errorMessage = readErrorMessage(data, errorMessage);
         } catch {
           errorMessage = res.statusText || errorMessage;
         }
@@ -70,7 +80,7 @@ export function PluginsProvider({ children }: { children: ReactNode }) {
         await refreshPlugins();
         return { success: true };
       }
-      return { success: false, error: data.details || data.error || 'Install failed' };
+      return { success: false, error: readErrorMessage(data, 'Install failed') };
     } catch (err) {
       return { success: false, error: err instanceof Error ? err.message : 'Install failed' };
     }
@@ -84,7 +94,7 @@ export function PluginsProvider({ children }: { children: ReactNode }) {
         await refreshPlugins();
         return { success: true };
       }
-      return { success: false, error: data.details || data.error || 'Uninstall failed' };
+      return { success: false, error: readErrorMessage(data, 'Uninstall failed') };
     } catch (err) {
       return { success: false, error: err instanceof Error ? err.message : 'Uninstall failed' };
     }
@@ -96,9 +106,10 @@ export function PluginsProvider({ children }: { children: ReactNode }) {
       const data = await res.json();
       if (res.ok) {
         await refreshPlugins();
+        setPluginRevisions((previous) => ({ ...previous, [name]: (previous[name] ?? 0) + 1 }));
         return { success: true };
       }
-      return { success: false, error: data.details || data.error || 'Update failed' };
+      return { success: false, error: readErrorMessage(data, 'Update failed') };
     } catch (err) {
       return { success: false, error: err instanceof Error ? err.message : 'Update failed' };
     }
@@ -111,7 +122,7 @@ export function PluginsProvider({ children }: { children: ReactNode }) {
         let errorMessage = `Toggle failed (${res.status})`;
         try {
           const data = await res.json();
-          errorMessage = data.details || data.error || errorMessage;
+          errorMessage = readErrorMessage(data, errorMessage);
         } catch {
           // response body wasn't JSON, use status text
           errorMessage = res.statusText || errorMessage;
@@ -128,8 +139,8 @@ export function PluginsProvider({ children }: { children: ReactNode }) {
   // Built once per change: an inline object would re-render every consumer on
   // any render of this provider.
   const value = useMemo(
-    () => ({ plugins, loading, pluginsError, refreshPlugins, installPlugin, uninstallPlugin, updatePlugin, togglePlugin }),
-    [installPlugin, loading, plugins, pluginsError, refreshPlugins, togglePlugin, uninstallPlugin, updatePlugin],
+    () => ({ plugins, loading, pluginRevisions, pluginsError, refreshPlugins, installPlugin, uninstallPlugin, updatePlugin, togglePlugin }),
+    [installPlugin, loading, pluginRevisions, plugins, pluginsError, refreshPlugins, togglePlugin, uninstallPlugin, updatePlugin],
   );
 
   return (

@@ -5,6 +5,7 @@ import { beforeEach, test, vi } from 'vitest';
 
 import { useChatComposerState } from '@/modules/chat/hooks/useChatComposerState';
 import { readDraftText, resetChatDrafts, writeDraftText } from '@/shared/chatDrafts';
+import { insertIntoComposer } from '@/shared/sessionEvents';
 import type { PermissionMode, Project, ProjectSession } from '@/shared/types';
 
 /**
@@ -159,4 +160,15 @@ test('clearing the composer clears that session\'s stored draft', async () => {
   });
 
   assert.equal(readDraftText('session-a'), '');
+});
+
+test('플러그인이 넣은 글은 쓰던 글 뒤에 이어지고 그 대화의 초안으로 남는다', async () => {
+  const view = renderComposer({ id: 'session-a' });
+  await act(async () => insertIntoComposer('linear.app 디자인으로 '));
+  assert.equal(view.result.current.input, 'linear.app 디자인으로 ');
+
+  await act(async () => view.result.current.setInput('화면은'));
+  await act(async () => insertIntoComposer('notion 디자인으로 '));
+  assert.equal(view.result.current.input, '화면은 notion 디자인으로 ');
+  assert.equal(readDraftText('session-a'), '화면은 notion 디자인으로 ');
 });

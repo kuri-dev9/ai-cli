@@ -500,8 +500,8 @@
   },
   "pluginSettings": {
     "title": "Plugin",
-    "description": "Estendi l'interfaccia con plugin personalizzati. Installa da git o inserisci una cartella in ~/.claude-code-ui/plugins/",
-    "installPlaceholder": "https://github.com/utente/mio-plugin",
+    "description": "Estendi l'interfaccia con plugin personalizzati. Installa da git o inserisci il percorso di una cartella di questo computer per collegarla direttamente.",
+    "installPlaceholder": "https://github.com/utente/mio-plugin o ~/proj/my-plugin",
     "installButton": "Installa",
     "installing": "Installazione…",
     "securityWarning": "Installa solo plugin di cui hai verificato il codice sorgente o di autori di cui ti fidi.",
@@ -512,6 +512,16 @@
     "uninstallPlugin": "Disinstalla plugin",
     "confirmUninstall": "Clicca di nuovo per confermare",
     "confirmUninstallMessage": "Rimuovere {{name}}? Questa azione non può essere annullata.",
+    "browseFolder": "Sfoglia cartelle",
+    "link": "Collega",
+    "sections": {
+      "foundTitle": "Trovati su questo computer",
+      "foundDescription": "Trovati nelle cartelle dei progetti registrati. Fai clic per collegarli direttamente."
+    },
+    "linkedFolder": "La mia cartella",
+    "reloadLinked": "Ricarica le modifiche",
+    "confirmUnlinkMessage": "Scollegare {{name}}? La tua cartella non verrà eliminata.",
+    "unlink": "Scollega",
     "cancel": "Annulla",
     "remove": "Rimuovi",
     "updateFailed": "Aggiornamento fallito",
@@ -536,7 +546,7 @@
     "morePlugins": "Altri",
     "enable": "Abilita",
     "disable": "Disabilita",
-    "installAriaLabel": "URL repository git del plugin",
+    "installAriaLabel": "URL del repository git o percorso della cartella locale del plugin",
     "tab": "scheda",
     "runningStatus": "in esecuzione"
   },

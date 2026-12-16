@@ -22,6 +22,7 @@ export function createPluginsRouter(service: ReturnType<typeof createPluginsServ
     };
 
   router.get('/', respond(() => service.list()));
+  router.get('/linkable', respond(() => service.listLinkable()));
   router.get('/:name/manifest', respond((req) => service.getManifest(routeParameter(req.params.name))));
   router.get('/:name/assets/*', async (req, res, next) => {
     try {

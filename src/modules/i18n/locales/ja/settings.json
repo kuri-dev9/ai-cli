@@ -500,8 +500,8 @@
   },
   "pluginSettings": {
     "title": "プラグイン",
-    "description": "カスタムプラグインでインターフェースを拡張します。gitからインストールするか、~/.claude-code-ui/plugins/ にフォルダを配置してください。",
-    "installPlaceholder": "https://github.com/user/my-plugin",
+    "description": "カスタムプラグインでインターフェースを拡張します。gitからインストールするか、このコンピュータのフォルダパスを入力して直接接続できます。",
+    "installPlaceholder": "https://github.com/user/my-plugin または ~/proj/my-plugin",
     "installButton": "インストール",
     "installing": "インストール中…",
     "securityWarning": "信頼できる作成者のプラグイン、またはソースコードを確認済みのプラグインのみをインストールしてください。",
@@ -512,6 +512,16 @@
     "uninstallPlugin": "プラグインを削除",
     "confirmUninstall": "クリックして確定",
     "confirmUninstallMessage": "{{name}} を削除しますか？この操作は取り消せません。",
+    "browseFolder": "フォルダを探す",
+    "link": "接続",
+    "sections": {
+      "foundTitle": "このコンピュータで見つかったプラグイン",
+      "foundDescription": "登録済みのプロジェクトフォルダで見つかりました。クリックするとすぐに接続します。"
+    },
+    "linkedFolder": "マイフォルダ",
+    "reloadLinked": "変更を再読み込み",
+    "confirmUnlinkMessage": "{{name}} の接続を解除しますか？元のフォルダは削除されません。",
+    "unlink": "接続を解除",
     "cancel": "キャンセル",
     "remove": "削除",
     "updateFailed": "アップデートに失敗しました",
@@ -530,7 +540,7 @@
     "morePlugins": "詳細",
     "enable": "有効にする",
     "disable": "無効にする",
-    "installAriaLabel": "プラグインのgitリポジトリURL",
+    "installAriaLabel": "プラグインのgitリポジトリURLまたはローカルフォルダのパス",
     "tab": "タブ",
     "runningStatus": "実行中"
   },

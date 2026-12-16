@@ -3,6 +3,11 @@ import path from 'node:path';
 
 import mime from 'mime-types';
 
+import { projectsDb } from '@/modules/database/index.js';
+
+import {
+  findLinkablePlugins, isLocalPluginPath, linkPluginFolder, readLinkedPlugin,
+} from './linked-plugins.service.js';
 import {
   getPluginDir, getPluginsConfig, getPluginsDir, installPluginFromGit,
   resolvePluginAssetPath, savePluginsConfig, scanPlugins, uninstallPlugin, updatePluginFromGit,
@@ -20,6 +25,8 @@ const pluginsService = createPluginsService({
   assetIsFile: (assetPath) => { try { return fs.statSync(assetPath).isFile(); } catch { return false; } },
   contentType: (assetPath) => mime.lookup(assetPath) || 'application/octet-stream',
   install: installPluginFromGit,
+  isLocalPath: isLocalPluginPath, linkFolder: linkPluginFolder, readLinked: readLinkedPlugin,
+  findLinkable: () => findLinkablePlugins(projectsDb.getProjectPaths().map((project) => project.project_path)),
   update: updatePluginFromGit,
   uninstall: async (pluginName) => { await uninstallPlugin(pluginName); },
   startServer: startPluginServer,

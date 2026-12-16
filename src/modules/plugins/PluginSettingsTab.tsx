@@ -8,6 +8,7 @@ import {
   Clock,
   Download,
   ExternalLink,
+  FolderOpen,
   Github,
   GitBranch,
   Loader2,
@@ -21,7 +22,9 @@ import {
 } from 'lucide-react';
 
 import { usePlugins } from '@/modules/plugins/context/PluginsContext';
-import type { Plugin } from '@/shared/types';
+import { useLinkablePlugins } from '@/modules/plugins/hooks/useLinkablePlugins';
+import { FolderBrowserModal } from '@/modules/project-creation-wizard';
+import type { LinkablePlugin, Plugin } from '@/shared/types';
 import PluginIcon from '@/modules/plugins/PluginIcon';
 
 const STARTER_PLUGIN_URL = 'https://github.com/cloudcli-ai/cloudcli-plugin-starter';
@@ -220,6 +223,7 @@ function PluginCard({
   updateError,
 }: PluginCardProps) {
   const { t } = useTranslation('settings');
+  const updateLabel = t(plugin.linkedPath ? 'pluginSettings.reloadLinked' : 'pluginSettings.pullLatest');
   const accentColor = plugin.enabled
     ? 'bg-emerald-500'
     : 'bg-muted-foreground/20';
@@ -270,6 +274,16 @@ function PluginCard({
                     {plugin.author}
                   </span>
                 )}
+                {plugin.linkedPath && (
+                  <span
+                    title={plugin.linkedPath}
+                    className="inline-flex min-w-0 items-center gap-1 text-xs text-muted-foreground/60"
+                  >
+                    <FolderOpen className="h-3 w-3 flex-shrink-0" />
+                    <span className="flex-shrink-0">{t('pluginSettings.linkedFolder')}</span>
+                    <span className="truncate">{plugin.linkedPath}</span>
+                  </span>
+                )}
                 {plugin.repoUrl && (
                   <a
                     href={plugin.repoUrl}
@@ -291,9 +305,9 @@ function PluginCard({
           <div className="flex flex-shrink-0 items-center gap-2">
             <button
               onClick={onUpdate}
-              disabled={updating || !plugin.repoUrl}
-              title={plugin.repoUrl ? t('pluginSettings.pullLatest') : t('pluginSettings.noGitRemote')}
-              aria-label={t('pluginSettings.pullLatest')}
+              disabled={updating || !(plugin.linkedPath || plugin.repoUrl)}
+              title={plugin.linkedPath || plugin.repoUrl ? updateLabel : t('pluginSettings.noGitRemote')}
+              aria-label={updateLabel}
               className="rounded p-1.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:opacity-40"
             >
               {updating ? (
@@ -323,7 +337,7 @@ function PluginCard({
         {confirmingUninstall && (
           <div className="mt-3 flex items-center justify-between gap-3 rounded border border-red-200 bg-red-50 px-3 py-2 dark:border-red-800/50 dark:bg-red-950/30">
             <span className="text-sm text-red-600 dark:text-red-400">
-              {t('pluginSettings.confirmUninstallMessage', { name: plugin.displayName })}
+              {t(plugin.linkedPath ? 'pluginSettings.confirmUnlinkMessage' : 'pluginSettings.confirmUninstallMessage', { name: plugin.displayName })}
             </span>
             <div className="flex gap-1.5">
               <button
@@ -336,7 +350,7 @@ function PluginCard({
                 onClick={onUninstall}
                 className="rounded border border-red-300 px-2.5 py-1 text-sm font-medium text-red-600 transition-colors hover:bg-red-100 dark:border-red-700 dark:text-red-400 dark:hover:bg-red-900/30"
               >
-                {t('pluginSettings.remove')}
+                {t(plugin.linkedPath ? 'pluginSettings.unlink' : 'pluginSettings.remove')}
               </button>
             </div>
           </div>
@@ -450,6 +464,37 @@ function PluginRecommendationCard({
   );
 }
 
+/* ─── Linkable Plugin Card ──────────────────────────────────────────────── */
+function LinkablePluginCard({ plugin, onLink, linking, disabled }: {
+  plugin: LinkablePlugin;
+  onLink: () => void;
+  linking: boolean;
+  disabled: boolean;
+}) {
+  const { t } = useTranslation('settings');
+  return (
+    <div className="flex items-center justify-between gap-3 rounded-lg border border-dashed border-border bg-card p-4">
+      <div className="min-w-0">
+        <p className="text-sm font-semibold text-foreground">{plugin.displayName}</p>
+        {plugin.description && <p className="mt-1 text-sm leading-snug text-muted-foreground">{plugin.description}</p>}
+        <p title={plugin.path} className="mt-1 flex items-center gap-1 text-xs text-muted-foreground/60">
+          <FolderOpen className="h-3 w-3 flex-shrink-0" />
+          <span className="truncate">{plugin.path}</span>
+        </p>
+      </div>
+      <button
+        onClick={onLink}
+        disabled={disabled}
+        aria-label={`${t('pluginSettings.link')} ${plugin.displayName}`}
+        className="flex flex-shrink-0 items-center gap-1.5 rounded-md bg-foreground px-4 py-2 text-sm font-medium text-background transition-opacity hover:opacity-90 disabled:opacity-50"
+      >
+        {linking ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <FolderOpen className="h-3.5 w-3.5" />}
+        {t('pluginSettings.link')}
+      </button>
+    </div>
+  );
+}
+
 /* ─── Main Component ────────────────────────────────────────────────────── */
 /** Rendered by the settings module as its Plugins tab, for installing, updating and toggling plugins. */
 export default function PluginSettingsTab() {
@@ -457,7 +502,13 @@ export default function PluginSettingsTab() {
   const { plugins, loading, installPlugin, uninstallPlugin, updatePlugin, togglePlugin } =
     usePlugins();
 
+  const linkablePlugins = useLinkablePlugins(plugins);
+
   const [gitUrl, setGitUrl] = useState('');
+  // 연결할 폴더를 고르는 창이 열려 있는지.
+  const [browsingFolders, setBrowsingFolders] = useState(false);
+  // 지금 연결하고 있는 폴더. 찾은 카드 중 어느 것에 진행 표시를 보일지 정한다.
+  const [linkingPath, setLinkingPath] = useState<string | null>(null);
   const [installing, setInstalling] = useState(false);
   const [installingRecommendation, setInstallingRecommendation] = useState<string | null>(null);
   const [installError, setInstallError] = useState<string | null>(null);
@@ -475,17 +526,24 @@ export default function PluginSettingsTab() {
     setUpdatingPlugins((prev) => { const next = new Set(prev); next.delete(name); return next; });
   };
 
-  const handleInstall = async () => {
-    if (!gitUrl.trim()) return;
+  const handleInstall = async (source = gitUrl.trim()) => {
+    if (!source) return;
     setInstalling(true);
     setInstallError(null);
-    const result = await installPlugin(gitUrl.trim());
+    const result = await installPlugin(source);
     if (result.success) {
       setGitUrl('');
     } else {
       setInstallError(result.error || t('pluginSettings.installFailed'));
     }
     setInstalling(false);
+  };
+
+  const handleLinkFolder = async (folder: string) => {
+    setBrowsingFolders(false);
+    setLinkingPath(folder);
+    await handleInstall(folder);
+    setLinkingPath(null);
   };
 
   const handleInstallRecommendation = async (recommendation: PluginRecommendation) => {
@@ -571,9 +629,16 @@ export default function PluginSettingsTab() {
         <p className="text-sm text-muted-foreground">
           {t('pluginSettings.description')}
         </p>
+        {/* space-y 여백이 화면을 덮는 창을 밀어 내리지 않게 이 안에 둔다. */}
+        <FolderBrowserModal
+          isOpen={browsingFolders}
+          autoAdvanceOnSelect={false}
+          onClose={() => setBrowsingFolders(false)}
+          onFolderSelected={(folder) => void handleLinkFolder(folder)}
+        />
       </div>
 
-      {/* Install from Git — compact */}
+      {/* git 주소로 설치하거나 로컬 폴더를 연결한다 */}
       <div className="flex items-center gap-0 overflow-hidden rounded-lg border border-border bg-card">
         <span className="flex-shrink-0 pl-3 pr-1 text-muted-foreground/40">
           <GitBranch className="h-3.5 w-3.5" />
@@ -593,7 +658,15 @@ export default function PluginSettingsTab() {
           }}
         />
         <button
-          onClick={handleInstall}
+          onClick={() => setBrowsingFolders(true)}
+          disabled={installing}
+          className="flex flex-shrink-0 items-center gap-1.5 border-l border-border px-3 py-2.5 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:opacity-40"
+        >
+          <FolderOpen className="h-3.5 w-3.5" />
+          {t('pluginSettings.browseFolder')}
+        </button>
+        <button
+          onClick={() => void handleInstall()}
           disabled={installing || !gitUrl.trim()}
           className="flex-shrink-0 border-l border-border bg-foreground px-4 py-2.5 text-sm font-medium text-background transition-opacity hover:opacity-90 disabled:opacity-30"
         >
@@ -624,6 +697,23 @@ export default function PluginSettingsTab() {
         </div>
       ) : (
         <div className="space-y-4">
+          {linkablePlugins.length > 0 && (
+            <RecommendationSection
+              title={t('pluginSettings.sections.foundTitle')}
+              description={t('pluginSettings.sections.foundDescription')}
+            >
+              {linkablePlugins.map((plugin) => (
+                <LinkablePluginCard
+                  key={plugin.path}
+                  plugin={plugin}
+                  onLink={() => void handleLinkFolder(plugin.path)}
+                  linking={linkingPath === plugin.path}
+                  disabled={installing}
+                />
+              ))}
+            </RecommendationSection>
+          )}
+
           {hasOfficialSection && (
             <RecommendationSection
               title={t('pluginSettings.sections.officialTitle')}

@@ -10,6 +10,8 @@ type PluginTabContentProps = {
   pluginName: string;
   selectedProject: Project | null;
   selectedSession: ProjectSession | null;
+  /** 플러그인이 넘긴 글을 지금 대화의 입력창에 넣고 채팅을 보인다. */
+  onInsertIntoComposer: (text: string) => void;
 };
 
 type PluginContext = {
@@ -48,16 +50,21 @@ export default function PluginTabContent({
   pluginName,
   selectedProject,
   selectedSession,
+  onInsertIntoComposer,
 }: PluginTabContentProps) {
   const { t } = useTranslation();
   const containerRef = useRef<HTMLDivElement>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const { isDarkMode } = useTheme();
-  const { plugins } = usePlugins();
+  const { plugins, pluginRevisions } = usePlugins();
+  const revision = pluginRevisions[pluginName] ?? 0;
 
   // Stable refs so effects don't need context values in their dep arrays
   const contextRef = useRef<PluginContext>(buildContext(isDarkMode, selectedProject, selectedSession));
   const contextCallbacksRef = useRef<Set<(ctx: PluginContext) => void>>(new Set());
+
+  const insertIntoComposerRef = useRef(onInsertIntoComposer);
+  insertIntoComposerRef.current = onInsertIntoComposer;
 
   const moduleRef = useRef<any>(null);
 
@@ -114,6 +121,11 @@ export default function PluginTabContent({
             if (!res.ok) throw new Error(`RPC error ${res.status}`);
             return res.json();
           },
+
+          /** 입력창에 넣기만 한다. 보낼지는 사용자가 정한다. */
+          insertIntoComposer(text: string): void {
+            if (typeof text === 'string' && text) insertIntoComposerRef.current(text);
+          },
         };
 
         await mod.mount?.(container, pluginHostApi);
@@ -135,7 +147,7 @@ export default function PluginTabContent({
       contextCallbacks.clear();
       moduleRef.current = null;
     };
-  }, [pluginName, plugin?.entry, plugin?.enabled]); // re-mount when plugin or enabled state changes
+  }, [pluginName, plugin?.entry, plugin?.enabled, revision]); // re-mount when plugin, its code or enabled state changes
 
   return (
     <div className="relative h-full w-full overflow-auto">

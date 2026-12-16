@@ -1,4 +1,5 @@
 // @ts-nocheck -- subprocess records are narrowed at the Plugins composition boundary.
+import fs from 'fs';
 import path from 'path';
 
 // cross-spawn: drop-in spawn with Windows .cmd/PATHEXT resolution.
@@ -63,10 +64,12 @@ export function startPluginServer(name, pluginDir, serverEntry) {
 
   const startPromise = new Promise((resolve, reject) => {
 
-    const serverPath = path.join(pluginDir, serverEntry);
+    // 연결한 폴더는 링크라서, 플러그인이 보는 경로(argv·cwd)가 원본과 어긋나지 않게 푼다.
+    const realPluginDir = fs.realpathSync(pluginDir);
+    const serverPath = path.join(realPluginDir, serverEntry);
 
     const pluginProcess = spawn('node', [serverPath], {
-      cwd: pluginDir,
+      cwd: realPluginDir,
       env: buildPluginEnv(name),
       stdio: ['ignore', 'pipe', 'pipe'],
     });

@@ -500,8 +500,8 @@
   },
   "pluginSettings": {
     "title": "Plugins",
-    "description": "Erweitere die Oberfläche mit eigenen Plugins. Installiere sie von Git oder lege einen Ordner in ~/.claude-code-ui/plugins/ ab.",
-    "installPlaceholder": "https://github.com/benutzer/mein-plugin",
+    "description": "Erweitere die Oberfläche mit eigenen Plugins. Installiere sie von Git oder gib einen Ordnerpfad auf diesem Computer an, um ihn direkt zu verknüpfen.",
+    "installPlaceholder": "https://github.com/benutzer/mein-plugin oder ~/proj/my-plugin",
     "installButton": "Installieren",
     "installing": "Wird installiert…",
     "securityWarning": "Installiere nur Plugins, deren Quellcode du geprüft hast oder die von Autoren stammen, denen du vertraust.",
@@ -512,6 +512,16 @@
     "uninstallPlugin": "Plugin deinstallieren",
     "confirmUninstall": "Zum Bestätigen erneut klicken",
     "confirmUninstallMessage": "{{name}} entfernen? Das kann nicht rückgängig gemacht werden.",
+    "browseFolder": "Ordner suchen",
+    "link": "Verknüpfen",
+    "sections": {
+      "foundTitle": "Auf diesem Computer gefunden",
+      "foundDescription": "In deinen registrierten Projektordnern gefunden. Klicke, um direkt zu verknüpfen."
+    },
+    "linkedFolder": "Mein Ordner",
+    "reloadLinked": "Änderungen neu laden",
+    "confirmUnlinkMessage": "{{name}} trennen? Dein Ordner wird nicht gelöscht.",
+    "unlink": "Trennen",
     "cancel": "Abbrechen",
     "remove": "Entfernen",
     "updateFailed": "Update fehlgeschlagen",
@@ -530,7 +540,7 @@
     "morePlugins": "Mehr",
     "enable": "Aktivieren",
     "disable": "Deaktivieren",
-    "installAriaLabel": "Git-Repository-URL des Plugins",
+    "installAriaLabel": "Git-Repository-URL oder lokaler Ordnerpfad des Plugins",
     "tab": "Tab",
     "runningStatus": "läuft"
   },

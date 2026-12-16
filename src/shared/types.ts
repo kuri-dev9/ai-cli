@@ -1132,7 +1132,12 @@ export type Plugin = {
   serverRunning: boolean;
   dirName: string;
   repoUrl: string | null;
+  /** 복사하지 않고 연결한 로컬 폴더의 실제 경로. 설치한 플러그인은 null이다. */
+  linkedPath: string | null;
 };
+
+/** 등록된 프로젝트 폴더에서 찾은, 아직 연결하지 않은 플러그인. 설정의 플러그인 탭이 한 번에 연결할 카드로 보인다. */
+export type LinkablePlugin = Pick<Plugin, 'name' | 'displayName' | 'description'> & { path: string };
 
 // ---------------------------
 

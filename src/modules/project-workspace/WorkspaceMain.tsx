@@ -7,6 +7,7 @@ import { RoomInterface, RoomSessionNotice } from '@/modules/rooms';
 import { FileTree } from '@/modules/file-tree';
 import { StandaloneShell } from '@/modules/standalone-shell';
 import { GitPanel } from '@/modules/git-panel';
+import { insertIntoComposer } from '@/shared/sessionEvents';
 import { PluginTabContent } from '@/modules/plugins';
 import { BrowserUsePanel, useBrowserUseEnabled } from '@/modules/browser-use';
 import { usePaletteOpsRegister } from '@/modules/command-palette';
@@ -169,6 +170,11 @@ function WorkspaceMain({
   }, [activeTab, setActiveTab, useSplitPanels]);
 
   // 명령 팔레트, 저장된 마지막 탭 등 다른 길로 파일·소스 관리 탭이 열려도
+  const handlePluginInsert = useCallback((text: string) => {
+    insertIntoComposer(text);
+    selectTab('chat');
+  }, [selectTab]);
+
   // 데스크톱에서는 오른쪽 패널로 돌린다.
   useEffect(() => {
     if (!isSidePanelTab(activeTab)) {
@@ -340,6 +346,7 @@ function WorkspaceMain({
                 pluginName={activeTab.replace('plugin:', '')}
                 selectedProject={selectedProject}
                 selectedSession={selectedSession}
+                onInsertIntoComposer={handlePluginInsert}
               />
             </div>
           )}

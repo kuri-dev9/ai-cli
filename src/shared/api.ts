@@ -730,6 +730,8 @@ export const api = {
 
   plugins: {
     list: () => get('/api/plugins'),
+    // 등록된 프로젝트 폴더에서 찾은, 아직 연결하지 않은 플러그인.
+    linkable: () => get('/api/plugins/linkable'),
     install: (url: string) => post('/api/plugins/install', { url }),
     uninstall: (name: string) => del(`/api/plugins/${encodeURIComponent(name)}`),
     update: (name: string) => post(`/api/plugins/${encodeURIComponent(name)}/update`),

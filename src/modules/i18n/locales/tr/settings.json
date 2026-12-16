@@ -501,8 +501,8 @@
   },
   "pluginSettings": {
     "title": "Eklentiler",
-    "description": "Arayüzü özel eklentilerle genişlet. Git'ten yükle veya ~/.claude-code-ui/plugins/ klasörüne bir dizin bırak.",
-    "installPlaceholder": "https://github.com/kullanici/benim-eklentim",
+    "description": "Arayüzü özel eklentilerle genişlet. Git'ten yükle veya bu bilgisayardaki bir klasörün yolunu girerek doğrudan bağla.",
+    "installPlaceholder": "https://github.com/kullanici/benim-eklentim veya ~/proj/my-plugin",
     "installButton": "Yükle",
     "installing": "Yükleniyor…",
     "securityWarning": "Yalnızca kaynak kodunu incelediğin veya güvendiğin geliştiricilerin eklentilerini yükle.",
@@ -513,6 +513,16 @@
     "uninstallPlugin": "Eklentiyi kaldır",
     "confirmUninstall": "Onaylamak için tekrar tıkla",
     "confirmUninstallMessage": "{{name}} kaldırılsın mı? Bu işlem geri alınamaz.",
+    "browseFolder": "Klasör bul",
+    "link": "Bağla",
+    "sections": {
+      "foundTitle": "Bu bilgisayarda bulunanlar",
+      "foundDescription": "Kayıtlı proje klasörlerinde bulundu. Doğrudan bağlamak için tıkla."
+    },
+    "linkedFolder": "Klasörüm",
+    "reloadLinked": "Değişiklikleri yeniden yükle",
+    "confirmUnlinkMessage": "{{name}} bağlantısı kesilsin mi? Klasörün silinmez.",
+    "unlink": "Bağlantıyı kes",
     "cancel": "İptal",
     "remove": "Kaldır",
     "updateFailed": "Güncelleme başarısız",
@@ -537,7 +547,7 @@
     "morePlugins": "Daha Fazla",
     "enable": "Etkinleştir",
     "disable": "Devre Dışı Bırak",
-    "installAriaLabel": "Eklenti git deposu URL'si",
+    "installAriaLabel": "Eklentinin git deposu URL'si veya yerel klasör yolu",
     "tab": "sekme",
     "runningStatus": "çalışıyor"
   },
