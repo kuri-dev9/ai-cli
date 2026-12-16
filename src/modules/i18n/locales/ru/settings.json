@@ -617,6 +617,10 @@
     "deleteDescription": "Он исчезнет везде, где используется. Исходная папка сохраняется в ~/.cloudcli/skill-backups.",
     "useSkill": "Использовать {{name}}",
     "useEverywhere": "Использовать во всех проектах",
+    "on": "вкл.",
+    "off": "выкл.",
+    "folderOnly": "Там, где выключено, навык работает только в папке {{folder}}.",
+    "power": "Навык",
     "allProjects": "Все проекты",
     "editor": {
       "createTitle": "Новый навык",

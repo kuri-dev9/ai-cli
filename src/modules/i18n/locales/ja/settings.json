@@ -617,6 +617,10 @@
     "deleteDescription": "このスキルを使うすべての場所から消えます。元のフォルダーは ~/.cloudcli/skill-backups にバックアップされます。",
     "useSkill": "{{name}}を使う",
     "useEverywhere": "すべてのプロジェクトで使う",
+    "on": "オン",
+    "off": "オフ",
+    "folderOnly": "オフのほうでは {{folder}} フォルダーの中でだけ使えます。",
+    "power": "スキル",
     "allProjects": "すべてのプロジェクト",
     "editor": {
       "createTitle": "新しいスキル",

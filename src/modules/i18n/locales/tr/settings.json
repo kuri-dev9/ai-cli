@@ -624,6 +624,10 @@
     "deleteDescription": "Kullanıldığı her yerden kaldırılır. Özgün klasör ~/.cloudcli/skill-backups içine yedeklenir.",
     "useSkill": "{{name}} kullan",
     "useEverywhere": "Tüm projelerde kullan",
+    "on": "açık",
+    "off": "kapalı",
+    "folderOnly": "Kapalı olanda yalnızca {{folder}} klasöründe çalışır.",
+    "power": "Beceri",
     "allProjects": "Tüm projeler",
     "editor": {
       "createTitle": "Yeni beceri",

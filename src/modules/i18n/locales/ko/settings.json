@@ -1090,6 +1090,10 @@
     "deleteDescription": "이 스킬을 쓰는 모든 곳에서 사라집니다. 원래 폴더는 ~/.cloudcli/skill-backups에 백업됩니다.",
     "useSkill": "{{name}} 사용",
     "useEverywhere": "모든 프로젝트에서 쓰기",
+    "on": "켜짐",
+    "off": "꺼짐",
+    "folderOnly": "꺼진 쪽에서는 {{folder}} 폴더 안에서만 쓸 수 있습니다.",
+    "power": "스킬 사용",
     "allProjects": "모든 프로젝트",
     "editor": {
       "createTitle": "새 스킬",

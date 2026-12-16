@@ -4,7 +4,7 @@ import path from 'node:path';
 
 import matter from 'gray-matter';
 
-import { projectsDb } from '@/modules/database/index.js';
+import { appConfigDb, projectsDb } from '@/modules/database/index.js';
 import { readCliSkills } from '@/modules/providers/services/cli-skills.service.js';
 import type { CliSkill } from '@/modules/providers/services/cli-skills.service.js';
 import type { SkillCli } from '@/modules/providers/services/disabled-skills.service.js';
@@ -21,6 +21,13 @@ import {
 
 const SKILL_FILE = 'SKILL.md';
 const MAX_LISTED_FILES = 200;
+const SKILL_CLIS = ['claude', 'codex'] as const;
+
+/**
+ * "모든 프로젝트에서 쓰기"를 이미 정한 스킬과 CLI. 기본값은 켜짐이며 여기에 없는 것에만 한 번
+ * 적용한다. 그래서 사용자가 끈 것은 다시 켜지지 않는다.
+ */
+type EverywhereDecisions = Record<string, SkillCli[]>;
 
 /** 스킬 폴더를 두는 자리 하나. */
 type SkillRoot = {
@@ -53,6 +60,8 @@ type LibrarySkill = {
 type SkillLibraryDependencies = {
   readProjectPaths: () => string[];
   readCliSkills: (provider: SkillCli, cwd: string) => Promise<CliSkill[]>;
+  readDecisions: () => string | null;
+  writeDecisions: (value: string) => void;
   now: () => Date;
 };
 
@@ -169,7 +178,7 @@ export function createSkillLibrary(dependencies: SkillLibraryDependencies) {
       folder,
       path: skillPath,
       editable: Boolean(source),
-      providers: (['claude', 'codex'] as const).filter((provider) => installs.some((install) => install.provider === provider)),
+      providers: SKILL_CLIS.filter((provider) => installs.some((install) => install.provider === provider)),
       everywhere,
     };
   };
@@ -220,13 +229,77 @@ export function createSkillLibrary(dependencies: SkillLibraryDependencies) {
     }
   };
 
+  let knownDecisions: EverywhereDecisions = {};
+  const readDecisions = (): EverywhereDecisions => {
+    const raw = dependencies.readDecisions();
+    // 저장소를 잠깐 못 읽어도 빈 값이 온다. 그때 빈 것으로 보면 꺼 둔 스킬이 다시 켜진다.
+    if (raw) knownDecisions = JSON.parse(raw) as EverywhereDecisions;
+    return { ...knownDecisions };
+  };
+  const writeDecisions = (next: EverywhereDecisions): void => {
+    knownDecisions = next;
+    dependencies.writeDecisions(JSON.stringify(next));
+  };
+  const markDecided = (id: string, providers: readonly SkillCli[]): void => {
+    const decisions = readDecisions();
+    writeDecisions({ ...decisions, [id]: [...new Set([...(decisions[id] ?? []), ...providers])] });
+  };
+  const forgetDecision = (id: string): void => {
+    const { [id]: _forgotten, ...rest } = readDecisions();
+    writeDecisions(rest);
+  };
+
+  const linkEverywhere = async (realDir: string, provider: SkillCli): Promise<void> => {
+    const root = userRoots().find((candidate) => candidate.provider === provider)!;
+    const target = path.join(root.dir, path.basename(realDir));
+    await requireFreePath(target);
+    await mkdir(root.dir, { recursive: true });
+    await symlink(realDir, target, 'dir');
+  };
+
+  /**
+   * 아직 정하지 않은 내 스킬을 모든 프로젝트에서 쓰게 한다. 이름이 겹치면 있던 것을 두고 건너뛴다.
+   * 그 이름이 비면 다음번에 켠다.
+   */
+  const applyDefaults = async (): Promise<void> => {
+    const decisions = readDecisions();
+    const installsByRealDir = [...await scan()].sort(([left], [right]) => left.localeCompare(right));
+    for (const [realDir, installs] of installsByRealDir) {
+      if (!installs.some((install) => !install.isLink)) continue;
+      // 워크트리는 원래 프로젝트의 사본이고 곧 지워진다. 여기에 걸면 끊어진 링크가 남는다.
+      if (/-worktrees\//.test(realDir)) continue;
+      for (const provider of SKILL_CLIS) {
+        if (decisions[realDir]?.includes(provider)) continue;
+        if (!installs.some((install) => !install.folder && install.provider === provider)) {
+          const sameName = userRoots().filter((root) => root.provider === provider).map((root) => path.join(root.dir, path.basename(realDir)));
+          if ((await Promise.all(sameName.map(exists))).some(Boolean)) continue;
+          await linkEverywhere(realDir, provider);
+        }
+        markDecided(realDir, [provider]);
+      }
+    }
+  };
+
+  // 화면 여러 곳이 한꺼번에 목록을 물어도 링크는 한 번만 건다.
+  let applying: Promise<void> | null = null;
+  const ensureDefaults = (): Promise<void> => {
+    applying ??= applyDefaults()
+      // 링크를 못 걸어도 목록은 보여야 한다.
+      .catch((error) => console.warn('[Skills] could not apply the default placement:', error))
+      .finally(() => { applying = null; });
+    return applying;
+  };
+
   return {
+    ensureDefaults,
+
     /** 설정 화면의 전체 목록. CLI 하나가 답하지 않아도 나머지는 보여 주고 그 이름을 `unavailable` 에 적는다. */
     async list(): Promise<{ skills: LibrarySkill[]; folders: string[]; unavailable: SkillCli[] }> {
+      await ensureDefaults();
       const installs = await scan();
       const own = await Promise.all([...installs].map(([realDir, entries]) => describe(realDir, entries)));
       const unavailable: SkillCli[] = [];
-      const bundled = await Promise.all((['claude', 'codex'] as const).map(async (provider) => {
+      const bundled = await Promise.all(SKILL_CLIS.map(async (provider) => {
         try {
           return await listBundled(provider, installs);
         } catch (error) {
@@ -245,6 +318,7 @@ export function createSkillLibrary(dependencies: SkillLibraryDependencies) {
       if (provider !== 'claude' && provider !== 'codex') {
         return providerSkillsService.listProviderSkills(provider, { workspacePath });
       }
+      await ensureDefaults();
       try {
         const skills = await dependencies.readCliSkills(provider, workspacePath || os.homedir());
         return skills
@@ -324,6 +398,9 @@ export function createSkillLibrary(dependencies: SkillLibraryDependencies) {
           await unlink(link.skillDir);
           await symlink(nextDir, nextLink(link), 'dir');
         }
+        const decided = readDecisions()[realDir];
+        forgetDecision(realDir);
+        if (decided) markDecided(nextDir, decided);
       }
       return { id: nextDir };
     },
@@ -384,6 +461,8 @@ export function createSkillLibrary(dependencies: SkillLibraryDependencies) {
           await mkdir(path.dirname(linkDir), { recursive: true });
           await symlink(realDir, linkDir, 'dir');
         }
+        // 쓸 곳과 쓸 AI 를 방금 사용자가 골랐으니 기본값을 덧씌우지 않는다.
+        markDecided(realDir, SKILL_CLIS);
         ids.push(realDir);
       }
       return { ids };
@@ -398,6 +477,7 @@ export function createSkillLibrary(dependencies: SkillLibraryDependencies) {
         if (install.isLink) await unlink(install.skillDir);
       }
       await rm(realDir, { recursive: true, force: true });
+      forgetDecision(realDir);
       return { backupPath };
     },
 
@@ -406,17 +486,14 @@ export function createSkillLibrary(dependencies: SkillLibraryDependencies) {
       const { realDir, installs } = await requireEditable(input.id);
       const placed = installs.filter((install) => !install.folder && install.provider === input.provider);
       if (input.enabled) {
-        if (placed.length > 0) return;
-        const root = userRoots().find((candidate) => candidate.provider === input.provider)!;
-        const target = path.join(root.dir, path.basename(realDir));
-        await requireFreePath(target);
-        await mkdir(root.dir, { recursive: true });
-        await symlink(realDir, target, 'dir');
+        if (placed.length === 0) await linkEverywhere(realDir, input.provider);
+        markDecided(realDir, [input.provider]);
         return;
       }
       if (placed.some((install) => !install.isLink)) {
         throw badRequest('원본이 공용 폴더에 있는 스킬입니다. 쓰지 않으려면 끄거나 삭제해 주세요.', 'SKILL_SOURCE_IS_GLOBAL', 409);
       }
+      markDecided(realDir, [input.provider]);
       for (const install of placed) await unlink(install.skillDir);
     },
   };
@@ -425,5 +502,7 @@ export function createSkillLibrary(dependencies: SkillLibraryDependencies) {
 export const skillLibraryService = createSkillLibrary({
   readProjectPaths: () => projectsDb.getProjectPaths().map((project) => project.project_path),
   readCliSkills,
+  readDecisions: () => appConfigDb.get('skill_everywhere_decisions'),
+  writeDecisions: (value) => appConfigDb.set('skill_everywhere_decisions', value),
   now: () => new Date(),
 });

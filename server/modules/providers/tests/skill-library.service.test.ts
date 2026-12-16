@@ -16,6 +16,8 @@ const entry = (name: string) => ({ content: markdown(name) });
 type Fixture = {
   home: string;
   project: string;
+  /** 등록된 프로젝트들. 처음에는 project 하나다. */
+  projects: string[];
   library: ReturnType<typeof createSkillLibrary>;
   write: (dir: string, name: string, extra?: string) => Promise<string>;
   cli: Record<'claude' | 'codex', CliSkill[] | Error>;
@@ -29,8 +31,12 @@ async function withLibrary(run: (fixture: Fixture) => Promise<void>): Promise<vo
   const project = path.join(home, 'work', 'app');
   await fs.mkdir(project, { recursive: true });
   const cli: Fixture['cli'] = { claude: [], codex: [] };
+  const projects = [project];
+  let decisions: string | null = null;
   const library = createSkillLibrary({
-    readProjectPaths: () => [project],
+    readDecisions: () => decisions,
+    writeDecisions: (value) => { decisions = value; },
+    readProjectPaths: () => projects,
     readCliSkills: async (provider) => {
       const skills = cli[provider];
       if (skills instanceof Error) throw skills;
@@ -45,7 +51,7 @@ async function withLibrary(run: (fixture: Fixture) => Promise<void>): Promise<vo
     return skillDir;
   };
   try {
-    await run({ home, project, library, write, cli });
+    await run({ home, project, projects, library, write, cli });
   } finally {
     (os as { homedir: () => string }).homedir = originalHomedir;
     await fs.rm(home, { recursive: true, force: true });
@@ -76,8 +82,8 @@ test('상위 폴더의 스킬까지 찾고, 링크로 이어진 것은 한 줄�
     const [bundled, forge, own] = skills;
     assert.deepEqual([bundled.origin, bundled.editable], ['bundled', false]);
     assert.deepEqual([forge.origin, forge.folder, forge.providers], ['folder', path.join(home, 'work'), ['claude', 'codex']]);
-    assert.deepEqual(forge.everywhere, {});
-    assert.deepEqual([own.origin, own.editable, own.everywhere], ['user', true, { claude: 'source' }]);
+    assert.deepEqual(forge.everywhere, { claude: 'link', codex: 'link' }, '정하지 않은 스킬은 기본으로 모두 켠다');
+    assert.deepEqual([own.origin, own.editable, own.everywhere], ['user', true, { claude: 'source', codex: 'link' }]);
     assert.ok(!folders.includes(home), '홈 폴더는 프로젝트 폴더로 치지 않는다');
     assert.deepEqual(unavailable, ['codex']);
   });
@@ -163,13 +169,52 @@ test('모든 프로젝트에서 쓰기는 링크만 걸고 풀며, 공용 폴더
     const link = path.join(home, '.claude', 'skills', 'forge');
     await library.setEverywhere({ id: source, provider: 'claude', enabled: true });
     assert.ok(await isLinkTo(link, source));
-    assert.deepEqual((await library.list()).skills[0].everywhere, { claude: 'link' });
+    assert.equal((await library.list()).skills[0].everywhere.claude, 'link');
     await library.setEverywhere({ id: source, provider: 'claude', enabled: false });
     await isGone(link);
     await fs.access(path.join(source, 'SKILL.md'));
 
     const mine = await write(path.join(home, '.claude', 'skills'), 'mine');
     await assert.rejects(library.setEverywhere({ id: mine, provider: 'claude', enabled: false }), { code: 'SKILL_SOURCE_IS_GLOBAL' });
+  });
+});
+
+test('기본으로 켜되, 사용자가 끈 것과 폴더를 골라 만든 것은 그대로 둔다', { concurrency: false }, async () => {
+  await withLibrary(async ({ home, project, library, write }) => {
+    const source = await write(path.join(home, 'work', '.claude', 'skills'), 'forge');
+    const [claudeLink, codexLink] = ['.claude', '.agents'].map((dir) => path.join(home, dir, 'skills', 'forge'));
+    // 채팅의 스킬 메뉴만 열어도 켜진다. 동시에 물어도 한 번만 건다.
+    await Promise.all([library.listUsable('claude', project), library.listUsable('codex', project), library.list()]);
+    assert.ok(await isLinkTo(claudeLink, source));
+    assert.ok(await isLinkTo(codexLink, source));
+
+    await library.setEverywhere({ id: source, provider: 'codex', enabled: false });
+    await library.list();
+    await isGone(codexLink);
+    assert.ok(await isLinkTo(claudeLink, source));
+    // 이름을 바꿔도 끈 것은 꺼진 채다.
+    await library.update({ id: source, name: 'renamed', description: 'x', body: '' });
+    await library.list();
+    await isGone(path.join(home, '.agents', 'skills', 'renamed'));
+
+    await library.create({ entries: [entry('local')], providers: ['claude'], folder: project });
+    const local = (await library.list()).skills.find((skill) => skill.name === 'local');
+    assert.deepEqual(local?.everywhere, {});
+  });
+});
+
+test('기본으로 켤 때 이름이 겹치면 있던 것을 두고, 워크트리의 사본은 건너뛴다', { concurrency: false }, async () => {
+  await withLibrary(async ({ home, projects, library, write }) => {
+    const worktree = path.join(home, 'work', 'app-worktrees', 'fix');
+    projects.push(worktree);
+    await write(path.join(worktree, '.claude', 'skills'), 'copied');
+    const mine = await write(path.join(home, '.claude', 'skills'), 'same');
+    const other = await write(path.join(home, 'work', 'app', '.claude', 'skills'), 'same');
+    await library.ensureDefaults();
+    assert.equal((await fs.lstat(mine)).isSymbolicLink(), false);
+    assert.ok(await isLinkTo(path.join(home, '.agents', 'skills', 'same'), mine));
+    await isGone(path.join(home, '.claude', 'skills', 'copied'));
+    assert.deepEqual((await library.list()).skills.find((skill) => skill.id === other)?.everywhere, {});
   });
 });
 

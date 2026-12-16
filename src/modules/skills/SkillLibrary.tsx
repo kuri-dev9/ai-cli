@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { ChevronRight, FolderOpen, Loader2, Pencil, Plus, RefreshCw, Search, Trash2 } from 'lucide-react';
+import { Check, ChevronRight, FolderOpen, Loader2, Pencil, Plus, RefreshCw, Search, Trash2, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
 import { useSkillLibrary } from '@/modules/skills/hooks/useSkillLibrary';
@@ -78,27 +78,36 @@ export default function SkillLibrary() {
             {skill.description || t('skillLibrary.noDescription')}
           </p>
           {canPlace && (
-            <div className="flex flex-wrap items-center gap-1.5 pt-0.5 text-xs text-muted-foreground">
-              <span>{t('skillLibrary.useEverywhere')}</span>
-              {PROVIDERS.map((provider) => {
-                const placed = Boolean(skill.everywhere[provider]);
-                return (
-                  <button
-                    key={provider}
-                    type="button"
-                    aria-pressed={placed}
-                    aria-label={`${t('skillLibrary.useEverywhere')} ${PROVIDER_LABELS[provider]}`}
-                    disabled={busy || skill.everywhere[provider] === 'source'}
-                    onClick={() => void runAction(() => setEverywhere(skill, provider, !placed))}
-                    className={cn(
-                      'rounded-full border px-2 py-0.5 transition-colors disabled:cursor-default',
-                      placed ? 'border-primary/40 bg-primary/10 text-foreground' : 'border-border hover:bg-accent',
-                    )}
-                  >
-                    {PROVIDER_LABELS[provider]}
-                  </button>
-                );
-              })}
+            <div className="space-y-1 pt-1 text-xs text-muted-foreground">
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span>{t('skillLibrary.useEverywhere')}</span>
+                {PROVIDERS.map((provider) => {
+                  const placed = Boolean(skill.everywhere[provider]);
+                  const StateIcon = placed ? Check : X;
+                  return (
+                    <button
+                      key={provider}
+                      type="button"
+                      aria-pressed={placed}
+                      aria-label={`${t('skillLibrary.useEverywhere')} ${PROVIDER_LABELS[provider]}`}
+                      disabled={busy || skill.everywhere[provider] === 'source'}
+                      onClick={() => void runAction(() => setEverywhere(skill, provider, !placed))}
+                      className={cn(
+                        'inline-flex items-center gap-1 rounded-full border px-2 py-0.5 transition-colors disabled:cursor-default',
+                        placed
+                          ? 'border-primary bg-primary font-medium text-primary-foreground'
+                          : 'border-dashed border-border bg-transparent hover:bg-accent',
+                      )}
+                    >
+                      <StateIcon className="h-3 w-3" aria-hidden="true" />
+                      {PROVIDER_LABELS[provider]} {t(placed ? 'skillLibrary.on' : 'skillLibrary.off')}
+                    </button>
+                  );
+                })}
+              </div>
+              {skill.folder && PROVIDERS.some((provider) => !skill.everywhere[provider]) && (
+                <p>{t('skillLibrary.folderOnly', { folder: skill.folder.split('/').at(-1) })}</p>
+              )}
             </div>
           )}
         </div>
@@ -116,8 +125,10 @@ export default function SkillLibrary() {
               </button>
             </>
           )}
-          <span className="ml-2">
+          {/* 이 스위치는 스킬 자체를 켜고 끈다. 왼쪽의 "모든 프로젝트에서 쓰기"와 헷갈리지 않게 이름을 붙인다. */}
+          <span className="ml-2 flex flex-col items-center gap-0.5 text-[11px] text-muted-foreground">
             <Switch checked={enabled} onChange={(value) => setEnabled(skill, value)} ariaLabel={t('skillLibrary.useSkill', { name: skill.name })} />
+            <span aria-hidden="true">{t('skillLibrary.power')}</span>
           </span>
         </div>
       </li>

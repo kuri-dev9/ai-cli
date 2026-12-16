@@ -84,6 +84,9 @@ test('새 스킬은 따옴표가 든 설명도 올바른 머리글로 보낸다'
 test('모든 프로젝트에서 쓰기를 켜고, 지우기는 물어본 뒤에만 한다', async () => {
   render(<SkillLibrary />);
   const row = await ownRow();
+  assert.ok(row.getByText('Claude 꺼짐'));
+  assert.ok(row.getByText('Codex 켜짐'));
+  assert.ok(row.getByText(/p 폴더 안에서만/));
   fireEvent.click(row.getByRole('button', { name: /Claude/ }));
   await waitFor(() => assert.deepEqual(server.setEverywhere.mock.calls[0][0], { id: SKILLS[0].id, provider: 'claude', enabled: true }));
 

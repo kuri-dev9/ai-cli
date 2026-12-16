@@ -703,6 +703,10 @@
     "deleteDescription": "它会从所有使用的地方消失。原文件夹会备份到 ~/.cloudcli/skill-backups。",
     "useSkill": "使用 {{name}}",
     "useEverywhere": "在所有项目中使用",
+    "on": "已开启",
+    "off": "已关闭",
+    "folderOnly": "关闭的一方只能在 {{folder}} 文件夹内使用。",
+    "power": "启用技能",
     "allProjects": "所有项目",
     "editor": {
       "createTitle": "新建技能",

@@ -709,6 +709,10 @@
     "deleteDescription": "Desaparecerá de todos los lugares donde se usa. La carpeta original se guarda en ~/.cloudcli/skill-backups.",
     "useSkill": "Usar {{name}}",
     "useEverywhere": "Usar en todos los proyectos",
+    "on": "activado",
+    "off": "desactivado",
+    "folderOnly": "Donde está desactivado, solo funciona dentro de la carpeta {{folder}}.",
+    "power": "Skill",
     "allProjects": "Todos los proyectos",
     "editor": {
       "createTitle": "Nueva skill",
