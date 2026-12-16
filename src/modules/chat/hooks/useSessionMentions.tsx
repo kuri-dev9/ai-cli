@@ -22,6 +22,8 @@ type UseSessionMentionsOptions = {
   textareaRef: RefObject<HTMLTextAreaElement>;
   /** 지금 대화. 목록에서 뺀다. */
   currentSessionId?: string | null;
+  /** 토큰을 넣고 커서를 옮겼을 때 부른다. 같은 입력창의 파일 고르기도 새 커서 자리를 알아야 한다. */
+  onCaretChange?: (caret: number) => void;
 };
 
 /** 입력창이 그리는 데 필요한 것. ChatComposer 가 받는다. */
@@ -40,9 +42,9 @@ export type SessionMentionController = {
 /**
  * 입력창에서 `#` 로 다른 대화를 고르고, 사이드바에서 끌어온 대화를 받는다.
  *
- * 넣는 글은 `@제목(#번호)` 이라 사람이 다른 대화에 가서 주소를 가져올 필요가 없다.
+ * 넣는 글은 `@프로젝트 · 제목(#번호)` 이라 사람이 다른 대화에 가서 주소를 가져올 필요가 없다.
  */
-export function useSessionMentions({ input, setInput, textareaRef, currentSessionId }: UseSessionMentionsOptions) {
+export function useSessionMentions({ input, setInput, textareaRef, currentSessionId, onCaretChange }: UseSessionMentionsOptions) {
   const [cursorPosition, setCursorPosition] = useState(0);
   // 받아 온 대화 목록. `loaded` 가 false 면 아직 한 번도 받지 못했다.
   const [targetsState, setTargetsState] = useState<{ items: SignalTarget[]; loaded: boolean }>({ items: [], loaded: false });
@@ -105,13 +107,14 @@ export function useSessionMentions({ input, setInput, textareaRef, currentSessio
 
   const placeCaret = useCallback((caret: number) => {
     setCursorPosition(caret);
+    onCaretChange?.(caret);
     requestAnimationFrame(() => {
       const textarea = textareaRef.current;
       if (!textarea) return;
       textarea.focus();
       textarea.setSelectionRange(caret, caret);
     });
-  }, [textareaRef]);
+  }, [textareaRef, onCaretChange]);
 
   const select = useCallback((target: SignalTarget) => {
     if (!activeMention) return;

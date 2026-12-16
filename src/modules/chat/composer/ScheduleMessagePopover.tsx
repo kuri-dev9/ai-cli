@@ -29,7 +29,7 @@ type ScheduleMessagePopoverProps = {
 const MAX_TARGET_RESULTS = 8;
 
 function describeTarget(target: SignalTarget): string {
-  return `${target.title || '(untitled)'}`;
+  return [target.projectLabel, target.title || '(untitled)'].filter(Boolean).join(' · ');
 }
 
 function matchesTarget(target: SignalTarget, query: string): boolean {
@@ -37,6 +37,7 @@ function matchesTarget(target: SignalTarget, query: string): boolean {
   if (!wanted) return true;
   return target.title.toLowerCase().includes(wanted)
     || target.projectName.toLowerCase().includes(wanted)
+    || target.projectLabel.toLowerCase().includes(wanted)
     || target.shortId.includes(wanted);
 }
 
@@ -157,7 +158,7 @@ export function ScheduleMessagePopover({ disabled, onSchedule, sourceSessionId }
               <ComposerMenuItem
                 label={target ? describeTarget(target) : t('schedule.target.current')}
                 description={target
-                  ? `${target.isRoom ? `${t('schedule.target.room')} · ` : ''}${target.projectName} #${target.shortId}`
+                  ? `${target.isRoom ? `${t('schedule.target.room')} · ` : ''}${target.provider} #${target.shortId}`
                   : t('schedule.target.change')}
                 isSelected={false}
                 role="menuitem"
@@ -189,7 +190,7 @@ export function ScheduleMessagePopover({ disabled, onSchedule, sourceSessionId }
                       <ComposerMenuItem
                         key={candidate.sessionId}
                         label={describeTarget(candidate)}
-                        description={`${candidate.isRoom ? `${t('schedule.target.room')} · ` : ''}${candidate.projectName} · ${candidate.provider} #${candidate.shortId}`}
+                        description={`${candidate.isRoom ? `${t('schedule.target.room')} · ` : ''}${candidate.provider} #${candidate.shortId}`}
                         isSelected={target?.sessionId === candidate.sessionId}
                         onSelect={() => { setTarget(candidate); setPickerOpen(false); }}
                       />

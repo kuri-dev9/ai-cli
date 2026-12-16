@@ -4,8 +4,8 @@ import { useTranslation } from 'react-i18next';
 import type { SessionMentionController } from '@/modules/chat/hooks/useSessionMentions';
 
 /**
- * 입력창에서 `#` 를 쳤을 때 뜨는 대화 목록. 다른 프로젝트의 대화도 보이므로 프로젝트
- * 폴더·제공자·룸 여부를 함께 보여 준다. 일반 대화와 룸 입력창이 함께 쓴다.
+ * 입력창에서 `#` 를 쳤을 때 뜨는 대화 목록. 제목은 첫 질문이라 `안녕` 처럼 겹치기
+ * 쉬워 프로젝트 이름을 앞에 두고, 제공자·룸 여부를 함께 보여 준다. 일반 대화와 룸 입력창이 함께 쓴다.
  */
 export default function SessionMentionDropdown({ controller }: { controller: SessionMentionController }) {
   const { t } = useTranslation('chat');
@@ -62,12 +62,11 @@ export default function SessionMentionDropdown({ controller }: { controller: Ses
               controller.select(target);
             }}
           >
-            <span className="min-w-0 flex-1 truncate text-sm font-medium">
-              {target.title || `#${target.shortId}`}
+            <span className="max-w-[45%] shrink-0 truncate text-sm font-medium">
+              {target.projectLabel || `#${target.shortId}`}
             </span>
+            <span className="min-w-0 flex-1 truncate text-sm text-muted-foreground">{target.title}</span>
             <span className="shrink-0 text-xs text-muted-foreground">
-              {target.projectName}
-              {' · '}
               {target.provider}
               {target.isRoom ? ` · ${t('input.sessionMention.room')}` : ''}
             </span>

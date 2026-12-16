@@ -72,7 +72,10 @@ export type SignalTarget = {
   sessionId: string;
   shortId: string;
   title: string;
+  /** 프로젝트 폴더 이름. */
   projectName: string;
+  /** 사이드바에 보이는 프로젝트 이름. 화면에는 이것을 쓴다. */
+  projectLabel: string;
   projectPath: string;
   provider: string;
   /** 룸이 된 대화. 보낸 글은 룸 메시지로 올라가 방장이 받는다. */

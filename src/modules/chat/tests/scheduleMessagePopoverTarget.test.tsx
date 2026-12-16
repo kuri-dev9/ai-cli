@@ -24,6 +24,7 @@ const target = (sessionId: string, title: string, projectPath: string, extra: Pa
   shortId: sessionId.slice(-8),
   title,
   projectName: projectPath.split('/').pop() ?? '',
+  projectLabel: projectPath.split('/').pop() ?? '',
   projectPath,
   provider: 'claude',
   isRoom: false,
@@ -45,12 +46,12 @@ describe('ScheduleMessagePopover 받을 대화 고르기', () => {
     fireEvent.click(screen.getByRole('button', { name: '이 메시지 예약' }));
     fireEvent.click(screen.getByText('다른 대화로 보내려면 누르세요'));
     // 지금 대화는 목록에 다시 나오지 않는다.
-    await waitFor(() => expect(screen.getByText('빌드봇')).toBeTruthy());
-    expect(screen.getByText(/룸 · alpha/)).toBeTruthy();
+    await waitFor(() => expect(screen.getByText('beta · 빌드봇')).toBeTruthy());
+    expect(screen.getByText('alpha · 팀 룸')).toBeTruthy();
 
     fireEvent.change(screen.getByPlaceholderText('제목·프로젝트·#번호로 찾기'), { target: { value: 'beta' } });
-    expect(screen.queryByText('팀 룸')).toBeNull();
-    fireEvent.click(screen.getByText('빌드봇'));
+    expect(screen.queryByText('alpha · 팀 룸')).toBeNull();
+    fireEvent.click(screen.getByText('beta · 빌드봇'));
     fireEvent.click(screen.getByText('지금 보내기'));
 
     expect(onSchedule).toHaveBeenCalledTimes(1);

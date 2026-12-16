@@ -11,24 +11,24 @@ const project: Project = {
   fullPath: '/projects/my-project',
 };
 
-test('uses the selected session summary as the page title', () => {
+test('puts the project before the selected session summary', () => {
   const session: ProjectSession = {
     id: 'session-1',
     summary: 'Fix browser tab title',
     __provider: 'claude',
   };
 
-  assert.equal(getPageTitle(project, session), 'Fix browser tab title');
+  assert.equal(getPageTitle(project, session), 'My Project · Fix browser tab title');
 });
 
-test('uses the selected Cursor session name as the page title', () => {
+test('puts the project before the selected Cursor session name', () => {
   const session: ProjectSession = {
     id: 'session-1',
     name: 'Cursor session name',
     __provider: 'cursor',
   };
 
-  assert.equal(getPageTitle(project, session), 'Cursor session name');
+  assert.equal(getPageTitle(project, session), 'My Project · Cursor session name');
 });
 
 test('falls back to the project title when no session is selected', () => {

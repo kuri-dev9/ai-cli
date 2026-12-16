@@ -1,6 +1,6 @@
 import path from 'node:path';
 
-import { appConfigDb, roomsDb, scheduledMessagesDb, sessionsDb } from '@/modules/database/index.js';
+import { appConfigDb, projectsDb, roomsDb, scheduledMessagesDb, sessionsDb } from '@/modules/database/index.js';
 import type { ScheduledMessageRow } from '@/modules/database/index.js';
 import { parseSignalLines, shortSessionId } from '@/shared/schedule-time.js';
 
@@ -56,7 +56,10 @@ export type SignalTarget = {
   sessionId: string;
   shortId: string;
   title: string;
+  /** 프로젝트 폴더 이름. `프로젝트폴더/제목` 주소에 쓴다. */
   projectName: string;
+  /** 사이드바에 보이는 프로젝트 이름. 사용자가 바꾼 이름이 있으면 그것이다. */
+  projectLabel: string;
   projectPath: string;
   provider: string;
   /** 룸이 된 대화면 true. 신호는 룸 메시지로 올라가 방장이 받는다. */
@@ -75,6 +78,16 @@ function isRoomParticipantOnly(sessionId: string): boolean {
 
 /** 신호를 받을 수 있는 대화. 보관한 대화와 룸 참가자는 빠진다. */
 export function listSignalTargets(): SignalTarget[] {
+  // 대화는 많고 프로젝트는 적다. 같은 프로젝트의 이름을 대화마다 다시 묻지 않는다.
+  const labels = new Map<string, string>();
+  const labelOf = (projectPath: string | null): string => {
+    const key = projectPath ?? '';
+    const known = labels.get(key);
+    if (known !== undefined) return known;
+    const label = (projectPath && projectsDb.getCustomProjectName(projectPath)?.trim()) || projectNameOf(projectPath);
+    labels.set(key, label);
+    return label;
+  };
   return sessionsDb.getAllSessions()
     .filter((row) => !isRoomParticipantOnly(row.session_id))
     .map((row) => ({
@@ -82,6 +95,7 @@ export function listSignalTargets(): SignalTarget[] {
       shortId: shortSessionId(row.session_id),
       title: (row.custom_name ?? '').trim(),
       projectName: projectNameOf(row.project_path),
+      projectLabel: labelOf(row.project_path),
       projectPath: row.project_path ?? '',
       provider: row.provider,
       isRoom: Boolean(roomsDb.getRoomByHostSession(row.session_id)),
@@ -113,7 +127,7 @@ function describeMissingTarget(wanted: string): string {
 }
 
 /**
- * 입력창에서 고른 대화는 `제목(#번호)` 로 들어간다. 그 안의 번호가 대상이다 —
+ * 입력창에서 고른 대화는 `프로젝트 · 제목(#번호)` 로 들어간다. 그 안의 번호가 대상이다 —
  * 제목은 사람이 알아보라고 붙인 것이라 겹치거나 바뀌어도 상관없다.
  */
 function unwrapTitledAddress(wanted: string): string {

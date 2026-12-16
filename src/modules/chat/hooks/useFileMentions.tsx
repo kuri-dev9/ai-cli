@@ -3,6 +3,7 @@ import type { Dispatch, KeyboardEvent, RefObject, SetStateAction } from 'react';
 
 import { api } from '@/shared/api';
 import { escapeRegExp } from '@/modules/chat/utils/chatFormatting';
+import { isSessionMentionTokenAt } from '@/modules/chat/utils/sessionMentions';
 import type { Project } from '@/shared/types';
 
 type ProjectFileNode = {
@@ -106,7 +107,7 @@ export function useFileMentions({ selectedProject, input, setInput, textareaRef 
     }
 
     const textAfterAt = textBeforeCursor.slice(lastAtIndex + 1);
-    if (textAfterAt.includes(' ')) {
+    if (textAfterAt.includes(' ') || isSessionMentionTokenAt(input, lastAtIndex)) {
       setShowFileDropdown(false);
       setAtSymbolPosition(-1);
       return;

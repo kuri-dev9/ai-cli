@@ -209,18 +209,19 @@ export const getSessionTitle = (session: ProjectSession): string => {
 };
 
 /**
- * Builds the browser tab title for the current selection: the session title when one is
- * open, otherwise the project name, otherwise the app name.
+ * Builds the browser tab title for the current selection: the project then the session title
+ * when one is open (titles repeat across projects, and a narrow tab only shows the start), otherwise the project name, otherwise the app name.
  */
 export const getPageTitle = (
   selectedProject: Project | null,
   selectedSession: ProjectSession | null,
 ): string => {
+  const displayName = selectedProject?.displayName?.trim();
   if (selectedSession) {
-    return getSessionTitle(selectedSession);
+    const sessionTitle = getSessionTitle(selectedSession);
+    return displayName ? `${displayName} · ${sessionTitle}` : sessionTitle;
   }
 
-  const displayName = selectedProject?.displayName?.trim();
   return displayName ? `${displayName} - ${DEFAULT_PAGE_TITLE}` : DEFAULT_PAGE_TITLE;
 };
 

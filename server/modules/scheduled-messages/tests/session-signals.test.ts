@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 
-import { closeConnection, initializeDatabase, roomsDb, scheduledMessagesDb, sessionsDb, userDb } from '@/modules/database/index.js';
+import { closeConnection, initializeDatabase, projectsDb, roomsDb, scheduledMessagesDb, sessionsDb, userDb } from '@/modules/database/index.js';
 import {
   closeScheduledMessageDispatcher,
   dispatchDueScheduledMessages,
@@ -398,10 +398,18 @@ test('받은 쪽이 직접 회신 줄을 쓰면 자동 회신은 겹치지 않�
   });
 });
 
-test('입력창에서 고른 "@제목(#번호)" 는 괄호 안의 번호로 대상을 찾는다', async () => {
+test('입력창에서 고른 "@프로젝트 · 제목(#번호)" 는 괄호 안의 번호로 대상을 찾는다', async () => {
   await withSignalWorld(() => {
-    const resolved = resolveSignalTarget(`@아무 이름(#${shortSessionId(OTHER_PROJECT_TARGET)})`, SOURCE);
+    const resolved = resolveSignalTarget(`@아무 프로젝트 · 아무 이름(#${shortSessionId(OTHER_PROJECT_TARGET)})`, SOURCE);
     assert.equal(resolved.ok && resolved.target.sessionId, OTHER_PROJECT_TARGET);
+
+    // 화면에는 사용자가 바꾼 프로젝트 이름을 보인다. 주소에 쓰는 폴더 이름은 그대로다.
+    const before = listSignalTargets().find((target) => target.sessionId === OTHER_PROJECT_TARGET);
+    assert.ok(before);
+    assert.equal(before.projectLabel, before.projectName);
+    projectsDb.updateCustomProjectName(before.projectPath, '회의');
+    const renamed = listSignalTargets().find((target) => target.sessionId === OTHER_PROJECT_TARGET);
+    assert.deepEqual([renamed?.projectLabel, renamed?.projectName], ['회의', before.projectName]);
   });
 });
 

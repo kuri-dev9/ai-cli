@@ -3,8 +3,9 @@ import type { SignalTarget } from '@/shared/types';
 /**
  * 입력창에 다른 대화를 넣는 `#` 고르기와 사이드바 끌어다 놓기가 함께 쓰는 순수 함수.
  *
- * 넣는 글은 `@제목(#짧은번호)` 이다. 사람은 제목으로 알아보고, 서버와 AI 는 괄호 안의
- * `#번호` 로 대상을 찾는다. 제목이 없으면 `@#짧은번호` 만 넣는다.
+ * 넣는 글은 `@프로젝트 · 제목(#짧은번호)` 이다. 제목은 첫 질문이라 `안녕` 처럼 겹치기
+ * 쉬워 프로젝트를 앞에 둔다. 사람은 이름으로 알아보고, 서버와 AI 는 괄호 안의
+ * `#번호` 로 대상을 찾는다. 이름이 없으면 `@#짧은번호` 만 넣는다.
  */
 
 /** 사이드바 대화를 끌 때 싣는 전용 형식. 파일 끌어다 놓기와 섞이지 않는다. */
@@ -15,13 +16,16 @@ export type DraggedSession = {
   sessionId: string;
   shortId: string;
   title: string;
-  projectName: string;
+  /** 사이드바에 보이는 프로젝트 이름. */
+  projectLabel: string;
 };
 
 /** 목록에 한 번에 보이는 수. */
 export const MAX_SESSION_MENTION_RESULTS = 8;
 /** 토큰에 넣는 제목의 최대 길이. 긴 제목(첫 질문이 제목인 대화)이 입력창을 덮지 않게 한다. */
 const MAX_TOKEN_TITLE_CHARS = 30;
+/** 서버는 번호 앞의 이름을 80자까지 읽는다. 제목과 합쳐도 넘지 않게 한다. */
+const MAX_TOKEN_PROJECT_CHARS = 30;
 
 /** 대화의 짧은 주소. 서버의 `shortSessionId` 와 같은 규칙(id 뒤쪽 8자리)이다. */
 export function shortSessionAddress(sessionId: string): string {
@@ -75,22 +79,31 @@ export function filterSessionMentionTargets(
       if (!wanted) return true;
       return target.title.toLowerCase().includes(wanted)
         || target.projectName.toLowerCase().includes(wanted)
+        || target.projectLabel.toLowerCase().includes(wanted)
         || target.shortId.toLowerCase().startsWith(wanted);
     })
     .sort((a, b) => timeOf(b) - timeOf(a))
     .slice(0, limit);
 }
 
-/** 제목을 토큰 안에 넣을 수 있게 다듬는다. 괄호·줄바꿈은 토큰을 깨므로 바꾼다. */
-function tokenTitle(title: string): string {
-  const flat = title.replace(/[\r\n]+/gu, ' ').replace(/[()]/gu, ' ').replace(/\s+/gu, ' ').trim();
-  return flat.length > MAX_TOKEN_TITLE_CHARS ? `${flat.slice(0, MAX_TOKEN_TITLE_CHARS).trimEnd()}…` : flat;
+/** 이름을 토큰 안에 넣을 수 있게 다듬는다. 괄호·쉼표·`@`·줄바꿈은 서버가 읽을 때 토큰을 깨므로 바꾼다. */
+function tokenPart(name: string, maxChars: number): string {
+  const flat = name.replace(/[\r\n(),@]/gu, ' ').replace(/\s+/gu, ' ').trim();
+  return flat.length > maxChars ? `${flat.slice(0, maxChars).trimEnd()}…` : flat;
 }
 
-/** 입력창에 넣는 대화 토큰. `@제목(#번호)`, 제목이 없으면 `@#번호`. */
-export function buildSessionMentionToken(target: { title: string; shortId: string }): string {
-  const title = tokenTitle(target.title);
-  return title ? `@${title}(#${target.shortId})` : `@#${target.shortId}`;
+/** 입력창에 넣는 대화 토큰. `@프로젝트 · 제목(#번호)`, 둘 다 없으면 `@#번호`. */
+export function buildSessionMentionToken(target: { projectLabel: string; title: string; shortId: string }): string {
+  const name = [
+    tokenPart(target.projectLabel, MAX_TOKEN_PROJECT_CHARS),
+    tokenPart(target.title, MAX_TOKEN_TITLE_CHARS),
+  ].filter(Boolean).join(' · ');
+  return name ? `@${name}(#${target.shortId})` : `@#${target.shortId}`;
+}
+
+/** `@` 자리가 이미 넣은 대화 토큰의 시작인지 본다. 파일 고르기(`@`)가 토큰을 덮어쓰지 않게 한다. */
+export function isSessionMentionTokenAt(text: string, atIndex: number): boolean {
+  return /^@(?:[^\r\n()@]+\(#\w{8}\)|#\w{8})/u.test(text.slice(atIndex));
 }
 
 /**
@@ -121,7 +134,7 @@ export function readDraggedSession(dataTransfer: Pick<DataTransfer, 'getData' | 
       sessionId: parsed.sessionId,
       shortId: typeof parsed.shortId === 'string' && parsed.shortId ? parsed.shortId : shortSessionAddress(parsed.sessionId),
       title: typeof parsed.title === 'string' ? parsed.title : '',
-      projectName: typeof parsed.projectName === 'string' ? parsed.projectName : '',
+      projectLabel: typeof parsed.projectLabel === 'string' ? parsed.projectLabel : '',
     };
   } catch {
     return null;

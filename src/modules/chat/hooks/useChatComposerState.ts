@@ -616,6 +616,7 @@ export function useChatComposerState({
     setInput,
     textareaRef,
     currentSessionId: selectedSession?.id || currentSessionId,
+    onCaretChange: setCursorPosition,
   });
 
   const syncInputOverlayScroll = useCallback((target: HTMLTextAreaElement) => {

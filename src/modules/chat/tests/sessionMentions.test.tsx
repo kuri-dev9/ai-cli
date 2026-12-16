@@ -5,27 +5,30 @@ import { useState } from 'react';
 import type { DragEvent, KeyboardEvent, RefObject } from 'react';
 import { describe, it, vi } from 'vitest';
 
-import type { SignalTarget } from '@/shared/types';
+import type { Project, SignalTarget } from '@/shared/types';
 import {
   buildSessionMentionToken,
   filterSessionMentionTargets,
   findSessionMentionQuery,
   insertSessionMentionToken,
+  isSessionMentionTokenAt,
   readDraggedSession,
   SESSION_DRAG_MIME,
   shortSessionAddress,
 } from '@/modules/chat/utils/sessionMentions';
+import { useFileMentions } from '@/modules/chat/hooks/useFileMentions';
 import { useSessionMentions } from '@/modules/chat/hooks/useSessionMentions';
 
 const TARGETS: SignalTarget[] = [
-  { sessionId: 'aaaa-1111-0000-4c3bd832', shortId: '4c3bd832', title: '로이', projectName: 'graphio-probe-rca', projectPath: '/p/graphio-probe-rca', provider: 'codex', isRoom: false, updatedAt: '2026-12-09T14:00:00Z' },
-  { sessionId: 'bbbb-2222-0000-a104bd65', shortId: 'a104bd65', title: '베라', projectName: 'graphio-probe-rca', projectPath: '/p/graphio-probe-rca', provider: 'claude', isRoom: false, updatedAt: '2026-12-09T15:00:00Z' },
-  { sessionId: 'cccc-3333-0000-070fae16', shortId: '070fae16', title: '시나리오 지옥', projectName: 'graphio-probe-rca', projectPath: '/p/graphio-probe-rca', provider: 'claude', isRoom: true, updatedAt: '2026-12-09T13:00:00Z' },
-  { sessionId: 'dddd-4444-0000-6a111bfb', shortId: '6a111bfb', title: '지금 대화', projectName: 'ai-cli', projectPath: '/p/ai-cli', provider: 'claude', isRoom: false, updatedAt: '2026-12-09T16:00:00Z' },
+  { sessionId: 'aaaa-1111-0000-4c3bd832', shortId: '4c3bd832', title: '로이', projectName: 'graphio-probe-rca', projectLabel: 'RCA(검증)', projectPath: '/p/graphio-probe-rca', provider: 'codex', isRoom: false, updatedAt: '2026-12-09T14:00:00Z' },
+  { sessionId: 'bbbb-2222-0000-a104bd65', shortId: 'a104bd65', title: '베라', projectName: 'graphio-probe-rca', projectLabel: 'RCA(검증)', projectPath: '/p/graphio-probe-rca', provider: 'claude', isRoom: false, updatedAt: '2026-12-09T15:00:00Z' },
+  { sessionId: 'cccc-3333-0000-070fae16', shortId: '070fae16', title: '시나리오 지옥', projectName: 'graphio-probe-rca', projectLabel: 'RCA(검증)', projectPath: '/p/graphio-probe-rca', provider: 'claude', isRoom: true, updatedAt: '2026-12-09T13:00:00Z' },
+  { sessionId: 'dddd-4444-0000-6a111bfb', shortId: '6a111bfb', title: '지금 대화', projectName: 'ai-cli', projectLabel: 'ai-cli', projectPath: '/p/ai-cli', provider: 'claude', isRoom: false, updatedAt: '2026-12-09T16:00:00Z' },
 ];
 
 vi.mock('@/shared/api', () => ({
   api: {
+    getFiles: vi.fn(async () => ({ ok: true, json: async () => [{ name: 'openai.yaml', type: 'file' }] })),
     scheduledMessages: {
       targets: vi.fn(async () => ({ json: async () => ({ data: TARGETS }) })),
     },
@@ -50,10 +53,15 @@ describe('# 대화 고르기 — 순수 함수', () => {
     assert.equal(filterSessionMentionTargets(TARGETS, 'ai-cli', null).length, 1);
   });
 
-  it('토큰은 @제목(#번호), 제목이 없으면 @#번호 이고, 괄호·줄바꿈은 다듬는다', () => {
-    assert.equal(buildSessionMentionToken({ title: '로이', shortId: '4c3bd832' }), '@로이(#4c3bd832)');
-    assert.equal(buildSessionMentionToken({ title: '', shortId: '4c3bd832' }), '@#4c3bd832');
-    assert.equal(buildSessionMentionToken({ title: 'a (b)\nc', shortId: '1' }), '@a b c(#1)');
+  it('토큰은 @프로젝트 · 제목(#번호), 이름이 없으면 @#번호 이고, 토큰을 깨는 글자는 다듬는다', () => {
+    assert.equal(buildSessionMentionToken({ projectLabel: 'RCA', title: '로이', shortId: '4c3bd832' }), '@RCA · 로이(#4c3bd832)');
+    assert.equal(buildSessionMentionToken({ projectLabel: 'RCA', title: '', shortId: '4c3bd832' }), '@RCA(#4c3bd832)');
+    assert.equal(buildSessionMentionToken({ projectLabel: '', title: '', shortId: '4c3bd832' }), '@#4c3bd832');
+    assert.equal(buildSessionMentionToken({ projectLabel: '회의(voice)', title: 'a, @b\nc', shortId: '1' }), '@회의 voice · a b c(#1)');
+  });
+
+  it('바꾼 프로젝트 이름으로도 찾는다', () => {
+    assert.equal(filterSessionMentionTargets(TARGETS, '검증', null).length, 3);
   });
 
   it('토큰을 넣으면 뒤에 공백을 두고 커서를 그 뒤로 옮긴다', () => {
@@ -69,8 +77,8 @@ describe('# 대화 고르기 — 순수 함수', () => {
     const transfer = (types: string[], data: string) => ({ types, getData: () => data }) as unknown as DataTransfer;
     assert.equal(readDraggedSession(transfer(['Files'], '')), null);
     assert.deepEqual(
-      readDraggedSession(transfer([SESSION_DRAG_MIME], JSON.stringify({ sessionId: 'x-4c3bd832', title: '로이' }))),
-      { sessionId: 'x-4c3bd832', shortId: shortSessionAddress('x-4c3bd832'), title: '로이', projectName: '' },
+      readDraggedSession(transfer([SESSION_DRAG_MIME], JSON.stringify({ sessionId: 'x-4c3bd832', title: '로이', projectLabel: 'RCA' }))),
+      { sessionId: 'x-4c3bd832', shortId: shortSessionAddress('x-4c3bd832'), title: '로이', projectLabel: 'RCA' },
     );
     assert.equal(readDraggedSession(transfer([SESSION_DRAG_MIME], '{깨진')), null);
   });
@@ -106,7 +114,7 @@ describe('# 대화 고르기 — 훅', () => {
     assert.equal(result.current.sessionMention.selectedIndex, 1);
 
     act(() => { result.current.handleSessionMentionKeyDown(keyEvent('Enter').event); });
-    assert.equal(result.current.input, '@로이(#4c3bd832) ');
+    assert.equal(result.current.input, '@RCA 검증 · 로이(#4c3bd832) ');
     assert.equal(result.current.sessionMention.isOpen, false);
   });
 
@@ -144,5 +152,51 @@ describe('# 대화 고르기 — 훅', () => {
     act(() => { result.current.sessionMention.handleDrop(session.event); });
     assert.equal(session.prevented(), true);
     assert.equal(result.current.input, '이거 봐줘 @베라(#a104bd65) ');
+  });
+});
+
+describe('# 대화 고르기와 @ 파일 고르기를 함께 쓸 때', () => {
+  const project = { projectId: 'p1' } as Project;
+  const setUpBoth = (initial: string) => {
+    const textareaRef = { current: null } as RefObject<HTMLTextAreaElement>;
+    return renderHook(() => {
+      const [input, setInput] = useState(initial);
+      const files = useFileMentions({ selectedProject: project, input, setInput, textareaRef });
+      const sessions = useSessionMentions({ input, setInput, textareaRef, onCaretChange: files.setCursorPosition });
+      return { input, files, sessions };
+    });
+  };
+
+  it('대화를 고른 뒤 바로 Enter 를 눌러도 토큰이 파일 경로로 바뀌지 않는다', async () => {
+    const { result } = setUpBoth('#로');
+    act(() => {
+      result.current.files.setCursorPosition(1);
+      result.current.sessions.setSessionMentionCursor(2);
+    });
+    await waitFor(() => assert.equal(result.current.sessions.sessionMention.candidates.length, 1));
+    act(() => { result.current.sessions.handleSessionMentionKeyDown(keyEvent('Enter').event); });
+    assert.equal(result.current.input, '@RCA 검증 · 로이(#4c3bd832) ');
+
+    let taken = true;
+    act(() => { taken = result.current.files.handleFileMentionsKeyDown(keyEvent('Enter').event); });
+    assert.equal(taken, false);
+    assert.equal(result.current.input, '@RCA 검증 · 로이(#4c3bd832) ');
+  });
+
+  it('커서를 토큰 안으로 옮겨도 파일 목록이 열리지 않고, 그냥 @ 는 열린다', async () => {
+    const token = setUpBoth('@RCA 검증 · 로이(#4c3bd832) ');
+    act(() => token.result.current.files.setCursorPosition(1));
+    const plain = setUpBoth('@');
+    act(() => plain.result.current.files.setCursorPosition(1));
+    await waitFor(() => assert.equal(plain.result.current.files.filteredFiles.length, 1));
+    assert.equal(plain.result.current.files.showFileDropdown, true);
+    assert.equal(token.result.current.files.showFileDropdown, false);
+  });
+
+  it('토큰 자리만 가려낸다', () => {
+    assert.equal(isSessionMentionTokenAt('@#4c3bd832 확인', 0), true);
+    assert.equal(isSessionMentionTokenAt('@시나리오 지옥(#070fae16)', 0), true);
+    assert.equal(isSessionMentionTokenAt('@src 참고 @로이(#4c3bd832)', 0), false);
+    assert.equal(isSessionMentionTokenAt('@src', 0), false);
   });
 });
