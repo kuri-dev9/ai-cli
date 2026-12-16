@@ -398,7 +398,48 @@ export const APP_SIGNAL_PROMPT = [
   'If you have the ai_cli_signal tools, use them instead of reply lines — they act right away, mid-task: signal_whoami (your own address), signal_targets (find a conversation by title/folder/address), signal_send (deliver now; a busy target gets it when it is free or when it checks its inbox), signal_inbox (receive replies addressed to you, waiting up to 120 s). Typical flow: signal_targets → signal_send → keep working or signal_inbox to wait for the answer. Signals you pick up with signal_inbox are not delivered again as a new message.',
 ].join('\n');
 
-/** Codex 에게 주는 앱 예약·신호 쓰는 법. Claude 쪽 안내 가운데 공통인 부분이다. */
+/** 차트를 언제 쓸지. 설정 화면(차트)의 빈도 선택과 짝이다. */
+const DIAGRAM_USAGE = {
+  less: 'Draw one only when the user asks for a picture or diagram.',
+  normal: 'Draw one when the answer explains how several parts connect, steps in order, states, a schedule or a data model, and the picture replaces a long explanation.',
+  more: 'Draw one whenever the answer explains a structure, flow, order, schedule or relationship, even if the user did not ask for a picture.',
+} as const;
+
+const CHART_USAGE = {
+  less: 'Use one only when the user asks for a chart or graph, or when the numbers are the whole point and hard to follow in prose. Otherwise write text.',
+  normal: 'Use one when the answer turns on comparing about 3 or more numbers or on a trend. Do not use one for a couple of numbers or plain text.',
+  more: 'Use one whenever the answer contains 3 or more comparable numbers, a trend, a ranking or shares of a whole, even if the user did not ask for a chart. Several charts in one answer are fine when each shows something different.',
+} as const;
+
+/**
+ * AI 에게 알려 주는 차트 쓰는 법. 화면(src/modules/charts)이 ```chart 블록의 JSON 을
+ * 읽어 그린다. 매 대화에 붙으므로 짧게 둔다.
+ *
+ * 꺼져 있을 때도 한 줄을 준다. 앞선 답에 차트가 남아 있으면 AI 가 그것을 따라 쓰기 때문이다.
+ */
+export function buildChartPrompt(usage: 'off' | keyof typeof CHART_USAGE): string {
+  if (usage === 'off') {
+    return [
+      '## Charts (this app)',
+      'The user turned charts off. Do not write "chart" blocks or mermaid data charts (pie, xychart), even if earlier answers in this conversation have them; use prose or a markdown table for numbers.',
+    ].join('\n');
+  }
+  return [
+    '## Charts (this app)',
+    'This app draws a fenced block with the language "chart" as an interactive chart. Body: one JSON object, keys in this order:',
+    '{"type":"bar","title":"월별 매출","unit":"만원","labels":["1월","2월"],"series":[{"name":"2026년","data":[120,150]}]}',
+    'type: "bar" (compare), "line" (trend over time), "area" (volume over time), "pie" (parts of one whole, one series, at most 6 slices). Options for bar: "stacked":true, "horizontal":true (long labels or rankings). Each data array matches labels in length; numbers only, null for missing. At most 8 series, all in the same unit; use separate charts for different units.',
+    CHART_USAGE[usage],
+    'Only chart real numbers you have; never invent data. Still state the conclusion in prose.',
+    '',
+    '## Diagrams (this app)',
+    'This app draws a fenced block with the language "mermaid" as a picture: flowchart (structure, flow), sequenceDiagram (who calls whom), stateDiagram-v2 (states), gantt (schedule), erDiagram (data model), mindmap (ideas).',
+    DIAGRAM_USAGE[usage],
+    "Keep it to about 12 nodes with short labels in the user's language, and wrap labels that contain punctuation in double quotes. Never draw diagrams with ASCII characters.",
+  ].join('\n');
+}
+
+/** Codex 에게 주는 앱 예약·신호 쓰는 법. Claude 쪽 안내 가운데 공통인 부분이다. 차트 안내는 설정에 따라 달라 런타임이 붙인다. */
 export const CODEX_APP_PROMPT = [
   '# Scheduling (this app)',
   'To do something later (at a time, or after a delay), do not use sleep/polling loops.',

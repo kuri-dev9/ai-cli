@@ -121,8 +121,7 @@
     "tasks": "Tareas",
     "browser": "Navegador",
     "notifications": "Notificaciones",
-    "plugins": "Plugins",
-    "about": "Acerca de"
+    "plugins": "Plugins"
   },
   "notifications": {
     "title": "Notificaciones",
@@ -600,5 +599,23 @@
     "installAriaLabel": "URL del repositorio git del plugin",
     "tab": "pestaña",
     "runningStatus": "en ejecución"
+  },
+  "chartSettings": {
+    "title": "Gráficos",
+    "description": "Muestra los números de las respuestas como gráficos de barras, líneas o circulares. Se aplica a Claude y Codex.",
+    "enabled": "Usar gráficos en las respuestas",
+    "enabledDescription": "Si se desactiva, la IA no crea gráficos y los anteriores se muestran como tablas.",
+    "frequency": "Frecuencia de gráficos",
+    "frequencyOption": {
+      "less": "Poca",
+      "normal": "Normal",
+      "more": "Mucha"
+    },
+    "frequencyDescription": {
+      "less": "Solo si pides un gráfico o los números son lo principal.",
+      "normal": "Al comparar varios números o describir una tendencia.",
+      "more": "Siempre que haya números que comparar, aunque no lo pidas."
+    },
+    "note": "Los diagramas que explican una estructura o un orden también siguen esta frecuencia. Los cambios se aplican desde el próximo mensaje."
   }
 }

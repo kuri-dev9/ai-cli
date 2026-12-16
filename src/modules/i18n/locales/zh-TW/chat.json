@@ -9,6 +9,13 @@
     "revealInFileManager": "在 Finder 中顯示",
     "revealFailed": "無法開啟"
   },
+  "chart": {
+    "item": "項目",
+    "unit": "單位：{{unit}}",
+    "showTable": "以表格檢視",
+    "showChart": "以圖表檢視",
+    "incomplete": "正在繪製圖表…"
+  },
   "copyMessage": {
     "copy": "複製訊息",
     "copied": "訊息已複製",

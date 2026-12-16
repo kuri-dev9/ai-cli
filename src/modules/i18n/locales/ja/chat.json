@@ -9,6 +9,13 @@
     "revealInFileManager": "Finderで表示",
     "revealFailed": "開けませんでした"
   },
+  "chart": {
+    "item": "項目",
+    "unit": "単位: {{unit}}",
+    "showTable": "表で表示",
+    "showChart": "グラフで表示",
+    "incomplete": "グラフを作成中…"
+  },
   "copyMessage": {
     "copy": "メッセージをコピー",
     "copied": "メッセージをコピーしました",

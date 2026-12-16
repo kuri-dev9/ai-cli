@@ -1,0 +1,54 @@
+/*
+ * OpenUI 차트가 읽는 변수를 앱 토큰에 잇는다. 라이브러리의 openui-defaults.css 는 OS 의
+ * 다크 설정을 따라가 앱의 테마 토글과 어긋나므로 불러오지 않는다.
+ *
+ * 툴팁이 body 로 빠져나가 그려지기 때문에 차트 상자가 아니라 :root 에 둔다.
+ */
+:root {
+  --openui-background: hsl(var(--card));
+  --openui-foreground: hsl(var(--popover));
+  --openui-sunk: hsl(var(--muted));
+  --openui-highlight: hsl(var(--foreground) / 0.06);
+  --openui-stroke-default: hsl(var(--border));
+  --openui-border-default: hsl(var(--border));
+  --openui-border-interactive: hsl(var(--border));
+  --openui-border-accent: hsl(var(--border));
+  --openui-border-accent-emphasis: hsl(var(--ring));
+  --openui-text-neutral-primary: hsl(var(--foreground));
+  --openui-text-neutral-secondary: hsl(var(--muted-foreground));
+  --openui-text-neutral-tertiary: hsl(var(--muted-foreground) / 0.5);
+
+  --openui-space-3xs: 2px;
+  --openui-space-2xs: 4px;
+  --openui-space-xs: 6px;
+  --openui-space-s: 8px;
+  --openui-space-s-m: 10px;
+  --openui-space-m: 12px;
+  --openui-space-l: 18px;
+  --openui-radius-2xs: 2px;
+  --openui-radius-xs: 4px;
+  --openui-radius-s: 6px;
+  --openui-radius-m: 8px;
+  --openui-radius-l: 10px;
+  --openui-radius-full: 9999px;
+  --openui-shadow-s: 0 1px 3px rgb(0 0 0 / 0.08);
+  --openui-shadow-m: 0 4px 12px rgb(0 0 0 / 0.14);
+
+  --openui-font-variation-regular: normal;
+  --openui-font-variation-medium: normal;
+  --openui-text-body-default: 400 14px/1.5 var(--app-font-sans);
+  --openui-text-body-default-letter-spacing: 0;
+  --openui-text-label-default: 400 14px/1.25 var(--app-font-sans);
+  --openui-text-label-default-letter-spacing: 0;
+  --openui-text-label-sm: 400 13px/1.25 var(--app-font-sans);
+  --openui-text-label-sm-letter-spacing: 0;
+  --openui-text-label-xs: 400 12px/1.25 var(--app-font-sans);
+  --openui-text-label-xs-letter-spacing: 0;
+  --openui-text-label-xs-heavy: 600 12px/1.25 var(--app-font-sans);
+  --openui-text-label-xs-heavy-letter-spacing: 0;
+}
+
+/* 막대 가운데의 장식 선. 세로 막대는 속성으로 끄지만 가로 막대에는 그 속성이 먹지 않는다. */
+[class*="openui-"][class*="-internal-line"] {
+  display: none;
+}

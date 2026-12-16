@@ -314,5 +314,12 @@
     "saveLocation": "保存先",
     "format": "形式",
     "back": "戻る"
+  },
+  "figure": {
+    "save": "画像として保存",
+    "expand": "拡大表示",
+    "close": "閉じる",
+    "saveFailed": "このブラウザでは画像を保存できませんでした",
+    "diagram": "ダイアグラム"
   }
 }

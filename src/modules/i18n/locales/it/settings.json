@@ -102,8 +102,7 @@
     "apiTokens": "API e Token",
     "tasks": "Attività",
     "notifications": "Notifiche",
-    "plugins": "Plugin",
-    "about": "Informazioni"
+    "plugins": "Plugin"
   },
   "notifications": {
     "title": "Notifiche",
@@ -512,5 +511,23 @@
     "installAriaLabel": "URL repository git del plugin",
     "tab": "scheda",
     "runningStatus": "in esecuzione"
+  },
+  "chartSettings": {
+    "title": "Grafici",
+    "description": "Mostra i numeri delle risposte come grafici a barre, a linee o a torta. Si applica a Claude e Codex.",
+    "enabled": "Usa grafici nelle risposte",
+    "enabledDescription": "Se disattivato, l’IA non crea grafici e quelli precedenti appaiono come tabelle.",
+    "frequency": "Frequenza dei grafici",
+    "frequencyOption": {
+      "less": "Bassa",
+      "normal": "Normale",
+      "more": "Alta"
+    },
+    "frequencyDescription": {
+      "less": "Solo su richiesta o quando i numeri sono il punto centrale.",
+      "normal": "Quando si confrontano più numeri o si descrive una tendenza.",
+      "more": "Ogni volta che ci sono numeri da confrontare, anche senza richiesta."
+    },
+    "note": "Anche i diagrammi che spiegano una struttura o un ordine seguono questa frequenza. Le modifiche valgono dal prossimo messaggio."
   }
 }

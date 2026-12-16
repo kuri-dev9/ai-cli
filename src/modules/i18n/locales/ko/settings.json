@@ -123,8 +123,7 @@
     "browser": "브라우저",
     "notifications": "알림",
     "telegram": "텔레그램",
-    "plugins": "플러그인",
-    "about": "정보"
+    "plugins": "플러그인"
   },
   "notifications": {
     "title": "알림",
@@ -953,21 +952,6 @@
     "deleteConfirm": "이 MCP 서버를 삭제하시겠습니까?",
     "unknownError": "알 수 없는 오류"
   },
-  "about": {
-    "tagline": "오픈소스 AI 코딩 어시스턴트 인터페이스",
-    "starOnGitHub": "GitHub Star 하기",
-    "docs": "문서",
-    "hostedTitle": "CloudCLI Hosted 사용해보기",
-    "hostedDescription": "팀 협업, 공유 MCP 설정, 환경 간 설정 동기화, 관리형 인프라를 제공합니다.",
-    "learnMore": "자세히 알아보기",
-    "proFeaturesTitle": "CloudCLI Pro 기능",
-    "syncSettingsTitle": "설정 동기화",
-    "syncSettingsDescription": "환경 전체에서 사용자 설정, MCP 설정, 테마를 동기화된 상태로 유지합니다.",
-    "teamManagementTitle": "팀 관리",
-    "teamManagementDescription": "다중 사용자, 역할 기반 접근 제어, 팀을 위한 공유 프로젝트를 제공합니다.",
-    "licensed": "AGPL-3.0 라이선스",
-    "proCta": "CloudCLI Pro에서 사용 가능"
-  },
   "usage": {
     "title": "사용량",
     "description": "연결된 CLI 가 보고한 구독 한도 구간입니다.",
@@ -1007,5 +991,23 @@
       "loadingUsage": "불러오는 중..."
     },
     "fiveHourNotReported": "지금은 이 계정에 5시간 한도가 걸려 있지 않습니다. Anthropic이 주간 한도만 보고했습니다."
+  },
+  "chartSettings": {
+    "title": "차트",
+    "description": "답변에 나온 숫자를 막대, 선, 원 같은 차트로 보여 줍니다. Claude와 Codex에 적용됩니다.",
+    "enabled": "답변에 차트 사용",
+    "enabledDescription": "끄면 AI가 차트를 만들지 않고, 지난 답변의 차트는 표로 보입니다.",
+    "frequency": "차트 빈도",
+    "frequencyOption": {
+      "less": "적게",
+      "normal": "보통",
+      "more": "자주"
+    },
+    "frequencyDescription": {
+      "less": "차트를 요청했거나, 숫자가 핵심일 때만 씁니다.",
+      "normal": "숫자를 여러 개 비교하거나 추세를 설명할 때 씁니다.",
+      "more": "비교할 숫자가 있으면 요청하지 않아도 적극적으로 씁니다."
+    },
+    "note": "구조나 순서를 설명하는 그림도 이 빈도를 따릅니다. 바꾼 설정은 다음 메시지부터 적용됩니다."
   }
 }

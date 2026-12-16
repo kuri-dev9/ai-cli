@@ -102,8 +102,7 @@
     "apiTokens": "API & トークン",
     "tasks": "タスク",
     "notifications": "通知",
-    "plugins": "プラグイン",
-    "about": "概要"
+    "plugins": "プラグイン"
   },
   "notifications": {
     "title": "通知",
@@ -506,5 +505,23 @@
     "installAriaLabel": "プラグインのgitリポジトリURL",
     "tab": "タブ",
     "runningStatus": "実行中"
+  },
+  "chartSettings": {
+    "title": "グラフ",
+    "description": "回答に出てくる数値を棒、折れ線、円などのグラフで表示します。Claude と Codex に適用されます。",
+    "enabled": "回答でグラフを使う",
+    "enabledDescription": "オフにすると AI はグラフを作らず、過去の回答のグラフは表で表示されます。",
+    "frequency": "グラフの頻度",
+    "frequencyOption": {
+      "less": "少なめ",
+      "normal": "標準",
+      "more": "多め"
+    },
+    "frequencyDescription": {
+      "less": "グラフを求めたとき、または数値が主題のときだけ使います。",
+      "normal": "複数の数値の比較や推移の説明に使います。",
+      "more": "比較できる数値があれば、求められなくても積極的に使います。"
+    },
+    "note": "構造や順序を説明する図もこの頻度に従います。変更は次のメッセージから適用されます。"
   }
 }

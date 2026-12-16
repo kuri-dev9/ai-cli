@@ -123,8 +123,7 @@
     "browser": "Browser",
     "notifications": "Notifications",
     "telegram": "Telegram",
-    "plugins": "Plugins",
-    "about": "About"
+    "plugins": "Plugins"
   },
   "notifications": {
     "title": "Notifications",
@@ -953,21 +952,6 @@
     "deleteConfirm": "Are you sure you want to delete this MCP server?",
     "unknownError": "Unknown error"
   },
-  "about": {
-    "tagline": "Open-source AI coding assistant interface",
-    "starOnGitHub": "Star on GitHub",
-    "docs": "Docs",
-    "hostedTitle": "Try CloudCLI Hosted",
-    "hostedDescription": "Team collaboration, shared MCP configs, settings sync across environments, and managed infrastructure.",
-    "learnMore": "Learn more",
-    "proFeaturesTitle": "CloudCLI Pro Features",
-    "syncSettingsTitle": "Sync Settings",
-    "syncSettingsDescription": "Keep your preferences, MCP configs, and theme in sync across all your environments.",
-    "teamManagementTitle": "Team Management",
-    "teamManagementDescription": "Multiple users, role-based access, and shared projects for your team.",
-    "licensed": "Licensed under AGPL-3.0",
-    "proCta": "Available with CloudCLI Pro"
-  },
   "usage": {
     "title": "Usage",
     "description": "Subscription limit windows reported by the connected CLI.",
@@ -1007,5 +991,23 @@
       "loadingUsage": "Loading..."
     },
     "fiveHourNotReported": "No 5-hour limit applies to this account right now. Anthropic reported only weekly limits."
+  },
+  "chartSettings": {
+    "title": "Charts",
+    "description": "Shows numbers in answers as bar, line or pie charts. Applies to Claude and Codex.",
+    "enabled": "Use charts in answers",
+    "enabledDescription": "When off, the AI does not make charts, and charts in past answers appear as tables.",
+    "frequency": "Chart frequency",
+    "frequencyOption": {
+      "less": "Less",
+      "normal": "Normal",
+      "more": "More"
+    },
+    "frequencyDescription": {
+      "less": "Only when you ask for a chart or the numbers are the main point.",
+      "normal": "When comparing several numbers or describing a trend.",
+      "more": "Whenever there are numbers to compare, even without being asked."
+    },
+    "note": "Diagrams that explain a structure or order follow this frequency too. Changes apply from your next message."
   }
 }

@@ -30,6 +30,7 @@ import {
 import { claudeAccountService } from '@/modules/providers/services/claude-account.service.js';
 import { AGENT_SIGNAL_MCP_NAME, AGENT_SIGNAL_TOOL_NAMES, buildAgentSignalMcpServer, buildSelfAddressLineForSession } from '@/modules/providers/services/signal-address.service.js';
 import { APP_SIGNAL_PROMPT } from '@/shared/schedule-time.js';
+import { readChartPrompt } from '@/modules/providers/services/chart-settings.service.js';
 import { claudeRateLimitService } from '@/modules/providers/services/claude-rate-limit.service.js';
 import { resolveClaudeCodeExecutablePath } from '@/shared/claude-cli-path.js';
 import {
@@ -351,7 +352,7 @@ function mapCliOptionsToSDK(options = {}) {
   sdkOptions.systemPrompt = {
     type: 'preset',
     preset: 'claude_code',
-    append: selfAddressLine ? `${APP_SCHEDULE_PROMPT}\n${selfAddressLine}` : APP_SCHEDULE_PROMPT,
+    append: [APP_SCHEDULE_PROMPT, selfAddressLine, options.chartPrompt && `\n${options.chartPrompt}`].filter(Boolean).join('\n'),
   };
 
   // Without this the SDK only yields whole `assistant` messages, so a reply
@@ -899,6 +900,7 @@ async function queryClaudeSDK(command, options = {}, ws, context) {
       providerSessionId,
       model: resolvedModel || options.model,
       effortModels,
+      chartPrompt: readChartPrompt(ws?.userId),
     });
 
     const mcpServers = await loadMcpConfig(options.cwd);

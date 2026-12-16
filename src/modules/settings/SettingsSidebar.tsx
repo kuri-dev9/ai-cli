@@ -1,4 +1,4 @@
-import { Bell, Bot, Gauge, GitBranch, Info, Key, ListChecks, Mic, MonitorPlay, Palette, Puzzle, Send } from 'lucide-react';
+import { Bell, Bot, Gauge, GitBranch, Key, ListChecks, Mic, MonitorPlay, Palette, Puzzle, Send } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
 import { cn } from '@/shared/utils';
@@ -28,7 +28,6 @@ const NAV_ITEMS: NavItem[] = [
   { id: 'plugins', labelKey: 'mainTabs.plugins', icon: Puzzle },
   { id: 'notifications', labelKey: 'mainTabs.notifications', icon: Bell },
   { id: 'telegram', labelKey: 'mainTabs.telegram', icon: Send },
-  { id: 'about', labelKey: 'mainTabs.about', icon: Info },
 ];
 
 /** Rendered by Settings to switch between the settings dialog's main sections. */

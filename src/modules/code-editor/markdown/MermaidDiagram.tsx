@@ -1,8 +1,10 @@
-import { useEffect, useId, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 // Type-only: erased at build time, so it does not pull mermaid into the main chunk.
 import type mermaid from 'mermaid';
 
 import { useTheme } from '@/shared/context/ThemeContext';
+import { FigureActions } from '@/shared/ui';
 
 // Mermaid is ~1.5MB minified, so it is loaded on demand the first time a
 // diagram is rendered and shared by every instance afterwards.
@@ -29,7 +31,9 @@ type MermaidDiagramProps = {
  */
 export default function MermaidDiagram({ code }: MermaidDiagramProps) {
   const { isDarkMode } = useTheme();
+  const { t } = useTranslation('common');
   const reactId = useId();
+  const figureRef = useRef<HTMLDivElement>(null);
   const [svg, setSvg] = useState<string | null>(null);
 
   useEffect(() => {
@@ -75,8 +79,24 @@ export default function MermaidDiagram({ code }: MermaidDiagramProps) {
 
   return (
     <div
-      className="my-3 flex justify-center overflow-x-auto rounded-xl border border-border bg-white p-4 dark:bg-zinc-900 [&_svg]:h-auto [&_svg]:max-w-full"
-      dangerouslySetInnerHTML={{ __html: svg }}
-    />
+      ref={figureRef}
+      className="not-prose relative my-3 rounded-xl border border-border bg-white p-4 dark:bg-zinc-900"
+    >
+      <FigureActions
+        title={t('figure.diagram')}
+        targetRef={figureRef}
+        className="absolute right-1.5 top-1.5 z-10 rounded-md bg-white/80 dark:bg-zinc-900/80"
+        renderExpanded={() => (
+          <div
+            className="h-full w-full [&_svg]:h-full [&_svg]:w-full [&_svg]:!max-w-none"
+            dangerouslySetInnerHTML={{ __html: svg }}
+          />
+        )}
+      />
+      <div
+        className="flex justify-center overflow-x-auto [&_svg]:h-auto [&_svg]:max-w-full"
+        dangerouslySetInnerHTML={{ __html: svg }}
+      />
+    </div>
   );
 }

@@ -284,5 +284,12 @@
     "saveLocation": "Speichern unter",
     "format": "Format",
     "back": "Zurück"
+  },
+  "figure": {
+    "save": "Als Bild speichern",
+    "expand": "Vergrößern",
+    "close": "Schließen",
+    "saveFailed": "Dieser Browser konnte das Bild nicht speichern",
+    "diagram": "Diagramm"
   }
 }

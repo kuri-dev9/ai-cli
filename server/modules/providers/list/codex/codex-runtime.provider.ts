@@ -32,13 +32,15 @@ import { notifyRunFailed, notifyRunStopped } from '@/modules/notifications/index
 import { codexAppServer } from '@/modules/providers/list/codex/codex-app-server.client.js';
 import { AGENT_SIGNAL_MCP_NAME, buildAgentSignalMcpServer, buildSelfAddressLineForSession } from '@/modules/providers/services/signal-address.service.js';
 import type { AnyRecord, ProviderRuntimeContext, ProviderRuntimeWriter } from '@/shared/index.js';
+import { readChartPrompt } from '@/modules/providers/services/chart-settings.service.js';
 import { appendAppInstructions, CODEX_APP_PROMPT } from '@/shared/schedule-time.js';
 
 /**
  * 이 서버가 뜬 뒤 앱 안내를 붙여 보낸 Codex 스레드. 새 스레드는 developer
- * instructions 로 받으므로, 이어가는 스레드에만 한 번 붙인다.
+ * instructions 로 받으므로, 이어가는 스레드에만 한 번 붙인다. 그때의 차트 안내를
+ * 함께 적어 두고, 설정이 바뀌어 달라지면 다시 붙인다.
  */
-const appPromptSentToThreads = new Set<string>();
+const appPromptSentToThreads = new Map<string, string>();
 
 type ActiveCodexSession = {
   thread: Thread;
@@ -358,7 +360,8 @@ async function queryCodex(
   // 앱 예약·신호 쓰는 법. 룸 참가자는 룸 프롬프트가 따로 알려 주므로 주지 않는다.
   const inRoom = Boolean(sessionId && roomsDb.getParticipantBySession(sessionId));
   const selfAddressLine = inRoom ? null : buildSelfAddressLineForSession(sessionId);
-  const codexAppPrompt = selfAddressLine ? `${CODEX_APP_PROMPT}\n${selfAddressLine}` : CODEX_APP_PROMPT;
+  const chartPrompt = readChartPrompt(ws?.userId);
+  const codexAppPrompt = [CODEX_APP_PROMPT, selfAddressLine, `\n${chartPrompt}`].filter(Boolean).join('\n');
 
   let codex: Codex;
   let thread: Thread;
@@ -430,11 +433,11 @@ async function queryCodex(
     // 이어가는 대화는 developer instructions 를 새로 받지 않는다. 서버가 뜬 뒤
     // 그 대화의 첫 글에 한 번 안내를 붙인다(기록에서는 숨긴다).
     const resumeKey = providerSessionId && !inRoom ? providerSessionId : null;
-    const promptWithApp = resumeKey && !appPromptSentToThreads.has(resumeKey)
+    const promptWithApp = resumeKey && appPromptSentToThreads.get(resumeKey) !== chartPrompt
       ? appendAppInstructions(command, codexAppPrompt)
       : command;
     if (resumeKey) {
-      appPromptSentToThreads.add(resumeKey);
+      appPromptSentToThreads.set(resumeKey, chartPrompt);
     }
     const promptWithFiles = appendFilesInputTag(promptWithApp, files);
     const turnInput = normalizeImageDescriptors(images).length > 0
@@ -451,7 +454,7 @@ async function queryCodex(
         if (discoveredSessionId && !capturedSessionId) {
           capturedSessionId = discoveredSessionId;
           // 새 스레드는 developer instructions 로 이미 안내를 받았다.
-          appPromptSentToThreads.add(discoveredSessionId);
+          appPromptSentToThreads.set(discoveredSessionId, chartPrompt);
           registerSession(sessionKey());
 
           if (ws.setSessionId && typeof ws.setSessionId === 'function') {

@@ -6,6 +6,7 @@ import rehypeKatex from 'rehype-katex';
 import { oneDark, oneLight } from 'react-syntax-highlighter/dist/esm/styles/prism';
 import { useTranslation } from 'react-i18next';
 
+import { ChartBlock } from '@/modules/charts';
 import { getPreviewKind, isViewableFile, MermaidDiagram } from '@/modules/code-editor';
 import { FileReferenceMenu } from '@/modules/chat/transcript/FileReferenceMenu';
 import { useFileContextMenu } from '@/modules/chat/transcript/useFileContextMenu';
@@ -272,6 +273,10 @@ const CodeBlock = ({ node: _node, className, children, forceBlock, ...props }: C
 
   if (language === 'mermaid') {
     return <MermaidDiagram code={raw} />;
+  }
+
+  if (language === 'chart') {
+    return <ChartBlock code={raw} />;
   }
 
   return (

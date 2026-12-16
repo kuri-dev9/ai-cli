@@ -15,6 +15,7 @@ import SettingsCard from '@/modules/settings/SettingsCard';
 import SettingsRow from '@/modules/settings/SettingsRow';
 import SettingsSection from '@/modules/settings/SettingsSection';
 import SettingsToggle from '@/modules/settings/SettingsToggle';
+import ChartsSettings from '@/modules/settings/tabs/ChartsSettings';
 import QuietFoldersSettings from '@/modules/settings/tabs/QuietFoldersSettings';
 
 type AppearanceSettingsTabProps = {
@@ -136,6 +137,8 @@ export default function AppearanceSettingsTab({
           </SettingsRow>
         </SettingsCard>
       </SettingsSection>
+
+      <ChartsSettings />
 
       <SettingsSection title={t('appearanceSettings.projectSorting.label')}>
         <SettingsCard>

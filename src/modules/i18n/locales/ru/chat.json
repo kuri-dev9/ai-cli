@@ -9,6 +9,13 @@
     "revealInFileManager": "Показать в Finder",
     "revealFailed": "Не удалось открыть"
   },
+  "chart": {
+    "item": "Элемент",
+    "unit": "Единица: {{unit}}",
+    "showTable": "Показать таблицу",
+    "showChart": "Показать график",
+    "incomplete": "Построение графика…"
+  },
   "copyMessage": {
     "copy": "Копировать сообщение",
     "copied": "Сообщение скопировано",

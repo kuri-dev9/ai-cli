@@ -154,7 +154,7 @@ export type LoadingProgress = {
 
 //----------------- RELEASES ------------
 
-/** The latest GitHub release for the app, rendered by the update prompt and the About tab. */
+/** The latest GitHub release for the app, rendered by the update prompt. */
 export type ReleaseInfo = {
   title: string;
   body: string;
@@ -1247,7 +1247,7 @@ export type AgentContext = {
 };
 
 /** Identifier of a top-level section in the settings dialog; use it whenever a tab is stored, compared or requested so deep links, the sidebar and the command palette all agree on the same set of names. */
-export type SettingsMainTab = 'agents' | 'appearance' | 'git' | 'api' | 'voice' | 'usage' | 'tasks' | 'browser' | 'notifications' | 'telegram' | 'plugins' | 'about';
+export type SettingsMainTab = 'agents' | 'appearance' | 'git' | 'api' | 'voice' | 'usage' | 'tasks' | 'browser' | 'notifications' | 'telegram' | 'plugins';
 
 /** The coding-agent CLI a settings screen is configuring, aliasing LLMProvider so agent-scoped settings read as being about an agent rather than a chat model. */
 export type AgentProvider = LLMProvider;
@@ -1954,3 +1954,30 @@ type TaskStatus =
 
 /** A TaskMaster task's priority; high, medium and low are the known values and the string fallback tolerates anything else TaskMaster emits. */
 type TaskPriority = 'high' | 'medium' | 'low' | string;
+
+//----------------- CHAT CHARTS ------------
+
+/** AI 가 답변에 차트를 얼마나 쉽게 쓸지. 설정 화면이 고르고 서버가 안내문을 고르는 데 쓴다. */
+export type ChartFrequency = 'less' | 'normal' | 'more';
+
+/** 사용자 설정 `chartSettings` 의 모양. `useChartSettings` 로 읽고 쓴다. */
+export type ChartSettings = {
+  enabled: boolean;
+  frequency: ChartFrequency;
+};
+
+/** 답변 속 ```chart 블록을 읽어 그릴 수 있게 다듬은 값. charts 모듈의 파서가 만들고 블록과 캔버스가 그린다. */
+export type ChartSpec = {
+  type: 'bar' | 'line' | 'area' | 'pie';
+  title?: string;
+  unit?: string;
+  labels: string[];
+  /** `data` 는 `labels` 와 길이가 같고, 값이 없는 자리는 null 이다. 이름은 서로 겹치지 않는다. */
+  series: { name: string; data: (number | null)[] }[];
+  stacked: boolean;
+  horizontal: boolean;
+  /** false 면 계열이 너무 많아 색으로 구분되지 않으므로 표로만 보인다. */
+  drawable: boolean;
+};
+
+// ---------------------------

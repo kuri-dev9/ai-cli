@@ -9,6 +9,13 @@
     "revealInFileManager": "Finder에서 보기",
     "revealFailed": "열지 못했습니다"
   },
+  "chart": {
+    "item": "항목",
+    "unit": "단위: {{unit}}",
+    "showTable": "표로 보기",
+    "showChart": "차트로 보기",
+    "incomplete": "차트를 그리는 중…"
+  },
   "copyMessage": {
     "copy": "메시지 복사",
     "copied": "메시지 복사됨",

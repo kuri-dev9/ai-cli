@@ -103,8 +103,7 @@
     "tasks": "Görevler",
     "computer": "Bilgisayar Kullanımı",
     "notifications": "Bildirimler",
-    "plugins": "Eklentiler",
-    "about": "Hakkında"
+    "plugins": "Eklentiler"
   },
   "notifications": {
     "title": "Bildirimler",
@@ -513,5 +512,23 @@
     "installAriaLabel": "Eklenti git deposu URL'si",
     "tab": "sekme",
     "runningStatus": "çalışıyor"
+  },
+  "chartSettings": {
+    "title": "Grafikler",
+    "description": "Yanıtlardaki sayıları çubuk, çizgi veya pasta grafik olarak gösterir. Claude ve Codex için geçerlidir.",
+    "enabled": "Yanıtlarda grafik kullan",
+    "enabledDescription": "Kapalıyken yapay zekâ grafik oluşturmaz, önceki grafikler tablo olarak görünür.",
+    "frequency": "Grafik sıklığı",
+    "frequencyOption": {
+      "less": "Az",
+      "normal": "Normal",
+      "more": "Sık"
+    },
+    "frequencyDescription": {
+      "less": "Yalnızca grafik istediğinizde veya asıl konu sayılar olduğunda.",
+      "normal": "Birkaç sayıyı karşılaştırırken veya bir eğilimi anlatırken.",
+      "more": "Karşılaştırılacak sayılar olduğunda, istenmese bile."
+    },
+    "note": "Yapıyı veya sırayı açıklayan diyagramlar da bu sıklığa uyar. Değişiklikler bir sonraki mesajdan itibaren geçerlidir."
   }
 }

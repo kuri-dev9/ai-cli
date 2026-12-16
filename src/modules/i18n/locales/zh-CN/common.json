@@ -314,5 +314,12 @@
     "saveLocation": "保存位置",
     "format": "格式",
     "back": "返回"
+  },
+  "figure": {
+    "save": "保存为图片",
+    "expand": "放大查看",
+    "close": "关闭",
+    "saveFailed": "此浏览器无法保存图片",
+    "diagram": "图示"
   }
 }

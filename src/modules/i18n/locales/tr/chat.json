@@ -9,6 +9,13 @@
     "revealInFileManager": "Finder’da göster",
     "revealFailed": "Açılamadı"
   },
+  "chart": {
+    "item": "Öğe",
+    "unit": "Birim: {{unit}}",
+    "showTable": "Tablo olarak göster",
+    "showChart": "Grafik olarak göster",
+    "incomplete": "Grafik çiziliyor…"
+  },
   "copyMessage": {
     "copy": "Mesajı kopyala",
     "copied": "Mesaj kopyalandı",

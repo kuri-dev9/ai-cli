@@ -9,6 +9,13 @@
     "revealInFileManager": "Mostra nel Finder",
     "revealFailed": "Impossibile aprire"
   },
+  "chart": {
+    "item": "Voce",
+    "unit": "Unità: {{unit}}",
+    "showTable": "Mostra come tabella",
+    "showChart": "Mostra come grafico",
+    "incomplete": "Creazione del grafico…"
+  },
   "copyMessage": {
     "copy": "Copia messaggio",
     "copied": "Messaggio copiato",

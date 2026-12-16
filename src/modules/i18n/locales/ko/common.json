@@ -443,5 +443,12 @@
     "saveLocation": "저장 위치",
     "format": "형식",
     "back": "뒤로"
+  },
+  "figure": {
+    "save": "이미지로 저장",
+    "expand": "크게 보기",
+    "close": "닫기",
+    "saveFailed": "이 브라우저에서는 이미지로 저장할 수 없습니다",
+    "diagram": "다이어그램"
   }
 }

@@ -162,6 +162,7 @@
     "@octokit/rest": "^22.0.0",
     "@openai/codex": "0.177.4",
     "@openai/codex-sdk": "^0.177.4",
+    "@openuidev/react-ui": "0.20.6",
     "@replit/codemirror-minimap": "^0.5.2",
     "@tailwindcss/typography": "^0.5.16",
     "@uiw/react-codemirror": "^4.23.13",
@@ -270,6 +271,7 @@
     "screenshot-desktop": "^1.15.4"
   },
   "allowScripts": {
+    "@openuidev/lang-core": false,
     "@vscode/ripgrep@1.17.1": true,
     "bcrypt@6.0.0": true,
     "better-sqlite3@12.11.1": true,

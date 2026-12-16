@@ -103,8 +103,7 @@
     "tasks": "任務",
     "computer": "電腦使用",
     "notifications": "通知",
-    "plugins": "外掛",
-    "about": "關於"
+    "plugins": "外掛"
   },
   "notifications": {
     "title": "通知",
@@ -507,5 +506,23 @@
     "installAriaLabel": "外掛 git 儲存庫 URL",
     "tab": "分頁",
     "runningStatus": "執行中"
+  },
+  "chartSettings": {
+    "title": "圖表",
+    "description": "將回答中的數字顯示為長條圖、折線圖或圓餅圖。適用於 Claude 和 Codex。",
+    "enabled": "在回答中使用圖表",
+    "enabledDescription": "關閉後 AI 不再產生圖表，以往回答中的圖表會以表格顯示。",
+    "frequency": "圖表頻率",
+    "frequencyOption": {
+      "less": "較少",
+      "normal": "正常",
+      "more": "較多"
+    },
+    "frequencyDescription": {
+      "less": "僅在你要求圖表或數字是重點時使用。",
+      "normal": "比較多個數字或說明趨勢時使用。",
+      "more": "只要有可比較的數字，即使未要求也會使用。"
+    },
+    "note": "說明結構或順序的圖示也遵循此頻率。變更從下一則訊息開始生效。"
   }
 }

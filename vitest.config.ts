@@ -25,5 +25,7 @@ export default defineConfig({
     setupFiles: ['./vitest.setup.ts'],
     include: ['src/**/*.test.ts', 'src/**/*.test.tsx'],
     restoreMocks: true,
+    // 이 패키지의 ESM 은 폴더를 바로 import 해서 Node 가 읽지 못한다. Vite 로 변환해 쓴다.
+    server: { deps: { inline: [/@openuidev\//] } },
   },
 });

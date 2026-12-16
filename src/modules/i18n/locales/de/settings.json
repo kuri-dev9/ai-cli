@@ -102,8 +102,7 @@
     "apiTokens": "API & Token",
     "tasks": "Aufgaben",
     "notifications": "Benachrichtigungen",
-    "plugins": "Plugins",
-    "about": "Info"
+    "plugins": "Plugins"
   },
   "notifications": {
     "title": "Benachrichtigungen",
@@ -506,5 +505,23 @@
     "installAriaLabel": "Git-Repository-URL des Plugins",
     "tab": "Tab",
     "runningStatus": "läuft"
+  },
+  "chartSettings": {
+    "title": "Diagramme",
+    "description": "Zeigt Zahlen in Antworten als Balken-, Linien- oder Kreisdiagramme. Gilt für Claude und Codex.",
+    "enabled": "Diagramme in Antworten verwenden",
+    "enabledDescription": "Wenn aus, erstellt die KI keine Diagramme, und frühere Diagramme erscheinen als Tabellen.",
+    "frequency": "Häufigkeit",
+    "frequencyOption": {
+      "less": "Selten",
+      "normal": "Normal",
+      "more": "Häufig"
+    },
+    "frequencyDescription": {
+      "less": "Nur auf Anfrage oder wenn die Zahlen im Mittelpunkt stehen.",
+      "normal": "Beim Vergleich mehrerer Zahlen oder bei Trends.",
+      "more": "Immer wenn es Zahlen zu vergleichen gibt, auch ohne Anfrage."
+    },
+    "note": "Auch Diagramme zu Aufbau oder Ablauf richten sich nach dieser Häufigkeit. Änderungen gelten ab der nächsten Nachricht."
   }
 }

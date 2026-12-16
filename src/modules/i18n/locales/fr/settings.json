@@ -102,8 +102,7 @@
     "apiTokens": "API & Tokens",
     "tasks": "Tâches",
     "notifications": "Notifications",
-    "plugins": "Plugins",
-    "about": "À propos"
+    "plugins": "Plugins"
   },
   "notifications": {
     "title": "Notifications",
@@ -564,5 +563,23 @@
     "installAriaLabel": "URL du dépôt git du plugin",
     "tab": "onglet",
     "runningStatus": "en cours"
+  },
+  "chartSettings": {
+    "title": "Graphiques",
+    "description": "Affiche les chiffres des réponses sous forme de barres, de courbes ou de secteurs. S’applique à Claude et Codex.",
+    "enabled": "Utiliser des graphiques dans les réponses",
+    "enabledDescription": "Si désactivé, l’IA ne crée pas de graphiques et les anciens s’affichent en tableaux.",
+    "frequency": "Fréquence des graphiques",
+    "frequencyOption": {
+      "less": "Rare",
+      "normal": "Normale",
+      "more": "Élevée"
+    },
+    "frequencyDescription": {
+      "less": "Seulement sur demande ou si les chiffres sont l’essentiel.",
+      "normal": "Pour comparer plusieurs chiffres ou décrire une tendance.",
+      "more": "Dès qu’il y a des chiffres à comparer, même sans demande."
+    },
+    "note": "Les diagrammes qui expliquent une structure ou un ordre suivent aussi cette fréquence. Les changements s’appliquent dès le prochain message."
   }
 }

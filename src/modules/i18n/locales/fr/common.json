@@ -314,5 +314,12 @@
     "saveLocation": "Enregistrer dans",
     "format": "Format",
     "back": "Retour"
+  },
+  "figure": {
+    "save": "Enregistrer l'image",
+    "expand": "Agrandir",
+    "close": "Fermer",
+    "saveFailed": "Ce navigateur n'a pas pu enregistrer l'image",
+    "diagram": "Diagramme"
   }
 }

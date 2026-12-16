@@ -314,5 +314,12 @@
     "saveLocation": "Şuraya kaydet",
     "format": "Biçim",
     "back": "Geri"
+  },
+  "figure": {
+    "save": "Resim olarak kaydet",
+    "expand": "Büyüt",
+    "close": "Kapat",
+    "saveFailed": "Bu tarayıcı resmi kaydedemedi",
+    "diagram": "Diyagram"
   }
 }

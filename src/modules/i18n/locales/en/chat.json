@@ -9,6 +9,13 @@
     "revealInFileManager": "Reveal in Finder",
     "revealFailed": "Could not open"
   },
+  "chart": {
+    "item": "Item",
+    "unit": "Unit: {{unit}}",
+    "showTable": "View as table",
+    "showChart": "View as chart",
+    "incomplete": "Drawing chart…"
+  },
   "copyMessage": {
     "copy": "Copy message",
     "copied": "Message copied",

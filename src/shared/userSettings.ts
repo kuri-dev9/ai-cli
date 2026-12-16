@@ -39,6 +39,8 @@ export type UserPreferences = {
   mediaFolders: unknown;
   /** 룸 초대 창의 역할 프리셋 목록. 없으면 기본 프리셋을 쓴다. */
   roomRolePresets: unknown;
+  /** 답변 속 차트를 켤지와 빈도. 서버도 읽어 AI 안내를 정한다. */
+  chartSettings: unknown;
 };
 
 export type UserPreferenceKey = keyof UserPreferences;
@@ -93,6 +95,8 @@ const LEGACY_STORAGE_KEYS: Record<UserPreferenceKey, string> = {
   mediaFolders: '',
   // Unused: room role presets were introduced as a server-stored setting.
   roomRolePresets: '',
+  // Unused: chart settings were introduced as a server-stored setting.
+  chartSettings: '',
 };
 
 const PREFERENCE_KEYS = Object.keys(LEGACY_STORAGE_KEYS) as UserPreferenceKey[];

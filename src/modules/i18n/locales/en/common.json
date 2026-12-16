@@ -444,5 +444,12 @@
     "saveLocation": "Save to",
     "format": "Format",
     "back": "Back"
+  },
+  "figure": {
+    "save": "Save as image",
+    "expand": "Enlarge",
+    "close": "Close",
+    "saveFailed": "This browser could not save the image",
+    "diagram": "Diagram"
   }
 }
