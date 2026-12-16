@@ -189,6 +189,15 @@
         "label": "Tamaño de fuente",
         "description": "Tamaño de fuente del editor en píxeles"
       }
+    },
+    "chatWidth": {
+      "label": "Ancho del chat",
+      "description": "El ancho de la conversación y del cuadro de mensaje.",
+      "options": {
+        "normal": "Normal",
+        "wide": "Ancho",
+        "full": "Ancho completo"
+      }
     }
   },
   "mcpForm": {

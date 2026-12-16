@@ -18,10 +18,7 @@
   },
   "copyMessage": {
     "copy": "Mesajı kopyala",
-    "copied": "Mesaj kopyalandı",
-    "selectFormat": "Kopyalama biçimini seç",
-    "copyAsMarkdown": "Markdown olarak kopyala",
-    "copyAsText": "Metin olarak kopyala"
+    "copied": "Mesaj kopyalandı"
   },
   "messageTypes": {
     "user": "S",
@@ -45,6 +42,14 @@
     "updateTodo": "Yapılacaklar listesini güncelle",
     "readTodo": "Yapılacaklar listesini oku",
     "searchResults": "sonuç"
+  },
+  "toolGroup": {
+    "command": "Komutlar",
+    "read": "Okumalar",
+    "edit": "Düzenlemeler",
+    "search": "Aramalar",
+    "web": "Web",
+    "checklist": "Kontrol listesi"
   },
   "search": {
     "found": "{{count}} {{type}} bulundu",
@@ -237,7 +242,14 @@
   },
   "message": {
     "editAndResend": "Düzenle ve yeniden gönder",
-    "forkFromHere": "Buradan çatalla"
+    "forkFromHere": "Buradan çatalla",
+    "received": {
+      "reply": "Yanıt",
+      "signal": "İstek",
+      "undelivered": "İletilemedi",
+      "aborted": "Yarıda durdu",
+      "failed": "Hatayla bitti"
+    }
   },
   "composer": {
     "editing": {

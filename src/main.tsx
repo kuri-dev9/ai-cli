@@ -5,6 +5,7 @@ import { scan } from 'react-scan'
 import App from '@/App'
 import { GuestSharePage, readShareTokenFromPath } from '@/modules/session-share'
 import { ThemeProvider } from '@/shared/context/ThemeContext'
+import { startChatWidthSync } from '@/shared/chatWidth'
 import { startFontSettingsSync } from '@/shared/fontSettings'
 import '@/index.css'
 import 'katex/dist/katex.min.css'
@@ -29,6 +30,7 @@ if ('serviceWorker' in navigator) {
 // 저장된 글꼴을 첫 렌더 전에 문서에 입히고, 이후 설정 변경도 계속 따라가게 한다.
 // 설정 저장소가 쓴 즉시 동기로 통지하므로 새로고침 없이 반영된다.
 startFontSettingsSync()
+startChatWidthSync()
 
 const rootElement = document.getElementById('root')
 if (!rootElement) {

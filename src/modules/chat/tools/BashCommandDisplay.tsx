@@ -18,9 +18,9 @@ type BashCommandDisplayProps = {
 };
 
 /**
- * Codex-in-VSCode style command row: a compact, single-line command with a
- * chevron on the left. When the command produced output, the row becomes a
- * dropdown that expands to reveal the output inline. Theme-integrated surfaces
+ * Codex-in-VSCode style command row: always a single line with a chevron on the
+ * left. The line reads as the description the model gave the command, or the
+ * command itself when it gave none; expanding shows the command and its output. Theme-integrated surfaces
  * keep it clean in both light and dark mode; consecutive commands stack tightly
  * into a clean list.
  *
@@ -37,6 +37,8 @@ export const BashCommandDisplay: React.FC<BashCommandDisplayProps> = ({
   const { t } = useTranslation();
   const trimmedOutput = (output || '').replace(/\s+$/, '');
   const hasOutput = trimmedOutput.length > 0;
+  const summary = description?.trim();
+  const canExpand = hasOutput || Boolean(summary);
   const outputLineCount = hasOutput ? trimmedOutput.split('\n').length : 0;
   const isRunning = status === 'running';
   // `open` is raised by an effect once output arrives (below). A document is
@@ -60,7 +62,7 @@ export const BashCommandDisplay: React.FC<BashCommandDisplayProps> = ({
   }, [hasOutput, defaultOpen]);
 
   const toggle = () => {
-    if (hasOutput) {
+    if (canExpand) {
       setOpen((prev) => !prev);
     }
   };
@@ -78,32 +80,32 @@ export const BashCommandDisplay: React.FC<BashCommandDisplayProps> = ({
       className={cn(
         'group/cmd overflow-hidden rounded-lg border bg-muted/40 backdrop-blur-sm transition-all duration-200',
         isError ? 'border-red-500/30' : 'border-border/60',
-        hasOutput && !open && 'hover:border-border hover:bg-muted/60',
+        canExpand && !open && 'hover:border-border hover:bg-muted/60',
         open && 'bg-muted/50 shadow-sm',
       )}
     >
-      {/* Command header — clickable when there is output to expand */}
+      {/* Command header — clickable when there is anything to expand */}
       <div
-        role={hasOutput ? 'button' : undefined}
-        tabIndex={hasOutput ? 0 : undefined}
-        aria-expanded={hasOutput ? open : undefined}
+        role={canExpand ? 'button' : undefined}
+        tabIndex={canExpand ? 0 : undefined}
+        aria-expanded={canExpand ? open : undefined}
         onClick={toggle}
         onKeyDown={(event) => {
-          if (hasOutput && (event.key === 'Enter' || event.key === ' ')) {
+          if (canExpand && (event.key === 'Enter' || event.key === ' ')) {
             event.preventDefault();
             toggle();
           }
         }}
         className={cn(
-          'flex items-center gap-2 px-2.5 py-1.5 outline-none',
-          hasOutput && 'cursor-pointer focus-visible:ring-1 focus-visible:ring-ring',
+          'flex items-center gap-2 px-2.5 py-1 outline-none',
+          canExpand && 'cursor-pointer focus-visible:ring-1 focus-visible:ring-ring',
         )}
       >
         <ChevronRight
           className={cn(
             'h-3.5 w-3.5 flex-shrink-0 text-muted-foreground/70 transition-transform duration-200',
             open && 'rotate-90',
-            !hasOutput && 'opacity-0',
+            !canExpand && 'opacity-0',
           )}
         />
         <span className="flex-shrink-0 select-none font-mono text-xs font-semibold text-emerald-500 dark:text-emerald-400">
@@ -113,12 +115,14 @@ export const BashCommandDisplay: React.FC<BashCommandDisplayProps> = ({
             `white-space: pre-wrap !important`, which would defeat `truncate`
             and render collapsed multi-line commands in full. */}
         <span
+          title={open ? undefined : command}
           className={cn(
-            'min-w-0 flex-1 font-mono text-xs text-foreground',
-            open ? 'whitespace-pre-wrap break-all' : 'truncate',
+            'min-w-0 flex-1 text-xs text-foreground',
+            !summary && 'font-mono',
+            open && !summary ? 'whitespace-pre-wrap break-all' : 'truncate',
           )}
         >
-          {command}
+          {summary || command}
         </span>
 
         {isRunning && (
@@ -142,26 +146,26 @@ export const BashCommandDisplay: React.FC<BashCommandDisplayProps> = ({
         </button>
       </div>
 
-      {description && !open && (
-        <div className="truncate px-2.5 pb-1.5 pl-[2.4rem] text-[11px] italic text-muted-foreground/70">
-          {description}
-        </div>
-      )}
-
-      {/* Expanded output */}
-      {open && hasOutput && (
+      {/* Expanded command and output */}
+      {open && canExpand && (
         <div className="settings-content-enter border-t border-border/50 bg-background/50">
-          {description && (
-            <div className="px-3 pt-2 text-[11px] italic text-muted-foreground/70">{description}</div>
+          {summary && (
+            <div className="max-h-40 overflow-auto whitespace-pre-wrap break-all px-3 pt-2 font-mono text-xs leading-relaxed text-foreground">
+              {command}
+            </div>
           )}
-          <pre
-            className={cn(
-              'max-h-80 overflow-auto whitespace-pre-wrap break-all px-3 py-2 font-mono text-xs leading-relaxed',
-              isError ? 'text-red-600 dark:text-red-400' : 'text-muted-foreground',
-            )}
-          >
-            {trimmedOutput}
-          </pre>
+          {hasOutput ? (
+            <pre
+              className={cn(
+                'max-h-80 overflow-auto whitespace-pre-wrap break-all px-3 py-2 font-mono text-xs leading-relaxed',
+                isError ? 'text-red-600 dark:text-red-400' : 'text-muted-foreground',
+              )}
+            >
+              {trimmedOutput}
+            </pre>
+          ) : (
+            <div className="h-2" />
+          )}
         </div>
       )}
     </div>

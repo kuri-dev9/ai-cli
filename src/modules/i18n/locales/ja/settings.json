@@ -163,6 +163,15 @@
         "label": "フォントサイズ",
         "description": "エディタのフォントサイズ（ピクセル）"
       }
+    },
+    "chatWidth": {
+      "label": "チャットの幅",
+      "description": "会話と入力欄の幅を設定します。",
+      "options": {
+        "normal": "標準",
+        "wide": "広め",
+        "full": "全幅"
+      }
     }
   },
   "mcpForm": {

@@ -712,9 +712,17 @@ export type QueuedSendOptions = Record<string, unknown>;
 /** Function that turns an old/new string pair into rendered diff lines; the chat session state supplies one memoized, caching instance so each file diff is computed only once. */
 export type DiffCalculator = (oldStr: string, newStr: string) => DiffLine[];
 
-/** A synthetic transcript entry standing for a run of consecutive calls to the same tool, produced by the message grouping pass and identified by its `_isGroup` flag so the message list can collapse the run into one expandable block. */
+/** How many calls of one kind a collapsed tool group holds. `kind` picks the translated label; `name` is the MCP server or tool shown instead when the kind is 'other'. */
+export type ToolGroupCount = {
+  kind: string;
+  name?: string;
+  count: number;
+};
+
+/** A synthetic transcript entry standing for a run of consecutive tool calls, produced by the message grouping pass and identified by its `_isGroup` flag so the message list can collapse the run into one expandable block. */
 export type ToolGroupItem = {
   _isGroup: true;
+  /** The first call's tool. A run may mix tools; `counts` says which. */
   toolName: string;
   messages: ChatMessage[];
   timestamp: ChatMessage['timestamp'];
@@ -723,6 +731,8 @@ export type ToolGroupItem = {
    * JSON parsing it needs never runs during render.
    */
   preview: string;
+  /** Calls per kind, in first-use order. */
+  counts: ToolGroupCount[];
 };
 
 /** One line of a rendered file diff, marked 'added' or 'removed', with its text and line number. */

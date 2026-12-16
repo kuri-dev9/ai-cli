@@ -18,10 +18,7 @@
   },
   "copyMessage": {
     "copy": "メッセージをコピー",
-    "copied": "メッセージをコピーしました",
-    "selectFormat": "コピー形式を選択",
-    "copyAsMarkdown": "Markdownとしてコピー",
-    "copyAsText": "テキストとしてコピー"
+    "copied": "メッセージをコピーしました"
   },
   "messageTypes": {
     "user": "U",
@@ -45,6 +42,14 @@
     "updateTodo": "Todoリストを更新",
     "readTodo": "Todoリストを読み取り",
     "searchResults": "件の結果"
+  },
+  "toolGroup": {
+    "command": "コマンド",
+    "read": "読み取り",
+    "edit": "編集",
+    "search": "検索",
+    "web": "ウェブ",
+    "checklist": "チェックリスト"
   },
   "search": {
     "found": "{{count}}件の{{type}}が見つかりました",
@@ -224,7 +229,14 @@
   },
   "message": {
     "editAndResend": "編集して再送信",
-    "forkFromHere": "ここから分岐"
+    "forkFromHere": "ここから分岐",
+    "received": {
+      "reply": "返信",
+      "signal": "依頼",
+      "undelivered": "送信失敗",
+      "aborted": "途中で停止",
+      "failed": "エラーで終了"
+    }
   },
   "composer": {
     "editing": {

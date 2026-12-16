@@ -879,7 +879,7 @@ export function RoomInterface({
   const composerNotices = (
     <>
       {isRunning && activeParticipants.length > 0 && (
-        <div className="mx-auto mb-2 flex max-w-[54.25rem] flex-wrap items-center gap-x-2 gap-y-1 rounded-xl border border-border/50 bg-card/80 px-3 py-1.5 text-xs">
+        <div className="mx-auto mb-2 flex max-w-chat flex-wrap items-center gap-x-2 gap-y-1 rounded-xl border border-border/50 bg-card/80 px-3 py-1.5 text-xs">
           <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin text-muted-foreground" />
           {activeParticipants.map((participant) => (
             <ParticipantBadge key={participant.participantId} participant={participant} hostLabel={t('rooms.leader')} />
@@ -896,7 +896,7 @@ export function RoomInterface({
         </div>
       )}
       {compactingParticipants.length > 0 && (
-        <div className="mx-auto mb-2 flex max-w-[54.25rem] flex-wrap items-center gap-x-2 gap-y-1 rounded-xl border border-border/50 bg-card/80 px-3 py-1.5 text-xs">
+        <div className="mx-auto mb-2 flex max-w-chat flex-wrap items-center gap-x-2 gap-y-1 rounded-xl border border-border/50 bg-card/80 px-3 py-1.5 text-xs">
           <Minimize2 className="h-3.5 w-3.5 shrink-0 animate-pulse text-muted-foreground" />
           {compactingParticipants.map((participant) => (
             <ParticipantBadge key={participant.participantId} participant={participant} hostLabel={t('rooms.leader')} />
@@ -905,10 +905,10 @@ export function RoomInterface({
         </div>
       )}
       {actionError && (
-        <p role="alert" className="mx-auto mb-2 max-w-[54.25rem] px-1 text-xs text-red-600 dark:text-red-400">{actionError}</p>
+        <p role="alert" className="mx-auto mb-2 max-w-chat px-1 text-xs text-red-600 dark:text-red-400">{actionError}</p>
       )}
       {waitingUserMessage && (
-        <div className="mx-auto mb-2 max-w-[54.25rem] rounded-xl border border-dashed border-primary/25 bg-primary/[0.04] px-3 py-2">
+        <div className="mx-auto mb-2 max-w-chat rounded-xl border border-dashed border-primary/25 bg-primary/[0.04] px-3 py-2">
           <div className="flex items-center gap-2.5">
             <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-primary/60" aria-hidden />
             <div className="min-w-0 flex-1">
@@ -1248,9 +1248,10 @@ export function RoomInterface({
           const moved = touchStartYRef.current - (event.touches[0]?.clientY ?? 0);
           if (Math.abs(moved) > 8) releaseFollowOnUpwardInput(moved);
         }}
-        className="min-h-0 flex-1 overflow-y-auto"
+        className="min-h-0 flex-1 overflow-y-auto sm:px-4"
       >
-        <div ref={contentRef} className="mx-auto max-w-4xl space-y-4 px-0 py-4 sm:px-4">
+        {/* 폭은 설정의 대화 폭을 따르고, 카드 양끝을 아래 입력창과 맞춘다. */}
+        <div ref={contentRef} className="mx-auto max-w-chat space-y-4 py-4">
           <div className="space-y-2">
             <button
               type="button"

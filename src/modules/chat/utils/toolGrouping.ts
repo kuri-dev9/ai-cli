@@ -1,4 +1,4 @@
-import type { ChatMessage, ToolGroupItem } from '@/shared/types';
+import type { ChatMessage, ToolGroupCount, ToolGroupItem } from '@/shared/types';
 import { getToolConfig } from '@/modules/chat/tools/configs/toolConfigs';
 
 export const TOOL_GROUP_THRESHOLD = 2;
@@ -13,12 +13,73 @@ export function isToolGroupItem(item: MessageListItem): item is ToolGroupItem {
   return '_isGroup' in item && (item as ToolGroupItem)._isGroup === true;
 }
 
+// 사용자가 읽거나 답해야 하는 카드. 다른 도구와 함께 접으면 놓친다.
+const NEVER_GROUPED_TOOLS = new Set(['AskUserQuestion', 'ExitPlanMode', 'exit_plan_mode']);
+
+// 펼친 채로 진행 상황을 보여 주는 체크리스트. 자기들끼리만 묶는다.
+const CHECKLIST_TOOL = 'TodoWrite';
+
+const TOOL_KINDS: Record<string, string> = {
+  Bash: 'command',
+  PowerShell: 'command',
+  exec: 'command',
+  Read: 'read',
+  Edit: 'edit',
+  Write: 'edit',
+  ApplyPatch: 'edit',
+  NotebookEdit: 'edit',
+  Grep: 'search',
+  Glob: 'search',
+  WebSearch: 'web',
+  WebFetch: 'web',
+  TodoWrite: 'checklist',
+};
+
+function hasFailed(message: ChatMessage): boolean {
+  return Boolean(message.toolResult?.isError) || message.toolStatus === 'failed';
+}
+
+function isStillRunning(message: ChatMessage): boolean {
+  return !message.toolResult || message.toolStatus === 'in_progress';
+}
+
 function isGroupableToolMessage(message: ChatMessage): message is ChatMessage & { toolName: string } {
-  return Boolean(message.isToolUse && message.toolName && !message.isSubagentContainer);
+  return Boolean(
+    message.isToolUse
+    && message.toolName
+    && !message.isSubagentContainer
+    && !NEVER_GROUPED_TOOLS.has(message.toolName)
+    // 실패는 접힌 줄 안에 숨지 않고 제자리에 보인다.
+    && !hasFailed(message),
+  );
+}
+
+function canShareGroup(first: ChatMessage, candidate: ChatMessage): boolean {
+  return first.toolName === candidate.toolName
+    || (first.toolName !== CHECKLIST_TOOL && candidate.toolName !== CHECKLIST_TOOL);
+}
+
+/** 묶음 안의 도구를 종류별로 센다. 처음 쓴 순서를 지키고, MCP 는 서버 이름으로 묶는다. */
+function countToolKinds(messages: ChatMessage[]): ToolGroupCount[] {
+  const counts = new Map<string, ToolGroupCount>();
+  for (const message of messages) {
+    const toolName = message.toolName || '';
+    const mcpServer = /^mcp__(.+?)__/.exec(toolName)?.[1];
+    const kind = TOOL_KINDS[toolName] ?? 'other';
+    const name = kind === 'other' ? mcpServer ?? toolName : undefined;
+    const key = `${kind}:${name ?? ''}`;
+    const entry = counts.get(key);
+    if (entry) {
+      entry.count += 1;
+    } else {
+      counts.set(key, { kind, name, count: 1 });
+    }
+  }
+  return [...counts.values()];
 }
 
 // Messages that render nothing (e.g. reasoning hidden when showThinking is off)
-// shouldn't split an otherwise-continuous run of the same tool — providers like
+// shouldn't split an otherwise-continuous run of tools — providers like
 // Codex interleave hidden reasoning between consecutive tool calls.
 function rendersNothing(message: ChatMessage, showThinking: boolean): boolean {
   return Boolean(message.isThinking && !showThinking);
@@ -39,6 +100,13 @@ function parseToolInput(toolInput: unknown): unknown {
 function getToolInputPreview(message: ChatMessage): string {
   const config = getToolConfig(message.toolName || 'UnknownTool').input;
   const parsedInput = parseToolInput(message.toolInput);
+  // 명령은 AI 가 적은 설명이 있으면 그쪽이 읽기 쉽다.
+  if (message.toolName === 'Bash' || message.toolName === 'PowerShell') {
+    const description = (parsedInput as { description?: unknown } | null)?.description;
+    if (typeof description === 'string' && description.trim()) {
+      return description.trim();
+    }
+  }
   const title = typeof config.title === 'function' ? config.title(parsedInput) : config.title;
   const value = config.getValue?.(parsedInput);
 
@@ -106,7 +174,7 @@ export function groupConsecutiveTools(
         continue;
       }
 
-      if (isGroupableToolMessage(candidate) && candidate.toolName === message.toolName) {
+      if (isGroupableToolMessage(candidate) && canShareGroup(message, candidate)) {
         run.push(candidate);
         nextIndex += 1;
         continue;
@@ -115,17 +183,24 @@ export function groupConsecutiveTools(
       break;
     }
 
-    if (run.length >= TOOL_GROUP_THRESHOLD) {
+    // 대화 끝에서 아직 도는 도구는 묶음 밖에 둔다. 지금 무엇을 하는지 펼치지 않고도 보인다.
+    // 뒤에 다른 말이 이어졌다면 결과가 없어도 이미 끝난 일이다.
+    const firstRunning = nextIndex >= messages.length ? run.findIndex(isStillRunning) : -1;
+    const finished = firstRunning === -1 ? run : run.slice(0, firstRunning);
+
+    if (finished.length >= TOOL_GROUP_THRESHOLD) {
       items.push({
         _isGroup: true,
         toolName: message.toolName,
-        messages: run,
+        messages: finished,
         timestamp: message.timestamp,
-        preview: buildGroupPreview(run),
+        preview: buildGroupPreview(finished),
+        counts: countToolKinds(finished),
       });
     } else {
-      items.push(...run);
+      items.push(...finished);
     }
+    items.push(...run.slice(finished.length));
 
     index = nextIndex;
   }

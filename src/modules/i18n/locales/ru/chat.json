@@ -18,10 +18,7 @@
   },
   "copyMessage": {
     "copy": "Копировать сообщение",
-    "copied": "Сообщение скопировано",
-    "selectFormat": "Выбрать формат копирования",
-    "copyAsMarkdown": "Копировать как Markdown",
-    "copyAsText": "Копировать как текст"
+    "copied": "Сообщение скопировано"
   },
   "messageTypes": {
     "user": "П",
@@ -45,6 +42,14 @@
     "updateTodo": "Обновить список задач",
     "readTodo": "Прочитать список задач",
     "searchResults": "результаты"
+  },
+  "toolGroup": {
+    "command": "Команды",
+    "read": "Чтение",
+    "edit": "Правки",
+    "search": "Поиск",
+    "web": "Веб",
+    "checklist": "Чек-лист"
   },
   "search": {
     "found": "Найдено {{count}} {{type}}",
@@ -237,7 +242,14 @@
   },
   "message": {
     "editAndResend": "Изменить и отправить снова",
-    "forkFromHere": "Ответвить отсюда"
+    "forkFromHere": "Ответвить отсюда",
+    "received": {
+      "reply": "Ответ",
+      "signal": "Задание",
+      "undelivered": "Не доставлено",
+      "aborted": "Остановлено",
+      "failed": "Завершено с ошибкой"
+    }
   },
   "composer": {
     "editing": {

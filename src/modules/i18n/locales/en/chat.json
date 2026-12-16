@@ -18,10 +18,7 @@
   },
   "copyMessage": {
     "copy": "Copy message",
-    "copied": "Message copied",
-    "selectFormat": "Select copy format",
-    "copyAsMarkdown": "Copy as markdown",
-    "copyAsText": "Copy as text"
+    "copied": "Message copied"
   },
   "messageTypes": {
     "user": "U",
@@ -46,6 +43,14 @@
     "updateTodo": "Update todo list",
     "readTodo": "Read todo list",
     "searchResults": "results"
+  },
+  "toolGroup": {
+    "command": "Commands",
+    "read": "Reads",
+    "edit": "Edits",
+    "search": "Searches",
+    "web": "Web",
+    "checklist": "Checklist"
   },
   "search": {
     "found": "Found {{count}} {{type}}",
@@ -302,6 +307,13 @@
     "forkFromHere": "Fork from here",
     "source": {
       "telegram": "Telegram"
+    },
+    "received": {
+      "reply": "Reply",
+      "signal": "Request",
+      "undelivered": "Not delivered",
+      "aborted": "Stopped midway",
+      "failed": "Ended with an error"
     }
   },
   "export": {

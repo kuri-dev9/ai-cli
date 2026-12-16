@@ -45,6 +45,8 @@ export type UserPreferences = {
   skippedMcpVersions: unknown;
   /** MCP 서버 이름별로 사용자가 적은 설명. */
   mcpDescriptions: unknown;
+  /** 대화 본문과 입력창의 폭. */
+  chatWidth: unknown;
   /** CLI 별로 꺼 둔 스킬 이름. 서버도 읽어 실행할 때 끈다. */
   disabledSkills: unknown;
 };
@@ -107,6 +109,8 @@ const LEGACY_STORAGE_KEYS: Record<UserPreferenceKey, string> = {
   skippedMcpVersions: '',
   // Unused: MCP descriptions were introduced as a server-stored setting.
   mcpDescriptions: '',
+  // Unused: chat width was introduced as a server-stored setting.
+  chatWidth: '',
   // Unused: disabled skills were introduced as a server-stored setting.
   disabledSkills: '',
 };

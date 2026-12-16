@@ -308,3 +308,36 @@ export const ROOM_INVITABLE_PROVIDERS = ['claude', 'codex'] as const;
 
 /** Dispatched on `window` after a skill is created, changed or deleted, so an open chat reloads its skill menu. */
 export const SKILLS_CHANGED_EVENT = 'skills:changed';
+
+//----------------- SPEAKER COLOURS ------------
+
+/**
+ * Colours by participant position (host first): name dot and text, chip ring,
+ * the bar down the side of that participant's reply cards, and the wash behind
+ * their `@name` in the composer. The wash is heavier than the chip's own fill —
+ * it sits behind live text rather than beside it, so a tint that reads fine on
+ * a chip disappears there.
+ *
+ * There are more of these than a room can hold members, so two participants
+ * never share a colour. Neighbouring entries are kept far apart in hue as well,
+ * since positions are handed out in order and adjacent chips sit side by side.
+ * The chat module also colours messages that arrive from another conversation
+ * with these, picked by that conversation's address.
+ *
+ * Every class is written out in full: Tailwind only ships the ones it can see
+ * in the source, so a built-up `bg-${name}-500` would come out unstyled.
+ */
+export const SPEAKER_COLORS = [
+  { dot: 'bg-sky-500', text: 'text-sky-700 dark:text-sky-300', ring: 'border-sky-500/40 bg-sky-500/10', bar: 'border-l-sky-500/70', mention: 'bg-sky-500/30 dark:bg-sky-400/30' },
+  { dot: 'bg-amber-500', text: 'text-amber-700 dark:text-amber-300', ring: 'border-amber-500/40 bg-amber-500/10', bar: 'border-l-amber-500/70', mention: 'bg-amber-500/30 dark:bg-amber-400/30' },
+  { dot: 'bg-emerald-500', text: 'text-emerald-700 dark:text-emerald-300', ring: 'border-emerald-500/40 bg-emerald-500/10', bar: 'border-l-emerald-500/70', mention: 'bg-emerald-500/30 dark:bg-emerald-400/30' },
+  { dot: 'bg-violet-500', text: 'text-violet-700 dark:text-violet-300', ring: 'border-violet-500/40 bg-violet-500/10', bar: 'border-l-violet-500/70', mention: 'bg-violet-500/30 dark:bg-violet-400/30' },
+  { dot: 'bg-rose-500', text: 'text-rose-700 dark:text-rose-300', ring: 'border-rose-500/40 bg-rose-500/10', bar: 'border-l-rose-500/70', mention: 'bg-rose-500/30 dark:bg-rose-400/30' },
+  { dot: 'bg-cyan-500', text: 'text-cyan-700 dark:text-cyan-300', ring: 'border-cyan-500/40 bg-cyan-500/10', bar: 'border-l-cyan-500/70', mention: 'bg-cyan-500/30 dark:bg-cyan-400/30' },
+  { dot: 'bg-lime-500', text: 'text-lime-700 dark:text-lime-300', ring: 'border-lime-500/40 bg-lime-500/10', bar: 'border-l-lime-500/70', mention: 'bg-lime-500/30 dark:bg-lime-400/30' },
+  { dot: 'bg-fuchsia-500', text: 'text-fuchsia-700 dark:text-fuchsia-300', ring: 'border-fuchsia-500/40 bg-fuchsia-500/10', bar: 'border-l-fuchsia-500/70', mention: 'bg-fuchsia-500/30 dark:bg-fuchsia-400/30' },
+  { dot: 'bg-orange-500', text: 'text-orange-700 dark:text-orange-300', ring: 'border-orange-500/40 bg-orange-500/10', bar: 'border-l-orange-500/70', mention: 'bg-orange-500/30 dark:bg-orange-400/30' },
+  { dot: 'bg-teal-500', text: 'text-teal-700 dark:text-teal-300', ring: 'border-teal-500/40 bg-teal-500/10', bar: 'border-l-teal-500/70', mention: 'bg-teal-500/30 dark:bg-teal-400/30' },
+  { dot: 'bg-indigo-500', text: 'text-indigo-700 dark:text-indigo-300', ring: 'border-indigo-500/40 bg-indigo-500/10', bar: 'border-l-indigo-500/70', mention: 'bg-indigo-500/30 dark:bg-indigo-400/30' },
+  { dot: 'bg-pink-500', text: 'text-pink-700 dark:text-pink-300', ring: 'border-pink-500/40 bg-pink-500/10', bar: 'border-l-pink-500/70', mention: 'bg-pink-500/30 dark:bg-pink-400/30' },
+];

@@ -1,3 +1,4 @@
+import { useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { DarkModeToggle } from '@/shared/ui';
@@ -9,6 +10,9 @@ import {
   FONT_SCALE_IDS,
   HEADING_FONT_IDS,
 } from '@/shared/fontSettings';
+import type { ChatWidthId } from '@/shared/chatWidth';
+import { CHAT_WIDTH_IDS, readChatWidth, writeChatWidth } from '@/shared/chatWidth';
+import { subscribeToUserPreferences } from '@/shared/userSettings';
 import { useFontSettings } from '@/shared/hooks/useFontSettings';
 import { LanguageSelector } from '@/modules/i18n';
 import SettingsCard from '@/modules/settings/SettingsCard';
@@ -40,6 +44,7 @@ export default function AppearanceSettingsTab({
 }: AppearanceSettingsTabProps) {
   const { t } = useTranslation('settings');
   const [fontSettings, updateFontSettings] = useFontSettings();
+  const chatWidth = useSyncExternalStore(subscribeToUserPreferences, readChatWidth, readChatWidth);
 
   // 글꼴 이름은 고유명사라 번역하지 않는다. 번역이 필요한 건 "시스템 기본" 처럼
   // 특정 글꼴을 가리키지 않는 항목뿐이다.
@@ -68,8 +73,23 @@ export default function AppearanceSettingsTab({
       </SettingsSection>
 
       <SettingsSection title={t('mainTabs.appearance')}>
-        <SettingsCard>
+        <SettingsCard divided>
           <LanguageSelector />
+          <SettingsRow
+            label={t('appearanceSettings.chatWidth.label')}
+            description={t('appearanceSettings.chatWidth.description')}
+          >
+            <select
+              value={chatWidth}
+              onChange={(event) => writeChatWidth(event.target.value as ChatWidthId)}
+              className={selectClassName}
+              aria-label={t('appearanceSettings.chatWidth.label')}
+            >
+              {CHAT_WIDTH_IDS.map((id) => (
+                <option key={id} value={id}>{t(`appearanceSettings.chatWidth.options.${id}`)}</option>
+              ))}
+            </select>
+          </SettingsRow>
         </SettingsCard>
       </SettingsSection>
 

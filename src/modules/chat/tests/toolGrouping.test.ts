@@ -20,6 +20,7 @@ const toolMessage = (toolName: string, toolInput: unknown): ChatMessage => ({
   isToolUse: true,
   toolName,
   toolInput: typeof toolInput === 'string' ? toolInput : JSON.stringify(toolInput),
+  toolResult: { content: 'ok', isError: false },
 });
 
 const textMessage = (content: string): ChatMessage => ({
@@ -67,14 +68,62 @@ test('a single tool call is not grouped', () => {
   assert.equal(isToolGroupItem(items[0]), false);
 });
 
-test('different tools are not grouped together', () => {
+test('종류가 다른 도구도 이어지면 한 줄로 묶고 종류별로 센다', () => {
   const items = groupConsecutiveTools([
+    toolMessage('Bash', { command: 'git status', description: '상태 보기' }),
     toolMessage('Read', { file_path: '/a.ts' }),
     toolMessage('Write', { file_path: '/b.ts' }),
+    toolMessage('Edit', { file_path: '/b.ts' }),
+    toolMessage('mcp__eumforge__ssh_exec', { command: 'ls' }),
+    toolMessage('mcp__eumforge__server_list', {}),
   ]);
 
-  assert.equal(items.length, 2);
-  assert.equal(items.every((item) => !isToolGroupItem(item)), true);
+  assert.equal(items.length, 1);
+  const [group] = items;
+  assert.ok(isToolGroupItem(group));
+  assert.deepEqual(
+    group.counts.map(({ kind, name, count }) => [kind, name, count]),
+    [['command', undefined, 1], ['read', undefined, 1], ['edit', undefined, 2], ['other', 'eumforge', 2]],
+  );
+  assert.ok(group.preview.startsWith('상태 보기, /a.ts'));
+});
+
+test('실패한 도구는 묶음에 들어가지 않고 제자리에 보인다', () => {
+  const items = groupConsecutiveTools([
+    toolMessage('Read', { file_path: '/a.ts' }),
+    toolMessage('Read', { file_path: '/b.ts' }),
+    { ...toolMessage('Bash', { command: 'npm test' }), toolResult: { content: 'boom', isError: true } },
+    toolMessage('Read', { file_path: '/c.ts' }),
+  ]);
+
+  assert.deepEqual(items.map(isToolGroupItem), [true, false, false]);
+});
+
+test('대화 끝에서 아직 도는 도구는 묶음 밖에 남고, 뒤에 말이 이어지면 함께 접힌다', () => {
+  const run = [
+    toolMessage('Read', { file_path: '/a.ts' }),
+    toolMessage('Read', { file_path: '/b.ts' }),
+    { ...toolMessage('Bash', { command: 'sleep 5' }), toolResult: null },
+  ];
+
+  assert.deepEqual(groupConsecutiveTools(run).map(isToolGroupItem), [true, false]);
+  assert.deepEqual(groupConsecutiveTools([...run, textMessage('끝')]).map(isToolGroupItem), [true, false]);
+  const [group] = groupConsecutiveTools([...run, textMessage('끝')]);
+  assert.ok(isToolGroupItem(group));
+  assert.equal(group.messages.length, 3);
+});
+
+test('질문과 계획은 묶지 않고, 체크리스트는 자기들끼리만 묶는다', () => {
+  const items = groupConsecutiveTools([
+    toolMessage('Read', { file_path: '/a.ts' }),
+    toolMessage('AskUserQuestion', { questions: [] }),
+    toolMessage('Read', { file_path: '/b.ts' }),
+    toolMessage('TodoWrite', { todos: [] }),
+    toolMessage('TodoWrite', { todos: [] }),
+    toolMessage('Read', { file_path: '/c.ts' }),
+  ]);
+
+  assert.deepEqual(items.map(isToolGroupItem), [false, false, false, true, false]);
 });
 
 test('a text turn splits a run', () => {

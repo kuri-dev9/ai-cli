@@ -307,6 +307,15 @@
         "label": "Font Size",
         "description": "Editor font size in pixels"
       }
+    },
+    "chatWidth": {
+      "label": "Chat width",
+      "description": "How wide the conversation and the message box are.",
+      "options": {
+        "normal": "Normal",
+        "wide": "Wide",
+        "full": "Full width"
+      }
     }
   },
   "mcpForm": {

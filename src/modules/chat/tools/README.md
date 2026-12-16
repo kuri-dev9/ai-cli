@@ -59,7 +59,6 @@ Renders as a single line with `border-l-2` accent. Supports multiple rendering m
     border: 'border-...',
     icon: 'text-...'
   }}
-  resultId="tool-result-x"  // For jump-to-results anchor
   toolResult={...}          // For conditional jump arrow
   toolId="x"                // Tool use ID
 />

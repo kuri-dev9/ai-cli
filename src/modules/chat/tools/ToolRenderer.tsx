@@ -31,6 +31,10 @@ type ToolRendererProps = {
   rawToolInput?: string;
   /** Lifecycle the provider reported, when it reports one. Overrides the result-based inference. */
   toolStatus?: string;
+  /** The rendered result of this call, shown when the input row is expanded so a call stays one line. */
+  resultContent?: React.ReactNode;
+  /** Set on a result that sits inside its input row: opening that row should show it without a second click. */
+  embedded?: boolean;
 };
 
 function getToolCategory(toolName: string): string {
@@ -88,6 +92,8 @@ export const ToolRenderer: React.FC<ToolRendererProps> = memo(({
   showRawParameters = false,
   rawToolInput,
   toolStatus: reportedStatus,
+  resultContent,
+  embedded = false,
 }) => {
   const config = getToolConfig(toolName);
   const displayConfig: any = mode === 'input' ? config.input : config.result;
@@ -155,8 +161,6 @@ export const ToolRenderer: React.FC<ToolRendererProps> = memo(({
     return (
       <OneLineDisplay
         toolName={displayName}
-        toolResult={toolResult}
-        toolId={toolId}
         icon={displayConfig.icon}
         label={displayConfig.label}
         value={value}
@@ -166,8 +170,9 @@ export const ToolRenderer: React.FC<ToolRendererProps> = memo(({
         style={displayConfig.style}
         wrapText={displayConfig.wrapText}
         colorScheme={displayConfig.colorScheme}
-        resultId={mode === 'input' ? `tool-result-${toolId}` : undefined}
         status={toolStatus !== 'completed' ? toolStatus : undefined}
+        details={resultContent}
+        detailsDefaultOpen={config.result?.defaultOpen}
       />
     );
   }
@@ -204,9 +209,7 @@ export const ToolRenderer: React.FC<ToolRendererProps> = memo(({
       ? displayConfig.title(parsedData)
       : displayConfig.title || 'Details';
 
-    const defaultOpen = displayConfig.defaultOpen !== undefined
-      ? displayConfig.defaultOpen
-      : false;
+    const defaultOpen = embedded || Boolean(displayConfig.defaultOpen);
 
     const contentProps = displayConfig.getContentProps?.(parsedData, {
       selectedProject,
@@ -346,6 +349,7 @@ export const ToolRenderer: React.FC<ToolRendererProps> = memo(({
         toolCategory={getToolCategory(toolName)}
       >
         {contentComponent}
+        {resultContent}
       </CollapsibleDisplay>
     );
   }

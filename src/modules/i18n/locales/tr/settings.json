@@ -164,6 +164,15 @@
         "label": "Yazı Tipi Boyutu",
         "description": "Editör yazı tipi boyutu (piksel)"
       }
+    },
+    "chatWidth": {
+      "label": "Sohbet genişliği",
+      "description": "Konuşmanın ve mesaj kutusunun genişliği.",
+      "options": {
+        "normal": "Normal",
+        "wide": "Geniş",
+        "full": "Tam genişlik"
+      }
     }
   },
   "mcpForm": {

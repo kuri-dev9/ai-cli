@@ -406,20 +406,20 @@ const markdownComponents = {
     </blockquote>
   ),
   hr: () => <hr className="my-4 border-t border-border" />,
-  p: ({ children }: { children?: React.ReactNode }) => <div className="mb-2 last:mb-0">{children}</div>,
+  p: ({ children }: { children?: React.ReactNode }) => <div className="mb-1.5 last:mb-0">{children}</div>,
   ul: ({ children }: { children?: React.ReactNode }) => (
-    <ul className="mb-2 list-outside list-disc space-y-1 pl-5 marker:text-current last:mb-0">{children}</ul>
+    <ul className="mb-1.5 list-outside list-disc space-y-0.5 pl-5 marker:text-current last:mb-0">{children}</ul>
   ),
   ol: ({ children, start }: { children?: React.ReactNode; start?: number }) => (
     <ol
       start={start}
-      className="mb-2 list-outside list-decimal space-y-1 marker:text-current last:mb-0"
+      className="mb-1.5 list-outside list-decimal space-y-0.5 marker:text-current last:mb-0"
       style={{ paddingLeft: orderedListIndent(start, children) }}
     >
       {children}
     </ol>
   ),
-  li: ({ children }: { children?: React.ReactNode }) => <li className="[&>div:last-child]:mb-0 [&>div]:mb-1">{children}</li>,
+  li: ({ children }: { children?: React.ReactNode }) => <li className="[&>div:last-child]:mb-0 [&>div]:mb-0.5">{children}</li>,
   table: ({ children }: { children?: React.ReactNode }) => (
     <div className="my-3 overflow-x-auto rounded-lg border border-border">
       {/* my-0 cancels Tailwind Typography's table margin, which would show as blank bands inside the border */}
@@ -431,10 +431,10 @@ const markdownComponents = {
     <tr className="[&:last-child>td]:border-b-0">{children}</tr>
   ),
   th: ({ children }: { children?: React.ReactNode }) => (
-    <th className="border-b border-border px-3 py-2 text-left font-semibold text-foreground">{children}</th>
+    <th className="border-b border-border px-3 py-1.5 text-left font-semibold text-foreground">{children}</th>
   ),
   td: ({ children }: { children?: React.ReactNode }) => (
-    <td className="border-b border-border/60 px-3 py-2 align-top">{children}</td>
+    <td className="border-b border-border/60 px-3 py-1.5 align-top">{children}</td>
   ),
 };
 

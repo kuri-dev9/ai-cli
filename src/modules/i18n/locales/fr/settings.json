@@ -163,6 +163,15 @@
         "label": "Taille de police",
         "description": "Taille de police de l'éditeur en pixels"
       }
+    },
+    "chatWidth": {
+      "label": "Largeur du chat",
+      "description": "Largeur de la conversation et du champ de saisie.",
+      "options": {
+        "normal": "Normale",
+        "wide": "Large",
+        "full": "Pleine largeur"
+      }
     }
   },
   "mcpForm": {

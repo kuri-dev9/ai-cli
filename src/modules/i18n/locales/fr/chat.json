@@ -18,10 +18,7 @@
   },
   "copyMessage": {
     "copy": "Copier le message",
-    "copied": "Message copié",
-    "selectFormat": "Sélectionner le format de copie",
-    "copyAsMarkdown": "Copier en markdown",
-    "copyAsText": "Copier en texte brut"
+    "copied": "Message copié"
   },
   "messageTypes": {
     "user": "U",
@@ -46,6 +43,14 @@
     "updateTodo": "Mettre à jour la liste de tâches",
     "readTodo": "Lire la liste de tâches",
     "searchResults": "résultats"
+  },
+  "toolGroup": {
+    "command": "Commandes",
+    "read": "Lectures",
+    "edit": "Modifications",
+    "search": "Recherches",
+    "web": "Web",
+    "checklist": "Liste"
   },
   "search": {
     "found": "{{count}} {{type}} trouvé(s)",
@@ -239,7 +244,14 @@
   },
   "message": {
     "editAndResend": "Modifier et renvoyer",
-    "forkFromHere": "Dupliquer à partir d’ici"
+    "forkFromHere": "Dupliquer à partir d’ici",
+    "received": {
+      "reply": "Réponse",
+      "signal": "Demande",
+      "undelivered": "Non transmis",
+      "aborted": "Interrompu",
+      "failed": "Terminé en erreur"
+    }
   },
   "composer": {
     "editing": {

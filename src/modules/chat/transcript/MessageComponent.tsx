@@ -14,6 +14,8 @@ import StreamingMarkdown from '@/modules/chat/transcript/StreamingMarkdown';
 import MessageCopyControl from '@/modules/chat/transcript/MessageCopyControl';
 import MessageSpeakControl from '@/modules/chat/transcript/MessageSpeakControl';
 import { useIsExportingTranscript } from '@/modules/chat/context/TranscriptRenderContext';
+import ReceivedMessageCard from '@/modules/chat/transcript/ReceivedMessageCard';
+import { parseReceivedMessage } from '@/modules/chat/utils/receivedMessage';
 import { MemoryCitations } from '@/modules/chat/transcript/MemoryCitations';
 
 type MessageComponentProps = {
@@ -50,7 +52,12 @@ const COPY_HIDDEN_TOOL_NAMES = new Set(['Bash', 'Edit', 'Write', 'ApplyPatch']);
  */
 const MessageComponent = memo(({ message, prevMessage, createDiff, onFileOpen, showRawParameters, showThinking, selectedProject, provider, onEditMessage, onForkFromMessage }: MessageComponentProps) => {
   const { t } = useTranslation('chat');
-  const isGrouped = prevMessage && prevMessage.type === message.type &&
+  const received = useMemo(
+    () => (message.type === 'user' ? parseReceivedMessage(String(message.content || '')) : null),
+    [message.content, message.type],
+  );
+  const followsReceived = prevMessage?.type === 'user' && parseReceivedMessage(String(prevMessage.content || '')) !== null;
+  const isGrouped = prevMessage && prevMessage.type === message.type && !followsReceived &&
     ((prevMessage.type === 'assistant') ||
       (prevMessage.type === 'user') ||
       (prevMessage.type === 'tool') ||
@@ -85,6 +92,27 @@ const MessageComponent = memo(({ message, prevMessage, createDiff, onFileOpen, s
     !message.isThinking;
 
 
+  // Bash renders its output inside its own command row.
+  const hasToolResultSection = Boolean(
+    message.isToolUse
+    && message.toolResult
+    && message.toolName !== 'Bash'
+    && !shouldHideToolResult(message.toolName || 'UnknownTool', message.toolResult)
+  );
+  const toolResultContent = hasToolResultSection && !message.toolResult?.isError ? (
+    <ToolRenderer
+      toolName={message.toolName || 'UnknownTool'}
+      toolInput={message.toolInput}
+      toolResult={message.toolResult}
+      toolId={message.toolId}
+      mode="result"
+      onFileOpen={onFileOpen}
+      createDiff={createDiff}
+      selectedProject={selectedProject}
+      embedded
+    />
+  ) : undefined;
+
   const formattedTime = useMemo(() => new Date(message.timestamp).toLocaleTimeString(), [message.timestamp]);
   const shouldHideThinkingMessage = Boolean(message.isThinking && !showThinking);
 
@@ -96,11 +124,18 @@ const MessageComponent = memo(({ message, prevMessage, createDiff, onFileOpen, s
     <div
       ref={messageRef}
       data-message-timestamp={message.timestamp || undefined}
-      className={`chat-message ${message.type} ${isGrouped ? 'grouped' : ''} ${message.type === 'user' ? 'flex justify-end px-3 sm:px-0' : 'px-3 sm:px-0'}`}
+      className={`chat-message ${received ? 'assistant' : message.type} ${isGrouped ? 'grouped' : ''} ${message.type === 'user' && !received ? 'flex justify-end px-3 pt-2 sm:px-0' : 'px-3 sm:px-0'}`}
     >
-      {message.type === 'user' ? (
+      {received ? (
+        /* 다른 대화에서 온 글. 내가 쓴 글이 아니므로 왼쪽에 보낸 대화의 색으로 그린다. */
+        <ReceivedMessageCard
+          received={received}
+          time={formattedTime}
+          onFork={onForkFromMessage && message.transcriptAnchorId ? () => onForkFromMessage(message) : undefined}
+        />
+      ) : message.type === 'user' ? (
         /* User turn on the right: claude.ai-style attachment cards above the bubble */
-        <div className="flex w-full items-end space-x-0 sm:w-auto sm:max-w-[85%] sm:space-x-3 md:max-w-md lg:max-w-lg xl:max-w-xl">
+        <div className="flex w-full items-end space-x-0 sm:w-auto sm:max-w-[85%] sm:space-x-3 md:max-w-[75%]">
           <div className="flex min-w-0 flex-1 flex-col items-end gap-2 sm:flex-initial">
             {message.images && message.images.length > 0 && (
               <ChatMessageImages
@@ -165,7 +200,7 @@ const MessageComponent = memo(({ message, prevMessage, createDiff, onFileOpen, s
                     </button>
                   )}
                   {shouldShowUserCopyControl && (
-                    <MessageCopyControl content={userCopyContent} messageType="user" />
+                    <MessageCopyControl content={userCopyContent} />
                   )}
                   <span>{formattedTime}</span>
                 </div>
@@ -195,7 +230,7 @@ const MessageComponent = memo(({ message, prevMessage, createDiff, onFileOpen, s
         /* Claude/Error/Tool messages on the left */
         <div className="w-full">
           {!isGrouped && (
-            <div className="mb-2 flex items-center space-x-3">
+            <div className="mb-1 flex items-center space-x-2">
               {message.type === 'error' ? (
                 <div className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full bg-red-600 text-sm text-white">
                   !
@@ -222,10 +257,11 @@ const MessageComponent = memo(({ message, prevMessage, createDiff, onFileOpen, s
                               ? t('messageTypes.opencode', { defaultValue: 'OpenCode' })
                               : t('messageTypes.claude'))}
               </div>
+              <span className="text-[11px] text-muted-foreground">{formattedTime}</span>
             </div>
           )}
 
-          <div className="w-full">
+          <div className="group relative w-full">
 
             {message.isSubagentContainer ? (
               /* A spawned agent owns its whole card — header, timeline and
@@ -262,34 +298,17 @@ const MessageComponent = memo(({ message, prevMessage, createDiff, onFileOpen, s
                     showRawParameters={showRawParameters}
                     rawToolInput={typeof message.toolInput === 'string' ? message.toolInput : undefined}
                     toolStatus={message.toolStatus}
+                    resultContent={toolResultContent}
                   />
                 )}
 
-                {/* Tool Result Section — Bash renders its output inside the command row above. */}
-                {message.toolResult && message.toolName !== 'Bash' && !shouldHideToolResult(message.toolName || 'UnknownTool', message.toolResult) && (
-                  message.toolResult.isError ? (
-                    // Error results — collapsed red row that expands to the content
-                    <div id={`tool-result-${message.toolId}`} className="scroll-mt-4">
-                      <ToolErrorDisplay
-                        label={t('messageTypes.error')}
-                        content={String(message.toolResult.content || '')}
-                      />
-                    </div>
-                  ) : (
-                    // Non-error results - route through ToolRenderer (single source of truth)
-                    <div id={`tool-result-${message.toolId}`} className="scroll-mt-4">
-                      <ToolRenderer
-                        toolName={message.toolName || 'UnknownTool'}
-                        toolInput={message.toolInput}
-                        toolResult={message.toolResult}
-                        toolId={message.toolId}
-                        mode="result"
-                        onFileOpen={onFileOpen}
-                        createDiff={createDiff}
-                        selectedProject={selectedProject}
-                      />
-                    </div>
-                  )
+                {/* A successful result lives inside the row above; a failure stays visible on its own. */}
+                {!message.toolInput && toolResultContent}
+                {hasToolResultSection && message.toolResult?.isError && (
+                  <ToolErrorDisplay
+                    label={t('messageTypes.error')}
+                    content={String(message.toolResult.content || '')}
+                  />
                 )}
               </>
             ) : message.isThinking ? (
@@ -300,11 +319,6 @@ const MessageComponent = memo(({ message, prevMessage, createDiff, onFileOpen, s
                   <Markdown className="prose prose-sm prose-gray max-w-none font-sans dark:prose-invert">
                     {message.content}
                   </Markdown>
-                  {!isExporting && (
-                    <div className="mt-3 flex items-center text-[11px]">
-                      <MessageCopyControl content={String(message.content || '')} messageType="assistant" />
-                    </div>
-                  )}
                 </ReasoningContent>
               </Reasoning>
             ) : (
@@ -387,15 +401,11 @@ const MessageComponent = memo(({ message, prevMessage, createDiff, onFileOpen, s
               <MemoryCitations citations={message.memoryCitations} />
             )}
 
-            {(shouldShowAssistantCopyControl || !isGrouped) && (
-              <div className="mt-1 flex w-full items-center gap-2 text-[11px] text-gray-400 dark:text-gray-500">
-                {shouldShowAssistantCopyControl && (
-                  <MessageCopyControl content={assistantCopyContent} messageType="assistant" />
-                )}
-                {shouldShowAssistantCopyControl && (
-                  <MessageSpeakControl content={assistantCopyContent} />
-                )}
-                {!isGrouped && <span>{formattedTime}</span>}
+            {/* 글 밑에 줄을 따로 쓰지 않도록, 마우스를 올렸을 때만 오른쪽 위에 겹쳐 보인다. */}
+            {shouldShowAssistantCopyControl && (
+              <div className="absolute right-0 top-0 flex items-center rounded-md bg-background/90 text-[11px] opacity-0 transition-opacity focus-within:opacity-100 group-hover:opacity-100">
+                <MessageSpeakControl content={assistantCopyContent} />
+                <MessageCopyControl content={assistantCopyContent} />
               </div>
             )}
           </div>

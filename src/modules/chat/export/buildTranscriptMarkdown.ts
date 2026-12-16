@@ -1,3 +1,4 @@
+import { parseReceivedMessage } from '@/modules/chat/utils/receivedMessage';
 import type { ChatMessage, DiffLine, LLMProvider } from '@/shared/types';
 import { getToolConfig } from '@/modules/chat/tools';
 import { parseToolPayload, summarizeDiff } from '@/modules/chat/utils/messageTransforms';
@@ -109,8 +110,9 @@ export function buildTranscriptMarkdown(input: BuildTranscriptMarkdownInput): st
     }
 
     if (message.type === 'user') {
-      sections.push(`### You`);
-      sections.push('', readString(message.content));
+      const received = parseReceivedMessage(readString(message.content));
+      sections.push(received ? `### ${[received.title, received.address && `#${received.address}`].filter(Boolean).join(' ')}` : '### You');
+      sections.push('', received ? received.body : readString(message.content));
       if (message.images?.length) {
         sections.push('', `_${message.images.length} image attachment(s)_`);
       }

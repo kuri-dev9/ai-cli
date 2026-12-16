@@ -18,10 +18,7 @@
   },
   "copyMessage": {
     "copy": "메시지 복사",
-    "copied": "메시지 복사됨",
-    "selectFormat": "복사 형식 선택",
-    "copyAsMarkdown": "마크다운으로 복사",
-    "copyAsText": "텍스트로 복사"
+    "copied": "메시지 복사됨"
   },
   "messageTypes": {
     "user": "U",
@@ -46,6 +43,14 @@
     "updateTodo": "Todo 리스트 업데이트",
     "readTodo": "Todo 리스트 읽기",
     "searchResults": "결과"
+  },
+  "toolGroup": {
+    "command": "명령",
+    "read": "읽기",
+    "edit": "수정",
+    "search": "검색",
+    "web": "웹",
+    "checklist": "체크리스트"
   },
   "search": {
     "found": "{{count}}개의 {{type}} 발견",
@@ -301,6 +306,13 @@
     "forkFromHere": "여기서 분기",
     "source": {
       "telegram": "텔레그램"
+    },
+    "received": {
+      "reply": "회신",
+      "signal": "맡긴 일",
+      "undelivered": "전달 실패",
+      "aborted": "중간에 멈춤",
+      "failed": "오류로 끝남"
     }
   },
   "export": {

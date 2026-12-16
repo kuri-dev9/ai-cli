@@ -16,7 +16,6 @@ import MessageComponent from '@/modules/chat/transcript/MessageComponent';
 import ProviderSelectionEmptyState from '@/modules/chat/transcript/ProviderSelectionEmptyState';
 import ToolGroupContainer from '@/modules/chat/transcript/ToolGroupContainer';
 import LoadAllMessagesOverlay from '@/modules/chat/transcript/LoadAllMessagesOverlay';
-import ChatExportMenu from '@/modules/chat/transcript/ChatExportMenu';
 import { ProjectRootProvider } from '@/modules/chat/transcript/projectRoot';
 
 /**
@@ -77,8 +76,6 @@ type ChatMessagesPaneProps = {
   onEditMessage?: (message: ChatMessage) => void;
   /** Branches the conversation into a new session ending at a message. */
   onForkFromMessage?: (message: ChatMessage) => void;
-  /** Fetches the whole transcript for an export, which otherwise only sees the loaded page. */
-  onLoadFullTranscript?: () => Promise<ChatMessage[]>;
 };
 
 /**
@@ -126,7 +123,6 @@ function ChatMessagesPane({
   createDiff,
   onEditMessage,
   onForkFromMessage,
-  onLoadFullTranscript,
   onFileOpen,
   onShowSettings,
   onGrantToolPermission,
@@ -184,29 +180,13 @@ function ChatMessagesPane({
         hasActivityIndicator ? 'pb-12 sm:pb-14' : 'pb-3 sm:pb-4'
       }`}
     >
-      {chatMessages.length > 0 && (
-        <div className="pointer-events-none sticky right-4 top-3 z-10 mb-2 flex justify-end sm:px-4">
-          <div className="pointer-events-auto">
-            <ChatExportMenu
-              messages={chatMessages}
-              sessionTitle={selectedSession?.summary || selectedSession?.title}
-              provider={provider}
-              selectedProject={selectedProject}
-              createDiff={createDiff}
-              onLoadFullTranscript={onLoadFullTranscript}
-            />
-          </div>
-        </div>
-      )}
       {/*
         data-chat-scroll-content: useChatSessionState 의 ResizeObserver 가
-        스트리밍으로 자라는 본문을 찾을 때 쓰는 표식. 이 div 앞에 내보내기
-        메뉴(sticky) 래퍼가 조건부로 끼어들기 때문에 firstElementChild 로는
-        본문을 집을 수 없다.
+        스트리밍으로 자라는 본문을 찾을 때 쓰는 표식.
       */}
       <div
         data-chat-scroll-content
-        className="mx-auto w-full max-w-[54.25rem] space-y-3 px-4 sm:space-y-4"
+        className="mx-auto w-full max-w-chat space-y-2 px-4"
       >
       {(isLoadingSessionMessages || isProcessing) && chatMessages.length === 0 ? (
         <div className="mt-8 text-center text-gray-500 dark:text-gray-400">

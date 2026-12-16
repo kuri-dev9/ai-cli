@@ -18,10 +18,7 @@
   },
   "copyMessage": {
     "copy": "Copiar mensaje",
-    "copied": "Mensaje copiado",
-    "selectFormat": "Selecciona el formato de copia",
-    "copyAsMarkdown": "Copiar como markdown",
-    "copyAsText": "Copiar como texto"
+    "copied": "Mensaje copiado"
   },
   "messageTypes": {
     "user": "U",
@@ -46,6 +43,14 @@
     "updateTodo": "Actualizar lista de pendientes",
     "readTodo": "Leer lista de pendientes",
     "searchResults": "resultados"
+  },
+  "toolGroup": {
+    "command": "Comandos",
+    "read": "Lecturas",
+    "edit": "Ediciones",
+    "search": "Búsquedas",
+    "web": "Web",
+    "checklist": "Lista"
   },
   "search": {
     "found": "Se encontraron {{count}} {{type}}",
@@ -273,7 +278,14 @@
   },
   "message": {
     "editAndResend": "Editar y reenviar",
-    "forkFromHere": "Bifurcar desde aquí"
+    "forkFromHere": "Bifurcar desde aquí",
+    "received": {
+      "reply": "Respuesta",
+      "signal": "Encargo",
+      "undelivered": "No entregado",
+      "aborted": "Detenido a medias",
+      "failed": "Terminó con error"
+    }
   },
   "export": {
     "trigger": "Exportar conversación",

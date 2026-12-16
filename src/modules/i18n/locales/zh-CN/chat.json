@@ -18,10 +18,7 @@
   },
   "copyMessage": {
     "copy": "复制消息",
-    "copied": "消息已复制",
-    "selectFormat": "选择复制格式",
-    "copyAsMarkdown": "复制为 Markdown",
-    "copyAsText": "复制为纯文本"
+    "copied": "消息已复制"
   },
   "messageTypes": {
     "user": "U",
@@ -46,6 +43,14 @@
     "updateTodo": "更新待办列表",
     "readTodo": "读取待办列表",
     "searchResults": "结果"
+  },
+  "toolGroup": {
+    "command": "命令",
+    "read": "读取",
+    "edit": "编辑",
+    "search": "搜索",
+    "web": "网页",
+    "checklist": "清单"
   },
   "search": {
     "found": "找到 {{count}} 个{{type}}",
@@ -258,7 +263,14 @@
   },
   "message": {
     "editAndResend": "编辑并重新发送",
-    "forkFromHere": "从此处派生"
+    "forkFromHere": "从此处派生",
+    "received": {
+      "reply": "回复",
+      "signal": "委托",
+      "undelivered": "发送失败",
+      "aborted": "中途停止",
+      "failed": "出错结束"
+    }
   },
   "composer": {
     "editing": {

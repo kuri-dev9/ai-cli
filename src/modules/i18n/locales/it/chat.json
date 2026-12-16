@@ -18,10 +18,7 @@
   },
   "copyMessage": {
     "copy": "Copia messaggio",
-    "copied": "Messaggio copiato",
-    "selectFormat": "Seleziona formato copia",
-    "copyAsMarkdown": "Copia come markdown",
-    "copyAsText": "Copia come testo"
+    "copied": "Messaggio copiato"
   },
   "messageTypes": {
     "user": "U",
@@ -45,6 +42,14 @@
     "updateTodo": "Aggiorna lista attività",
     "readTodo": "Leggi lista attività",
     "searchResults": "risultati"
+  },
+  "toolGroup": {
+    "command": "Comandi",
+    "read": "Letture",
+    "edit": "Modifiche",
+    "search": "Ricerche",
+    "web": "Web",
+    "checklist": "Lista"
   },
   "search": {
     "found": "Trovati {{count}} {{type}}",
@@ -237,7 +242,14 @@
   },
   "message": {
     "editAndResend": "Modifica e reinvia",
-    "forkFromHere": "Dirama da qui"
+    "forkFromHere": "Dirama da qui",
+    "received": {
+      "reply": "Risposta",
+      "signal": "Richiesta",
+      "undelivered": "Non consegnato",
+      "aborted": "Interrotto",
+      "failed": "Terminato con errore"
+    }
   },
   "composer": {
     "editing": {

@@ -163,6 +163,15 @@
         "label": "Schriftgröße",
         "description": "Editor-Schriftgröße in Pixeln"
       }
+    },
+    "chatWidth": {
+      "label": "Chat-Breite",
+      "description": "Wie breit die Unterhaltung und das Eingabefeld sind.",
+      "options": {
+        "normal": "Normal",
+        "wide": "Breit",
+        "full": "Volle Breite"
+      }
     }
   },
   "mcpForm": {

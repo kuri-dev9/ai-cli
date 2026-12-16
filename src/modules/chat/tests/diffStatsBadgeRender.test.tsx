@@ -97,6 +97,7 @@ describe('diff stats on a collapsed tool group', () => {
       messages,
       timestamp: messages[0].timestamp,
       preview: 'a.js',
+      counts: [{ kind: 'edit', count: messages.length }],
     } as ToolGroupItem;
 
     return renderToStaticMarkup(

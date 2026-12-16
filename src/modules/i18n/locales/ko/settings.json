@@ -307,6 +307,15 @@
         "label": "글꼴 크기",
         "description": "에디터 글꼴 크기 (픽셀)"
       }
+    },
+    "chatWidth": {
+      "label": "대화 폭",
+      "description": "대화 내용과 입력창을 얼마나 넓게 보여 줄지 정합니다.",
+      "options": {
+        "normal": "보통",
+        "wide": "넓게",
+        "full": "꽉 차게"
+      }
     }
   },
   "mcpForm": {

@@ -164,6 +164,15 @@
         "label": "字型大小",
         "description": "編輯器字型大小（px）"
       }
+    },
+    "chatWidth": {
+      "label": "對話寬度",
+      "description": "設定對話內容和輸入框的寬度。",
+      "options": {
+        "normal": "標準",
+        "wide": "較寬",
+        "full": "全寬"
+      }
     }
   },
   "mcpForm": {

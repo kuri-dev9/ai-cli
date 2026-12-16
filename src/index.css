@@ -819,6 +819,11 @@
     hyphens: auto;
   }
 
+  /* 대화는 한 화면에 더 많이 보이도록 글 줄 간격을 기본(1.71)보다 좁힌다. */
+  .chat-message .prose {
+    line-height: 1.6;
+  }
+
   /* Force wrap long URLs and code */
   .chat-message pre,
   .chat-message code {

@@ -23,6 +23,10 @@ export default {
       },
     },
     extend: {
+      maxWidth: {
+        // 설정의 대화 폭(src/shared/chatWidth.ts)을 따른다.
+        chat: 'var(--chat-max-width, 66rem)',
+      },
       fontFamily: {
         // 글꼴은 설정 > 외관에서 사용자가 고른다(src/shared/fontSettings.ts). 여기서는
         // 그 결과가 담긴 CSS 변수만 가리킨다 — 변수 하나가 바뀌면 앱 전체가 즉시 바뀐다.

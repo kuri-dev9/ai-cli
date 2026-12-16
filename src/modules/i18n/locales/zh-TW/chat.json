@@ -18,10 +18,7 @@
   },
   "copyMessage": {
     "copy": "複製訊息",
-    "copied": "訊息已複製",
-    "selectFormat": "選擇複製格式",
-    "copyAsMarkdown": "複製為 Markdown",
-    "copyAsText": "複製為純文字"
+    "copied": "訊息已複製"
   },
   "messageTypes": {
     "user": "U",
@@ -45,6 +42,14 @@
     "updateTodo": "更新待辦清單",
     "readTodo": "讀取待辦清單",
     "searchResults": "結果"
+  },
+  "toolGroup": {
+    "command": "指令",
+    "read": "讀取",
+    "edit": "編輯",
+    "search": "搜尋",
+    "web": "網頁",
+    "checklist": "清單"
   },
   "search": {
     "found": "找到 {{count}} 個{{type}}",
@@ -273,7 +278,14 @@
   },
   "message": {
     "editAndResend": "編輯並重新傳送",
-    "forkFromHere": "從此處分支"
+    "forkFromHere": "從此處分支",
+    "received": {
+      "reply": "回覆",
+      "signal": "委託",
+      "undelivered": "傳送失敗",
+      "aborted": "中途停止",
+      "failed": "發生錯誤而結束"
+    }
   },
   "composer": {
     "editing": {

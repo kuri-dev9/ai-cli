@@ -1,8 +1,10 @@
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { ChevronRight } from 'lucide-react';
 
 import { copyTextToClipboard } from '@/shared/utils';
 import { ToolStatusBadge } from '@/modules/chat/tools/ToolStatusBadge';
+import { useIsExportingTranscript } from '@/modules/chat/context/TranscriptRenderContext';
 import type { ToolStatus } from '@/shared/types';
 
 type ActionType = 'copy' | 'open-file' | 'jump-to-results' | 'none';
@@ -24,10 +26,10 @@ type OneLineDisplayProps = {
     border?: string;
     icon?: string;
   };
-  resultId?: string;
-  toolResult?: any;
-  toolId?: string;
   status?: ToolStatus;
+  /** The call's result, folded behind a chevron at the end of the line. */
+  details?: React.ReactNode;
+  detailsDefaultOpen?: boolean;
 };
 
 /**
@@ -53,12 +55,15 @@ export const OneLineDisplay: React.FC<OneLineDisplayProps> = ({
     border: 'border-border',
     icon: 'text-muted-foreground',
   },
-  toolResult,
-  toolId,
   status,
+  details,
+  detailsDefaultOpen = false,
 }) => {
   const { t } = useTranslation();
   const [copied, setCopied] = useState(false);
+  // 결과를 펼쳤는지. 결과는 별도 줄로 나오지 않고 이 줄 아래에서만 보인다.
+  const [detailsOpen, setDetailsOpen] = useState(detailsDefaultOpen);
+  const isExporting = useIsExportingTranscript();
   const isTerminal = style === 'terminal';
 
   const handleAction = async () => {
@@ -91,6 +96,22 @@ export const OneLineDisplay: React.FC<OneLineDisplayProps> = ({
     </button>
   );
 
+  const detailsToggle = details && !isExporting ? (
+    <button
+      type="button"
+      onClick={() => setDetailsOpen((open) => !open)}
+      aria-expanded={detailsOpen}
+      aria-label={t('chat:tools.result')}
+      title={t('chat:tools.result')}
+      className="flex-shrink-0 rounded p-0.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+    >
+      <ChevronRight className={`h-3 w-3 transition-transform ${detailsOpen ? 'rotate-90' : ''}`} />
+    </button>
+  ) : null;
+  const detailsPanel = details && (detailsOpen || isExporting)
+    ? <div className="mb-1 max-h-96 overflow-auto pl-3">{details}</div>
+    : null;
+
   // Terminal style: dark pill around the command
   if (isTerminal) {
     return (
@@ -103,21 +124,17 @@ export const OneLineDisplay: React.FC<OneLineDisplayProps> = ({
           </div>
           <div className="flex min-w-0 flex-1 items-start gap-2">
             <div className="min-w-0 flex-1 rounded bg-gray-900 px-2.5 py-1 dark:bg-black">
-              <code className={`font-mono text-xs text-green-400 ${wrapText ? 'whitespace-pre-wrap break-all' : 'block truncate'}`}>
-                <span className="select-none text-green-600 dark:text-green-500">$ </span>{value}
-              </code>
+              {/* Not a <code> tag: the global `.chat-message code` rule would defeat `truncate`. */}
+              <div className="truncate font-mono text-xs text-green-400" title={value}>
+                <span className="select-none text-green-600 dark:text-green-500">$ </span>{secondary || value}
+              </div>
             </div>
             {status && <ToolStatusBadge status={status} className="mt-0.5" />}
             {action === 'copy' && renderCopyButton()}
+            {detailsToggle}
           </div>
         </div>
-        {secondary && (
-          <div className="ml-7 mt-1">
-            <span className="text-[11px] italic text-muted-foreground/60">
-              {secondary}
-            </span>
-          </div>
-        )}
+        {detailsPanel}
       </div>
     );
   }
@@ -126,6 +143,7 @@ export const OneLineDisplay: React.FC<OneLineDisplayProps> = ({
   if (action === 'open-file') {
     const displayName = value.split('/').pop() || value;
     return (
+      <>
       <div className={`group flex items-center gap-1.5 border-l-2 ${colorScheme.border} my-0.5 py-0.5 pl-3`}>
         <span className="flex-shrink-0 text-xs text-muted-foreground">{label || toolName}</span>
         <span className="text-[10px] text-muted-foreground/40">/</span>
@@ -137,13 +155,17 @@ export const OneLineDisplay: React.FC<OneLineDisplayProps> = ({
           {displayName}
         </button>
         {status && <ToolStatusBadge status={status} className="ml-auto" />}
+        {detailsToggle}
       </div>
+      {detailsPanel}
+      </>
     );
   }
 
   // Search / jump-to-results style
   if (action === 'jump-to-results') {
     return (
+      <>
       <div className={`group flex items-center gap-1.5 border-l-2 ${colorScheme.border} my-0.5 py-0.5 pl-3`}>
         <span className="flex-shrink-0 text-xs text-muted-foreground">{label || toolName}</span>
         <span className="text-[10px] text-muted-foreground/40">/</span>
@@ -156,22 +178,16 @@ export const OneLineDisplay: React.FC<OneLineDisplayProps> = ({
           </span>
         )}
         {status && <ToolStatusBadge status={status} />}
-        {toolResult && (
-          <a
-            href={`#tool-result-${toolId}`}
-            className="flex flex-shrink-0 items-center gap-0.5 text-[11px] text-primary transition-colors hover:text-primary/80"
-          >
-            <svg className="h-3 w-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
-            </svg>
-          </a>
-        )}
+        {detailsToggle}
       </div>
+      {detailsPanel}
+      </>
     );
   }
 
   // Default one-line style
   return (
+    <>
     <div className={`group flex items-center gap-1.5 ${colorScheme.background || ''} border-l-2 ${colorScheme.border} my-0.5 py-0.5 pl-3`}>
       {icon && icon !== 'terminal' && (
         <span className={`${colorScheme.icon} flex-shrink-0 text-xs`}>{icon}</span>
@@ -192,6 +208,9 @@ export const OneLineDisplay: React.FC<OneLineDisplayProps> = ({
       )}
       {status && <ToolStatusBadge status={status} />}
       {action === 'copy' && renderCopyButton()}
+      {detailsToggle}
     </div>
+    {detailsPanel}
+    </>
   );
 };

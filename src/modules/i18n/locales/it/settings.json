@@ -163,6 +163,15 @@
         "label": "Dimensione carattere",
         "description": "Dimensione del carattere dell'editor in pixel"
       }
+    },
+    "chatWidth": {
+      "label": "Larghezza della chat",
+      "description": "Larghezza della conversazione e del campo di testo.",
+      "options": {
+        "normal": "Normale",
+        "wide": "Ampia",
+        "full": "Tutta la larghezza"
+      }
     }
   },
   "mcpForm": {
