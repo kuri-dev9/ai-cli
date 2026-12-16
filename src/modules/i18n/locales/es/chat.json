@@ -131,7 +131,11 @@
       "updateQueued": "Enter para actualizar el mensaje en cola"
     },
     "clickToChangeMode": "Haz clic para cambiar el modo de permisos (o pulsa Tab en el campo de texto)",
-    "showAllCommands": "Mostrar todos los comandos",
+    "showSkills": "Skills",
+    "showCommands": "Comandos",
+    "loadingSkills": "Cargando skills…",
+    "noSkills": "No hay skills disponibles",
+    "noCommands": "No hay comandos que coincidan",
     "clearInput": "Limpiar entrada",
     "scrollToBottom": "Ir al final",
     "queue": {

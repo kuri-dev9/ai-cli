@@ -10,11 +10,11 @@ import type {
   RefObject,
   TouchEvent,
 } from 'react';
-import { PaperclipIcon, MessageSquareIcon, XIcon, Loader2, ArrowUpIcon, PencilIcon, ScissorsIcon } from 'lucide-react';
+import { PaperclipIcon, SparklesIcon, SquareSlashIcon, XIcon, Loader2, ArrowUpIcon, PencilIcon, ScissorsIcon } from 'lucide-react';
 
 import { useVoiceInput } from '@/modules/chat/hooks/useVoiceInput';
 import { useVoiceAvailable } from '@/modules/chat/hooks/useVoiceAvailable';
-import type { QueuedDraft, ScheduledMessage, SlashCommand,SessionActivity,PendingPermissionRequest,PermissionMode,ProviderModelOption } from '@/shared/types';
+import type { CommandMenuKind, QueuedDraft, ScheduledMessage, SlashCommand,SessionActivity,PendingPermissionRequest,PermissionMode,ProviderModelOption } from '@/shared/types';
 import {
   PromptInput,
   PromptInputHeader,
@@ -74,8 +74,11 @@ type ChatComposerProps = {
   modelsLoading?: boolean;
   tokenBudget: Record<string, unknown> | null;
   onShowTokenUsage: () => void;
-  slashCommandsCount: number;
-  onToggleCommandMenu: () => void;
+  /** 열린 메뉴가 보이는 종류. 빈 목록의 안내 글을 고른다. */
+  commandMenuKind: CommandMenuKind;
+  /** CLI 가 스킬 목록을 아직 답하지 않았는지. */
+  isLoadingSkills: boolean;
+  onToggleCommandMenu: (kind: CommandMenuKind) => void;
   hasInput: boolean;
   onClearInput: () => void;
   onSubmit: (event: FormEvent<HTMLFormElement> | MouseEvent<HTMLButtonElement> | TouchEvent<HTMLButtonElement>) => void;
@@ -163,7 +166,8 @@ export default function ChatComposer({
   modelsLoading,
   tokenBudget,
   onShowTokenUsage,
-  slashCommandsCount,
+  commandMenuKind,
+  isLoadingSkills,
   onToggleCommandMenu,
   hasInput,
   onClearInput,
@@ -436,6 +440,9 @@ export default function ChatComposer({
           position={commandMenuPosition}
           isOpen={isCommandMenuOpen}
           frequentCommands={frequentCommands}
+          emptyMessage={t(
+            commandMenuKind === 'skills' ? (isLoadingSkills ? 'input.loadingSkills' : 'input.noSkills') : 'input.noCommands',
+          )}
         />
 
         <PromptInput
@@ -529,19 +536,22 @@ export default function ChatComposer({
 
             <TokenUsageSummary usage={tokenBudget} onClick={onShowTokenUsage} />
 
+            {/* 메뉴는 바깥을 누르면 닫힌다. 단추까지 바깥으로 치면 닫혔다가 다시 열려 끌 수 없다. */}
             <PromptInputButton
-              tooltip={{ content: t('input.showAllCommands') }}
-              onClick={onToggleCommandMenu}
-              className="relative"
+              tooltip={{ content: t('input.showSkills') }}
+              aria-label={t('input.showSkills')}
+              onMouseDown={(event: MouseEvent) => event.stopPropagation()}
+              onClick={() => onToggleCommandMenu('skills')}
             >
-              <MessageSquareIcon />
-              {slashCommandsCount > 0 && (
-                <span
-                  className="absolute -right-1 -top-1 flex h-4 w-4 items-center justify-center rounded-full bg-primary text-[10px] font-bold text-primary-foreground"
-                >
-                  {slashCommandsCount}
-                </span>
-              )}
+              <SparklesIcon />
+            </PromptInputButton>
+            <PromptInputButton
+              tooltip={{ content: t('input.showCommands') }}
+              aria-label={t('input.showCommands')}
+              onMouseDown={(event: MouseEvent) => event.stopPropagation()}
+              onClick={() => onToggleCommandMenu('commands')}
+            >
+              <SquareSlashIcon />
             </PromptInputButton>
 
             {showSchedules && scheduledMessages && (

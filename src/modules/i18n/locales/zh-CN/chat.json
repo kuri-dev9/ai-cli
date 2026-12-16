@@ -131,7 +131,11 @@
       "updateQueued": "Enter 更新排队消息"
     },
     "clickToChangeMode": "点击更改权限模式（或在输入框中按 Tab）",
-    "showAllCommands": "显示所有命令",
+    "showSkills": "技能列表",
+    "showCommands": "命令列表",
+    "loadingSkills": "正在加载技能…",
+    "noSkills": "没有可用的技能",
+    "noCommands": "没有匹配的命令",
     "clearInput": "清空输入",
     "scrollToBottom": "滚动到底部",
     "queue": {

@@ -1411,7 +1411,8 @@ export function RoomInterface({
         onShowTokenUsage={composer.showCostModal}
         isEditingSentMessage={false}
         onCancelEditMessage={noop}
-        slashCommandsCount={composer.slashCommandsCount}
+        commandMenuKind={composer.commandMenuKind}
+        isLoadingSkills={composer.isLoadingSkills}
         onToggleCommandMenu={composer.handleToggleCommandMenu}
         hasInput={Boolean(composer.input.trim())}
         onClearInput={composer.handleClearInput}

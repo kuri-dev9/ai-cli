@@ -662,6 +662,9 @@ export type SlashCommand = {
   [key: string]: unknown;
 };
 
+/** What the chat composer's command menu lists: everything while typing `/`, or one kind when opened from its button. */
+export type CommandMenuKind = 'all' | 'skills' | 'commands';
+
 /** Discriminator naming which slash-command result the chat command modal is showing: 'help', 'models', 'cost' or 'status'. */
 type CommandModalKind = 'help' | 'models' | 'cost' | 'status';
 
@@ -1291,7 +1294,7 @@ export type AgentContext = {
 };
 
 /** Identifier of a top-level section in the settings dialog; use it whenever a tab is stored, compared or requested so deep links, the sidebar and the command palette all agree on the same set of names. */
-export type SettingsMainTab = 'agents' | 'appearance' | 'git' | 'api' | 'voice' | 'usage' | 'tasks' | 'browser' | 'notifications' | 'telegram' | 'plugins';
+export type SettingsMainTab = 'agents' | 'appearance' | 'git' | 'api' | 'voice' | 'usage' | 'tasks' | 'browser' | 'notifications' | 'telegram' | 'plugins' | 'skills';
 
 /** The coding-agent CLI a settings screen is configuring, aliasing LLMProvider so agent-scoped settings read as being about an agent rather than a chat model. */
 export type AgentProvider = LLMProvider;
@@ -1886,6 +1889,40 @@ export type ProviderSkill = {
   pluginId?: string;
   projectDisplayName?: string;
   projectPath?: string;
+};
+
+/** A CLI whose skills can be switched on and off from the settings' skill library. */
+export type SkillCli = 'claude' | 'codex';
+
+/** One row of the settings' skill library. Links that point at the same folder are merged into one row, whose `id` is that folder (or `cli:name` for skills that ship with a CLI). */
+export type LibrarySkill = {
+  id: string;
+  name: string;
+  description: string;
+  origin: 'user' | 'folder' | 'bundled';
+  /** The folder the skill belongs to when `origin` is 'folder'. */
+  folder?: string;
+  path?: string;
+  /** False for skills owned by a CLI or another app, which are shown but not edited. */
+  editable: boolean;
+  providers: SkillCli[];
+  /** CLIs that can use the skill in every project: 'link' can be undone here, 'source' is the original itself. */
+  everywhere: Partial<Record<SkillCli, 'source' | 'link'>>;
+};
+
+/** The skill library response: every skill, the folders a new one can be created in, and the CLIs that did not answer. */
+export type SkillLibraryListing = {
+  skills: LibrarySkill[];
+  folders: string[];
+  unavailable: SkillCli[];
+};
+
+/** A skill's editable text plus the names of the files that ship beside its SKILL.md. */
+export type SkillContent = {
+  name: string;
+  description: string;
+  body: string;
+  files: string[];
 };
 
 /** One skill to upload, holding its SKILL.md content, the directory and file names to write it under, and any accompanying base64-encoded support files. */

@@ -120,7 +120,11 @@
       "enter": "Enter для отправки • Shift+Enter для новой строки • Tab для смены режима • / для команд"
     },
     "clickToChangeMode": "Нажмите для смены режима разрешений (или нажмите Tab в поле ввода)",
-    "showAllCommands": "Показать все команды",
+    "showSkills": "Навыки",
+    "showCommands": "Команды",
+    "loadingSkills": "Загрузка навыков…",
+    "noSkills": "Нет доступных навыков",
+    "noCommands": "Подходящих команд нет",
     "clearInput": "Очистить ввод",
     "scrollToBottom": "Прокрутить вниз",
     "sessionMention": {

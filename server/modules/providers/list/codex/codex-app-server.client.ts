@@ -265,6 +265,21 @@ async function withAppServer<T>(
 
 export const codexAppServer = {
   /**
+   * Lists the skills Codex itself would load for a folder — including the ones
+   * bundled with the CLI and its plugins, which no folder scan can find.
+   */
+  async listSkills(cwd: string): Promise<Array<{ name: string; description: string; path: string }>> {
+    return withAppServer(async (call) => {
+      const result = await call('skills/list', { cwds: [cwd] }) as {
+        data?: Array<{ skills?: Array<{ name: string; description?: string; path: string; enabled?: boolean }> }>;
+      };
+      return (result?.data?.[0]?.skills ?? [])
+        .filter((skill) => skill.enabled !== false)
+        .map(({ name, description, path }) => ({ name, description: description ?? '', path }));
+    });
+  },
+
+  /**
    * Compacts a thread's context the way Codex's own `/compact` does.
    *
    * The SDK runs turns through `codex exec`, which has no slash commands: a

@@ -120,7 +120,11 @@
       "enter": "Enter zum Senden • Shift+Enter für neue Zeile • Tab zum Moduswechsel • / für Slash-Befehle"
     },
     "clickToChangeMode": "Klicken, um den Berechtigungsmodus zu ändern (oder Tab in der Eingabe drücken)",
-    "showAllCommands": "Alle Befehle anzeigen",
+    "showSkills": "Skills",
+    "showCommands": "Befehle",
+    "loadingSkills": "Skills werden geladen…",
+    "noSkills": "Keine Skills verfügbar",
+    "noCommands": "Keine passenden Befehle",
     "clearInput": "Eingabe leeren",
     "scrollToBottom": "Nach unten scrollen",
     "sessionMention": {

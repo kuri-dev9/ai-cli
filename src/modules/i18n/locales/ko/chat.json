@@ -139,7 +139,11 @@
       "queueAnother": "Enter로 대기열에 추가 ({{count}}건 대기 중)"
     },
     "clickToChangeMode": "클릭하여 권한 모드 변경 (또는 입력창에서 Tab)",
-    "showAllCommands": "모든 명령어 보기",
+    "showSkills": "스킬 목록",
+    "showCommands": "명령어 목록",
+    "loadingSkills": "스킬을 불러오는 중…",
+    "noSkills": "쓸 수 있는 스킬이 없습니다",
+    "noCommands": "맞는 명령어가 없습니다",
     "clearInput": "입력 지우기",
     "scrollToBottom": "맨 아래로 스크롤",
     "queue": {

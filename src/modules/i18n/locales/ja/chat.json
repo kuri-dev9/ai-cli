@@ -120,7 +120,11 @@
       "enter": "Enterで送信 • Shift+Enterで改行 • Tabでモード切替 • / でスラッシュコマンド"
     },
     "clickToChangeMode": "クリックで権限モードを変更（または入力欄でTab）",
-    "showAllCommands": "すべてのコマンドを表示",
+    "showSkills": "スキル一覧",
+    "showCommands": "コマンド一覧",
+    "loadingSkills": "スキルを読み込み中…",
+    "noSkills": "使えるスキルがありません",
+    "noCommands": "一致するコマンドがありません",
     "sessionMention": {
       "heading": "別の会話を挿入 · 選ぶとその会話に作業を頼めます",
       "loading": "会話を読み込み中…",

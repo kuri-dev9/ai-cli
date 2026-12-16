@@ -581,6 +581,19 @@ export const api = {
       post(`/api/providers/${provider}/skills`, payload),
   },
 
+  // 설정 → 스킬: 내가 만든 스킬과 CLI 에 딸려 온 스킬을 함께 관리한다.
+  skillLibrary: {
+    list: () => get('/api/providers/skills/library'),
+    create: (payload: unknown) => post('/api/providers/skills/library', payload),
+    read: (id: string) => get(`/api/providers/skills/library/item${query({ id })}`),
+    update: (payload: unknown) => put('/api/providers/skills/library/item', payload),
+    remove: (id: string) => del(`/api/providers/skills/library/item${query({ id })}`),
+    setEverywhere: (payload: unknown) => put('/api/providers/skills/library/everywhere', payload),
+    /** 채팅 메뉴용: 이 폴더에서 CLI 가 실제로 쓸 수 있는 스킬. */
+    usable: (provider: string, workspacePath: string) =>
+      get(`/api/providers/${encodeURIComponent(provider)}/skills/usable${query({ workspacePath })}`),
+  },
+
   // Slash commands
   commands: {
     // `projectPath` stays optional: a workspace without a resolved path omits

@@ -120,7 +120,11 @@
       "enter": "Invio per inviare • Shift+Invio per nuova riga • Tab per cambiare modalità • / per comandi"
     },
     "clickToChangeMode": "Clicca per cambiare modalità permessi (o premi Tab nell'input)",
-    "showAllCommands": "Mostra tutti i comandi",
+    "showSkills": "Skill",
+    "showCommands": "Comandi",
+    "loadingSkills": "Caricamento skill…",
+    "noSkills": "Nessuna skill disponibile",
+    "noCommands": "Nessun comando corrispondente",
     "clearInput": "Cancella input",
     "scrollToBottom": "Scorri in basso",
     "sessionMention": {

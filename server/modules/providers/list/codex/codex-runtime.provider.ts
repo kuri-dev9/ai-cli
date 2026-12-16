@@ -33,6 +33,7 @@ import { codexAppServer } from '@/modules/providers/list/codex/codex-app-server.
 import { AGENT_SIGNAL_MCP_NAME, buildAgentSignalMcpServer, buildSelfAddressLineForSession } from '@/modules/providers/services/signal-address.service.js';
 import type { AnyRecord, ProviderRuntimeContext, ProviderRuntimeWriter } from '@/shared/index.js';
 import { readChartPrompt } from '@/modules/providers/services/chart-settings.service.js';
+import { readDisabledSkills } from '@/modules/providers/services/disabled-skills.service.js';
 import { appendAppInstructions, CODEX_APP_PROMPT } from '@/shared/schedule-time.js';
 
 /**
@@ -393,6 +394,11 @@ async function queryCodex(
     }
     if (signalMcp) {
       codexConfig.mcp_servers = { [AGENT_SIGNAL_MCP_NAME]: signalMcp };
+    }
+    // 설정 → 스킬에서 끈 스킬. 사용자의 config.toml 은 건드리지 않고 이번 실행에만 끈다.
+    const disabledSkills = readDisabledSkills(ws?.userId, 'codex');
+    if (disabledSkills.length > 0) {
+      codexConfig.skills = { config: disabledSkills.map((name) => ({ name, enabled: false })) };
     }
     codex = new Codex(Object.keys(codexConfig).length > 0 ? { config: codexConfig as never } : {});
 

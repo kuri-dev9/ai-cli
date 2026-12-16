@@ -225,7 +225,8 @@ function ChatInterface({
     textareaRef,
     inputHighlightRef,
     isTextareaExpanded,
-    slashCommandsCount,
+    commandMenuKind,
+    isLoadingSkills,
     filteredCommands,
     frequentCommands,
     commandQuery,
@@ -671,7 +672,8 @@ function ChatInterface({
           onScheduleMessage={handleScheduleMessage}
           scheduleSourceSessionId={currentSessionId || selectedSession?.id || null}
           onCancelScheduledMessage={cancelScheduledMessage}
-          slashCommandsCount={slashCommandsCount}
+          commandMenuKind={commandMenuKind}
+          isLoadingSkills={isLoadingSkills}
           onToggleCommandMenu={handleToggleCommandMenu}
           hasInput={Boolean(input.trim())}
           onClearInput={handleClearInput}

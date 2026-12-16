@@ -120,7 +120,11 @@
       "enter": "Enter 傳送 • Shift+Enter 換行 • Tab 切換模式 • / 斜線指令"
     },
     "clickToChangeMode": "點擊變更權限模式（或在輸入框中按 Tab）",
-    "showAllCommands": "顯示所有指令",
+    "showSkills": "技能清單",
+    "showCommands": "指令清單",
+    "loadingSkills": "正在載入技能…",
+    "noSkills": "沒有可用的技能",
+    "noCommands": "沒有符合的指令",
     "clearInput": "清空輸入",
     "scrollToBottom": "捲動到底部",
     "sessionMention": {

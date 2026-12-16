@@ -12,6 +12,7 @@ import { mcpManageService } from '@/modules/providers/services/mcp-manage.servic
 import { providerMcpService } from '@/modules/providers/services/mcp.service.js';
 import { providerModelsService } from '@/modules/providers/services/provider-models.service.js';
 import { providerTokenUsageService } from '@/modules/providers/services/provider-token-usage.service.js';
+import { skillLibraryService } from '@/modules/providers/services/skill-library.service.js';
 import { providerSkillsService } from '@/modules/providers/services/skills.service.js';
 import { sessionConversationsSearchService } from '@/modules/providers/services/session-conversations-search.service.js';
 import { sessionsService } from '@/modules/providers/services/sessions.service.js';
@@ -716,6 +717,97 @@ router.post(
 );
 
 // ----------------- Skills routes -----------------
+const parseSkillCli = (value: unknown): 'claude' | 'codex' => {
+  if (value === 'claude' || value === 'codex') {
+    return value;
+  }
+  throw new AppError('provider 는 claude 또는 codex 여야 합니다.', { code: 'SKILL_PROVIDER_INVALID', statusCode: 400 });
+};
+
+const parseSkillId = (value: unknown): string => {
+  const id = readOptionalQueryString(value);
+  if (!id) {
+    throw new AppError('스킬 id 가 필요합니다.', { code: 'SKILL_ID_REQUIRED', statusCode: 400 });
+  }
+  return id;
+};
+
+/** 설정 → 스킬 화면: 내가 만든 스킬과 CLI 에 딸려 온 스킬 전부. */
+router.get(
+  '/skills/library',
+  asyncHandler(async (_req: Request, res: Response) => {
+    res.json(createApiSuccessResponse(await skillLibraryService.list()));
+  }),
+);
+
+router.post(
+  '/skills/library',
+  asyncHandler(async (req: Request, res: Response) => {
+    const body = (req.body ?? {}) as Record<string, unknown>;
+    const { entries } = parseProviderSkillCreatePayload(body);
+    const providers = (Array.isArray(body.providers) ? body.providers : []).map(parseSkillCli);
+    const result = await skillLibraryService.create({
+      entries,
+      providers: [...new Set(providers)],
+      folder: readOptionalQueryString(body.folder),
+    });
+    res.status(201).json(createApiSuccessResponse(result));
+  }),
+);
+
+router.get(
+  '/skills/library/item',
+  asyncHandler(async (req: Request, res: Response) => {
+    res.json(createApiSuccessResponse(await skillLibraryService.read(parseSkillId(req.query.id))));
+  }),
+);
+
+router.put(
+  '/skills/library/item',
+  asyncHandler(async (req: Request, res: Response) => {
+    const body = (req.body ?? {}) as Record<string, unknown>;
+    const readText = (value: unknown) => (typeof value === 'string' ? value : '');
+    const result = await skillLibraryService.update({
+      id: parseSkillId(body.id),
+      name: readText(body.name),
+      description: readText(body.description),
+      body: readText(body.body),
+    });
+    res.json(createApiSuccessResponse(result));
+  }),
+);
+
+router.delete(
+  '/skills/library/item',
+  asyncHandler(async (req: Request, res: Response) => {
+    res.json(createApiSuccessResponse(await skillLibraryService.remove(parseSkillId(req.query.id))));
+  }),
+);
+
+router.put(
+  '/skills/library/everywhere',
+  asyncHandler(async (req: Request, res: Response) => {
+    const body = (req.body ?? {}) as Record<string, unknown>;
+    await skillLibraryService.setEverywhere({
+      id: parseSkillId(body.id),
+      provider: parseSkillCli(body.provider),
+      enabled: body.enabled === true,
+    });
+    res.json(createApiSuccessResponse({}));
+  }),
+);
+
+/** 채팅의 스킬 메뉴: 이 폴더에서 CLI 가 실제로 쓸 수 있는 스킬. */
+router.get(
+  '/:provider/skills/usable',
+  asyncHandler(async (req: Request, res: Response) => {
+    const provider = parseProvider(req.params.provider);
+    const workspacePath = readOptionalQueryString(req.query.workspacePath);
+    const skills = await skillLibraryService.listUsable(provider, workspacePath);
+    res.json(createApiSuccessResponse({ provider, skills }));
+  }),
+);
+
 router.get(
   '/:provider/skills',
   asyncHandler(async (req: Request, res: Response) => {

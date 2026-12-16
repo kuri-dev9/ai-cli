@@ -139,7 +139,11 @@
       "queueAnother": "Enter to add to the queue ({{count}} waiting)"
     },
     "clickToChangeMode": "Click to change permission mode (or press Tab in input)",
-    "showAllCommands": "Show all commands",
+    "showSkills": "Skills",
+    "showCommands": "Commands",
+    "loadingSkills": "Loading skills…",
+    "noSkills": "No skills available",
+    "noCommands": "No matching commands",
     "clearInput": "Clear input",
     "scrollToBottom": "Scroll to bottom",
     "queue": {

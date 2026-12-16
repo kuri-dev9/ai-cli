@@ -1,4 +1,4 @@
-import { Bell, Bot, Gauge, GitBranch, Key, ListChecks, Mic, MonitorPlay, Palette, Puzzle, Send } from 'lucide-react';
+import { Bell, Bot, Gauge, GitBranch, Key, ListChecks, Mic, MonitorPlay, Palette, Puzzle, Send, Sparkles } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
 import { cn } from '@/shared/utils';
@@ -18,6 +18,7 @@ type NavItem = {
 
 const NAV_ITEMS: NavItem[] = [
   { id: 'agents', labelKey: 'mainTabs.agents', icon: Bot },
+  { id: 'skills', labelKey: 'mainTabs.skills', icon: Sparkles },
   { id: 'appearance', labelKey: 'mainTabs.appearance', icon: Palette },
   { id: 'git', labelKey: 'mainTabs.git', icon: GitBranch },
   { id: 'api', labelKey: 'mainTabs.apiTokens', icon: Key },

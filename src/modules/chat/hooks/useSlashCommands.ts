@@ -3,7 +3,9 @@ import type { Dispatch, KeyboardEvent, RefObject, SetStateAction } from 'react';
 
 import { api } from '@/shared/api';
 import { safeLocalStorage } from '@/modules/chat/utils/chatStorage';
-import type { LLMProvider, Project, SlashCommand } from '@/shared/types';
+import { SKILLS_CHANGED_EVENT } from '@/shared/constants';
+import { useDisabledSkills } from '@/shared/hooks/useDisabledSkills';
+import type { CommandMenuKind, LLMProvider, Project, SlashCommand } from '@/shared/types';
 
 const COMMAND_QUERY_DEBOUNCE_MS = 150;
 
@@ -99,7 +101,6 @@ const mapSkillToSlashCommand = (skill: ProviderSkill): SlashCommand => ({
   path: skill.sourcePath,
   type: 'skill',
   metadata: {
-    type: skill.scope,
     scope: skill.scope,
     sourcePath: skill.sourcePath,
     pluginName: skill.pluginName,
@@ -150,12 +151,20 @@ export function useSlashCommands({
   textareaRef,
   onExecuteCommand,
 }: UseSlashCommandsOptions) {
-  const [slashCommands, setSlashCommands] = useState<SlashCommand[]>([]);
-  const [filteredCommands, setFilteredCommands] = useState<SlashCommand[]>([]);
+  // 앱이 가진 명령과 사용자가 만든 명령. 바로 오므로 스킬을 기다리지 않고 먼저 보인다.
+  const [appCommands, setAppCommands] = useState<SlashCommand[]>([]);
+  // CLI 가 이 폴더에서 쓸 수 있다고 답한 스킬. 답하기 전에는 null.
+  const [skillCommands, setSkillCommands] = useState<SlashCommand[] | null>(null);
+  // 메뉴에 무엇을 보일지. 단추로 열면 한 종류만, `/` 를 쳐서 열면 모두 보인다.
+  const [commandMenuKind, setCommandMenuKind] = useState<CommandMenuKind>('all');
   const [showCommandMenu, setShowCommandMenu] = useState(false);
   const [commandQuery, setCommandQuery] = useState('');
   const [selectedCommandIndex, setSelectedCommandIndex] = useState(-1);
   const [slashPosition, setSlashPosition] = useState(-1);
+
+  const disabledSkills = useDisabledSkills();
+  const projectId = selectedProject?.projectId;
+  const workspacePath = selectedProject?.fullPath || selectedProject?.path || '';
 
   const commandQueryTimerRef = useRef<number | null>(null);
 
@@ -176,64 +185,87 @@ export function useSlashCommands({
 
   useEffect(() => {
     let cancelled = false;
+    setAppCommands([]);
+    if (!projectId) return undefined;
 
     const fetchCommands = async () => {
-      if (!selectedProject) {
-        setSlashCommands([]);
-        setFilteredCommands([]);
-        return;
-      }
-
       try {
-        const workspacePath = selectedProject.fullPath || selectedProject.path || '';
-        const response = await api.commands.list(workspacePath || selectedProject.path);
-
+        const response = await api.commands.list(workspacePath);
         if (!response.ok) {
           throw new Error('Failed to fetch commands');
         }
-
         const data = await response.json();
-        const skillsResponse = await api.providers.skills(provider, { workspacePath });
-        const skillsData = skillsResponse.ok
-          ? ((await skillsResponse.json()) as ProviderSkillsResponse)
-          : null;
-        const skillCommands = dedupeProviderSkills(skillsData?.data?.skills || [])
-          .map(mapSkillToSlashCommand);
-        const allCommands: SlashCommand[] = [
-          ...((data.builtIn || []) as SlashCommand[]).map((command) => ({
-            ...command,
-            type: 'built-in',
-          })),
-          ...skillCommands,
-          ...((data.custom || []) as SlashCommand[]).map((command) => ({
-            ...command,
-            type: 'custom',
-          })),
-        ];
-
-        const parsedHistory = readCommandHistory(selectedProject.projectId);
-        const sortedCommands = [...allCommands].sort((commandA, commandB) => {
-          const commandAUsage = parsedHistory[commandA.name] || 0;
-          const commandBUsage = parsedHistory[commandB.name] || 0;
-          return commandBUsage - commandAUsage;
-        });
-
-        if (!cancelled) {
-          setSlashCommands(sortedCommands);
-        }
+        if (cancelled) return;
+        setAppCommands([
+          ...((data.builtIn || []) as SlashCommand[]).map((command) => ({ ...command, type: 'built-in' })),
+          ...((data.custom || []) as SlashCommand[]).map((command) => ({ ...command, type: 'custom' })),
+        ]);
       } catch (error) {
         console.error('Error fetching slash commands:', error);
-        if (!cancelled) {
-          setSlashCommands([]);
-        }
       }
     };
 
-    fetchCommands();
+    void fetchCommands();
     return () => {
       cancelled = true;
     };
-  }, [selectedProject, provider]);
+  }, [projectId, workspacePath]);
+
+  useEffect(() => {
+    // 겹쳐 부른 요청 중 마지막 것만 반영한다.
+    let latestRequest = 0;
+    setSkillCommands(null);
+    if (!projectId) return undefined;
+
+    const fetchSkills = async () => {
+      latestRequest += 1;
+      const request = latestRequest;
+      let skills: SlashCommand[] = [];
+      try {
+        const response = await api.skillLibrary.usable(provider, workspacePath);
+        if (!response.ok) {
+          throw new Error('Failed to fetch skills');
+        }
+        const data = (await response.json()) as ProviderSkillsResponse;
+        skills = dedupeProviderSkills(data.data?.skills || []).map(mapSkillToSlashCommand);
+      } catch (error) {
+        console.error('Error fetching skills:', error);
+      }
+      if (request === latestRequest) setSkillCommands(skills);
+    };
+
+    void fetchSkills();
+    window.addEventListener(SKILLS_CHANGED_EVENT, fetchSkills);
+    return () => {
+      latestRequest = -1;
+      window.removeEventListener(SKILLS_CHANGED_EVENT, fetchSkills);
+    };
+  }, [projectId, provider, workspacePath]);
+
+  const slashCommands = useMemo(() => {
+    if (!projectId) return [];
+    const disabledNames = provider === 'claude' || provider === 'codex' ? disabledSkills[provider] ?? [] : [];
+    const appNames = new Set(appCommands.map((command) => command.name));
+    const usableSkills = (skillCommands ?? []).filter((command) => (
+      // CLI 는 사용자 명령도 스킬로 알려 준다. 같은 이름은 명령 쪽에만 남긴다.
+      !appNames.has(command.name) && !disabledNames.includes(String(command.metadata?.skillName))
+    ));
+    const history = readCommandHistory(projectId);
+    return [...appCommands, ...usableSkills].sort((commandA, commandB) => (
+      (history[commandB.name] || 0) - (history[commandA.name] || 0)
+    ));
+  }, [appCommands, disabledSkills, projectId, provider, skillCommands]);
+
+  const menuCommands = useMemo(() => (
+    commandMenuKind === 'all'
+      ? slashCommands
+      : slashCommands.filter((command) => isSkillCommand(command) === (commandMenuKind === 'skills'))
+  ), [commandMenuKind, slashCommands]);
+
+  const filteredCommands = useMemo(
+    () => filterSlashCommands(menuCommands, commandQuery),
+    [commandQuery, menuCommands],
+  );
 
   useEffect(() => {
     if (!showCommandMenu) {
@@ -241,18 +273,14 @@ export function useSlashCommands({
     }
   }, [showCommandMenu]);
 
-  useEffect(() => {
-    setFilteredCommands(filterSlashCommands(slashCommands, commandQuery));
-  }, [commandQuery, slashCommands]);
-
   const frequentCommands = useMemo(() => {
-    if (!selectedProject || slashCommands.length === 0) {
+    if (!selectedProject || menuCommands.length === 0) {
       return [];
     }
 
     const parsedHistory = readCommandHistory(selectedProject.projectId);
 
-    return slashCommands
+    return menuCommands
       .map((command) => ({
         ...command,
         usageCount: parsedHistory[command.name] || 0,
@@ -260,7 +288,7 @@ export function useSlashCommands({
       .filter((command) => command.usageCount > 0)
       .sort((commandA, commandB) => commandB.usageCount - commandA.usageCount)
       .slice(0, 5);
-  }, [selectedProject, slashCommands]);
+  }, [selectedProject, menuCommands]);
 
   const trackCommandUsage = useCallback(
     (command: SlashCommand) => {
@@ -356,18 +384,14 @@ export function useSlashCommands({
     [selectedProject, trackCommandUsage, insertCommandIntoInput, executeNonSkillCommand],
   );
 
-  const handleToggleCommandMenu = useCallback(() => {
-    const isOpening = !showCommandMenu;
-    setShowCommandMenu(isOpening);
+  const handleToggleCommandMenu = useCallback((kind: CommandMenuKind) => {
+    // 다른 종류가 열려 있으면 닫지 않고 바꿔 보인다.
+    setShowCommandMenu(!showCommandMenu || commandMenuKind !== kind);
+    setCommandMenuKind(kind);
     setCommandQuery('');
     setSelectedCommandIndex(-1);
-
-    if (isOpening) {
-      setFilteredCommands(slashCommands);
-    }
-
     textareaRef.current?.focus();
-  }, [showCommandMenu, slashCommands, textareaRef]);
+  }, [commandMenuKind, showCommandMenu, textareaRef]);
 
   const handleCommandInputChange = useCallback(
     (newValue: string, cursorPos: number) => {
@@ -399,6 +423,7 @@ export function useSlashCommands({
       const query = match[1].slice(1); // strip leading /
 
       setSlashPosition(slashPos);
+      setCommandMenuKind('all');
       setShowCommandMenu(true);
       setSelectedCommandIndex(-1);
 
@@ -471,7 +496,8 @@ export function useSlashCommands({
 
   return {
     slashCommands,
-    slashCommandsCount: slashCommands.length,
+    commandMenuKind,
+    isLoadingSkills: Boolean(projectId) && skillCommands === null,
     filteredCommands,
     frequentCommands,
     commandQuery,

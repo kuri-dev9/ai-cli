@@ -45,7 +45,8 @@ type PendingSkillInstall = {
   skill: ProviderSkill;
 };
 
-const resolveSkillSupportingFilePath = (
+/** skill-library 서비스도 가져온 폴더의 파일을 스킬 폴더 밖에 쓰지 않도록 같은 검사를 쓴다. */
+export const resolveSkillSupportingFilePath = (
   skillDirectoryPath: string,
   relativePath: string,
   entryIndex: number,

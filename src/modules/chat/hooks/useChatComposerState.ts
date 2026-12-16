@@ -552,7 +552,8 @@ export function useChatComposerState({
 
   const {
     slashCommands,
-    slashCommandsCount,
+    commandMenuKind,
+    isLoadingSkills,
     filteredCommands,
     frequentCommands,
     commandQuery,
@@ -1508,7 +1509,8 @@ export function useChatComposerState({
     textareaRef,
     inputHighlightRef,
     isTextareaExpanded,
-    slashCommandsCount,
+    commandMenuKind,
+    isLoadingSkills,
     filteredCommands,
     frequentCommands,
     commandQuery,

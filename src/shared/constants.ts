@@ -8,6 +8,7 @@ import {
   Palette,
   Plug,
   Send,
+  Sparkles,
 } from 'lucide-react';
 import type { ComponentType } from 'react';
 
@@ -65,6 +66,7 @@ type SettingsMainTabMeta = {
 export const SETTINGS_MAIN_TABS: SettingsMainTabMeta[] = [
   { id: 'agents', label: 'Agents', keywords: 'agents subagents claude code', icon: Bot },
   { id: 'appearance', label: 'Appearance', keywords: 'appearance theme dark light language charts graph', icon: Palette },
+  { id: 'skills', label: 'Skills', keywords: 'skills skill claude codex', icon: Sparkles },
   { id: 'git', label: 'Git', keywords: 'git github commits', icon: GitBranch },
   { id: 'api', label: 'API Tokens', keywords: 'api tokens auth keys', icon: KeyRound },
   { id: 'tasks', label: 'Tasks', keywords: 'tasks taskmaster', icon: ListChecks },
@@ -301,3 +303,8 @@ export const ROOM_MAX_PARTICIPANTS = 10;
 
 /** Providers that can be invited into a team room, in the order the invite modal lists them. */
 export const ROOM_INVITABLE_PROVIDERS = ['claude', 'codex'] as const;
+
+//----------------- SKILLS ------------
+
+/** Dispatched on `window` after a skill is created, changed or deleted, so an open chat reloads its skill menu. */
+export const SKILLS_CHANGED_EVENT = 'skills:changed';

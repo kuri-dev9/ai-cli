@@ -31,6 +31,7 @@ import { claudeAccountService } from '@/modules/providers/services/claude-accoun
 import { AGENT_SIGNAL_MCP_NAME, AGENT_SIGNAL_TOOL_NAMES, buildAgentSignalMcpServer, buildSelfAddressLineForSession } from '@/modules/providers/services/signal-address.service.js';
 import { APP_SIGNAL_PROMPT } from '@/shared/schedule-time.js';
 import { readChartPrompt } from '@/modules/providers/services/chart-settings.service.js';
+import { readDisabledSkills } from '@/modules/providers/services/disabled-skills.service.js';
 import { claudeRateLimitService } from '@/modules/providers/services/claude-rate-limit.service.js';
 import { resolveClaudeCodeExecutablePath } from '@/shared/claude-cli-path.js';
 import {
@@ -902,6 +903,15 @@ async function queryClaudeSDK(command, options = {}, ws, context) {
       effortModels,
       chartPrompt: readChartPrompt(ws?.userId),
     });
+
+    // 설정 → 스킬에서 끈 스킬. 사용자의 설정 파일은 건드리지 않고 이번 실행에만 끈다.
+    const disabledSkills = readDisabledSkills(ws?.userId, 'claude');
+    if (disabledSkills.length > 0) {
+      sdkOptions.settings = {
+        ...(sdkOptions.settings || {}),
+        skillOverrides: Object.fromEntries(disabledSkills.map((name) => [name, 'off'])),
+      };
+    }
 
     const mcpServers = await loadMcpConfig(options.cwd);
     if (mcpServers) {

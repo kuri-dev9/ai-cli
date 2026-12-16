@@ -31,6 +31,8 @@ type CommandMenuProps = {
   position?: { top: number; left: number; bottom?: number };
   isOpen?: boolean;
   frequentCommands?: CommandMenuCommand[];
+  /** 보일 것이 없을 때의 안내 글. */
+  emptyMessage: string;
 };
 
 type CommandMenuRow = {
@@ -136,6 +138,7 @@ export default function CommandMenu({
   position = { top: 0, left: 0 },
   isOpen = false,
   frequentCommands = [],
+  emptyMessage,
 }: CommandMenuProps) {
   const { t } = useTranslation();
   const menuRef = useRef<HTMLDivElement | null>(null);
@@ -243,7 +246,7 @@ export default function CommandMenu({
           textAlign: 'center',
         }}
       >
-        No commands available
+        {emptyMessage}
       </div>
     );
   }
@@ -261,9 +264,6 @@ export default function CommandMenu({
           {orderedNamespaces.length > 1 && (
             <div className="flex items-center justify-between px-2 pb-1.5 pt-2 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
               <span>{namespaceLabels[namespace] || namespace}</span>
-              <span className="rounded border border-border bg-muted px-1.5 py-0.5 text-[10px] text-muted-foreground">
-                {(groupedCommands[namespace] || []).length}
-              </span>
             </div>
           )}
 
