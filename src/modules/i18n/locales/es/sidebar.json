@@ -181,5 +181,40 @@
     "deleteAllData": "Eliminar todos los datos permanentemente",
     "allConversationsDeleted": "El proyecto se quitará de la barra lateral. Tus archivos, memorias y datos de sesión se conservarán.",
     "cannotUndo": "Puedes volver a añadir el proyecto más tarde."
+  },
+  "projectLock": {
+    "lockHint": "Bloquear",
+    "unlockHint": "Bloqueado. Haz clic para desbloquear",
+    "unlockedHint": "Desbloqueado ahora",
+    "passwordHint": "Todos los bloqueos usan la misma contraseña. Al menos 4 caracteres y distinta de la de inicio de sesión.",
+    "mismatch": "Las contraseñas no coinciden",
+    "description": {
+      "lock": "Al bloquearlo, hará falta la contraseña para ver sus conversaciones y archivos.",
+      "unlock": "Con la contraseña seguirá abierto en este navegador hasta que lo bloquees de nuevo.",
+      "unlocked": "Desbloqueado en este navegador hasta que lo bloquees de nuevo.",
+      "change": "Al cambiarla se bloquea todo lo que esté desbloqueado."
+    },
+    "fields": {
+      "password": "Contraseña de bloqueo",
+      "newPassword": "Nueva contraseña de bloqueo",
+      "confirmation": "Repítela"
+    },
+    "submit": {
+      "lock": "Bloquear",
+      "unlock": "Desbloquear",
+      "unlocked": "Bloquear de nuevo",
+      "change": "Cambiar"
+    },
+    "actions": {
+      "change": "Cambiar contraseña",
+      "remove": "Quitar bloqueo",
+      "cancel": "Cancelar"
+    },
+    "errors": {
+      "LOCK_PASSWORD_WRONG": "Contraseña de bloqueo incorrecta",
+      "LOCK_TOO_MANY_ATTEMPTS": "Demasiados intentos. Prueba de nuevo en unos 30 segundos",
+      "LOCK_PASSWORD_SAME_AS_ACCOUNT": "Elige una contraseña distinta de la de inicio de sesión",
+      "LOCK_PASSWORD_TOO_SHORT": "Usa al menos 4 caracteres"
+    }
   }
 }

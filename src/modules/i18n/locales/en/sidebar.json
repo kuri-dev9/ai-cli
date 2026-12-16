@@ -229,5 +229,40 @@
     "expandRoom": "Show {{count}} room participants",
     "collapseRoom": "Hide room participants",
     "host": "host"
+  },
+  "projectLock": {
+    "lockHint": "Lock",
+    "unlockHint": "Locked. Click to unlock",
+    "unlockedHint": "Currently unlocked",
+    "passwordHint": "One password is used for every lock. Use at least 4 characters, different from your sign-in password.",
+    "mismatch": "The passwords do not match",
+    "description": {
+      "lock": "Once locked, its conversations and files need the password.",
+      "unlock": "Enter the password to keep it open in this browser until you lock it again.",
+      "unlocked": "Unlocked in this browser until you lock it again.",
+      "change": "Changing it locks everything that is currently unlocked."
+    },
+    "fields": {
+      "password": "Lock password",
+      "newPassword": "New lock password",
+      "confirmation": "Enter it again"
+    },
+    "submit": {
+      "lock": "Lock",
+      "unlock": "Unlock",
+      "unlocked": "Lock again",
+      "change": "Change"
+    },
+    "actions": {
+      "change": "Change password",
+      "remove": "Remove lock",
+      "cancel": "Cancel"
+    },
+    "errors": {
+      "LOCK_PASSWORD_WRONG": "Wrong lock password",
+      "LOCK_TOO_MANY_ATTEMPTS": "Too many attempts. Try again in about 30 seconds",
+      "LOCK_PASSWORD_SAME_AS_ACCOUNT": "Choose a password different from your sign-in password",
+      "LOCK_PASSWORD_TOO_SHORT": "Use at least 4 characters"
+    }
   }
 }

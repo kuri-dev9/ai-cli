@@ -13,6 +13,7 @@ import { readSelectedProvider } from '@/shared/selectedProvider';
 import { SESSION_ARCHIVED_EVENT } from '@/shared/sessionEvents';
 import { roomMemberSessionIds, useRoomIndex } from '@/shared/hooks/useRoomIndex';
 import { isPathInQuietFolders, readQuietFolders } from '@/shared/quietFolders';
+import { openProjectLock, refreshProjectLocks } from '@/shared/projectLocks';
 import {
   findUnseenSessionIds,
   readPersistedAttentionIds,
@@ -122,6 +123,7 @@ const projectsHaveChanges = (
       nextProject.displayName !== prevProject.displayName ||
       nextProject.fullPath !== prevProject.fullPath ||
       Boolean(nextProject.isStarred) !== Boolean(prevProject.isStarred) ||
+      nextProject.lockKey !== prevProject.lockKey ||
       serialize(nextProject.sessionMeta) !== serialize(prevProject.sessionMeta) ||
       // 프로젝트 행이 보여주는 "마지막 대화 시각" 의 출처. 이걸 빼면 세션 목록이
       // 그대로인 새로고침에서 시각만 갱신된 응답이 버려진다.
@@ -770,7 +772,7 @@ export function useProjectsState({
 
   // Auto-select the project when there is only one, so the user lands on the new session page
   useEffect(() => {
-    if (!isLoadingProjects && projects.length === 1 && !selectedProject && !sessionId) {
+    if (!isLoadingProjects && projects.length === 1 && !projects[0].lockKey && !selectedProject && !sessionId) {
       setSelectedProject(projects[0]);
     }
   }, [isLoadingProjects, projects, selectedProject, sessionId]);
@@ -785,7 +787,9 @@ export function useProjectsState({
       // deltas, so anything that happened while the socket was down is missing
       // from it until something else forces a refresh. Chat re-syncs itself on
       // this event; the sidebar has to as well.
-      if (event.kind === 'websocket_reconnected') {
+      // 잠금을 걸거나 풀면 이 화면에 보일 프로젝트와 대화가 달라진다.
+      if (event.kind === 'websocket_reconnected' || event.kind === 'project_locks_changed') {
+        void refreshProjectLocks();
         void refreshProjectsSilently();
         return;
       }
@@ -1140,8 +1144,23 @@ export function useProjectsState({
     })();
   }, [navigate, sessionId, projects, selectedProject, selectedSession?.id, selectedSession?.__provider]);
 
+  // 보고 있던 프로젝트가 잠기면 화면에서 바로 치운다.
+  const isSelectedProjectLocked = Boolean(selectedProject && projects.some((project) => (
+    project.projectId === selectedProject.projectId && project.lockKey
+  )));
+  useEffect(() => {
+    if (!isSelectedProjectLocked) return;
+    setSelectedProject(null);
+    setSelectedSession(null);
+    navigate('/');
+  }, [isSelectedProjectLocked, navigate]);
+
   const handleProjectSelect = useCallback(
     (project: Project) => {
+      if (project.lockKey) {
+        openProjectLock({ key: project.lockKey, name: project.displayName });
+        return;
+      }
       setSelectedProject(project);
       setSelectedSession(null);
       navigate('/');
@@ -1182,6 +1201,10 @@ export function useProjectsState({
 
   const handleNewSession = useCallback(
     (project: Project) => {
+      if (project.lockKey) {
+        openProjectLock({ key: project.lockKey, name: project.displayName });
+        return;
+      }
       setSelectedProject(project);
       setSelectedSession(null);
       setActiveTab('chat');

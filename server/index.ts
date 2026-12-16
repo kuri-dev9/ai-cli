@@ -62,6 +62,7 @@ import {
     telegramRoutes,
 } from './modules/telegram-bridge/index.js';
 import { roomsRoutes, roomTurnEngine } from './modules/rooms/index.js';
+import { projectLockGate, projectLocksRoutes } from './modules/project-locks/index.js';
 import { createGuestShareRouter, sessionShareRoutes } from './modules/session-share/index.js';
 import { abortRunsForShutdown, beginShutdown, resumeInterruptedWork } from './modules/run-recovery/index.js';
 import browserUseRoutes from './modules/browser-use/browser-use.routes.js';
@@ -182,6 +183,7 @@ createWebSocketServer(server, {
         },
     },
     getPluginPort,
+    guardSocket: projectLockGate.guardSocket,
 });
 
 app.use(cors({ exposedHeaders: ['X-Refreshed-Token', 'X-Auth-Error'] }));
@@ -222,6 +224,9 @@ app.use('/api/share', createGuestShareRouter(providerRuntimeService));
 // Optional API key validation (if configured)
 app.use('/api', validateApiKey);
 
+// 잠긴 프로젝트로 가는 요청을 라우트보다 먼저 막는다.
+app.use('/api', projectLockGate.guardRequest);
+
 // Authentication routes (public)
 app.use('/api/auth', authRoutes);
 
@@ -230,6 +235,7 @@ app.use('/api/file-tree', authenticateToken, fileTreeRoutes);
 
 // Projects API Routes (protected)
 app.use('/api/projects', authenticateToken, projectModuleRoutes);
+app.use('/api/project-locks', authenticateToken, projectLocksRoutes);
 
 // Chat attachment upload/serving (global ~/.cloudcli/assets store, protected)
 app.use('/api/assets', authenticateToken, assetsRoutes);

@@ -181,5 +181,40 @@
     "deleteAllData": "永久删除所有数据",
     "allConversationsDeleted": "项目将从侧边栏中移除。您的文件、记忆和会话数据将会保留。",
     "cannotUndo": "您可以稍后重新添加此项目。"
+  },
+  "projectLock": {
+    "lockHint": "锁定",
+    "unlockHint": "已锁定，点击解锁",
+    "unlockedHint": "当前已解锁",
+    "passwordHint": "所有锁使用同一个密码。至少 4 个字符，且不同于登录密码。",
+    "mismatch": "两次输入的密码不一致",
+    "description": {
+      "lock": "锁定后，需要密码才能查看对话和文件。",
+      "unlock": "输入密码后，在此浏览器中会一直保持打开，直到再次锁定。",
+      "unlocked": "在此浏览器中已解锁，直到再次锁定。",
+      "change": "更改后，当前已解锁的项目都会重新锁定。"
+    },
+    "fields": {
+      "password": "锁定密码",
+      "newPassword": "新锁定密码",
+      "confirmation": "再次输入"
+    },
+    "submit": {
+      "lock": "锁定",
+      "unlock": "解锁",
+      "unlocked": "重新锁定",
+      "change": "更改"
+    },
+    "actions": {
+      "change": "更改密码",
+      "remove": "移除锁定",
+      "cancel": "取消"
+    },
+    "errors": {
+      "LOCK_PASSWORD_WRONG": "锁定密码不正确",
+      "LOCK_TOO_MANY_ATTEMPTS": "尝试次数过多，请约 30 秒后再试",
+      "LOCK_PASSWORD_SAME_AS_ACCOUNT": "请使用与登录密码不同的密码",
+      "LOCK_PASSWORD_TOO_SHORT": "至少使用 4 个字符"
+    }
   }
 }

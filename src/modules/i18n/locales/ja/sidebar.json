@@ -165,5 +165,40 @@
     "deleteAllData": "すべてのデータを完全に削除",
     "allConversationsDeleted": "プロジェクトはサイドバーから除去されます。ファイル、メモリ、セッションデータは保持されます。",
     "cannotUndo": "後からプロジェクトを再追加できます。"
+  },
+  "projectLock": {
+    "lockHint": "ロックする",
+    "unlockHint": "ロック中です。クリックで解除",
+    "unlockedHint": "ロックを解除しています",
+    "passwordHint": "すべてのロックで同じパスワードを使います。ログイン用とは別に4文字以上で決めてください。",
+    "mismatch": "パスワードが一致しません",
+    "description": {
+      "lock": "ロックすると、会話とファイルを見るのにパスワードが必要になります。",
+      "unlock": "パスワードを入力すると、再びロックするまでこのブラウザで使い続けられます。",
+      "unlocked": "このブラウザでは、再びロックするまで解除されたままです。",
+      "change": "変更すると、解除中のものもすべて再びロックされます。"
+    },
+    "fields": {
+      "password": "ロック用パスワード",
+      "newPassword": "新しいロック用パスワード",
+      "confirmation": "もう一度入力"
+    },
+    "submit": {
+      "lock": "ロックする",
+      "unlock": "解除する",
+      "unlocked": "再びロック",
+      "change": "変更する"
+    },
+    "actions": {
+      "change": "パスワードを変更",
+      "remove": "ロックをなくす",
+      "cancel": "キャンセル"
+    },
+    "errors": {
+      "LOCK_PASSWORD_WRONG": "ロック用パスワードが違います",
+      "LOCK_TOO_MANY_ATTEMPTS": "何度も間違えました。30秒ほど待ってからお試しください",
+      "LOCK_PASSWORD_SAME_AS_ACCOUNT": "ログイン用とは別のパスワードにしてください",
+      "LOCK_PASSWORD_TOO_SHORT": "4文字以上にしてください"
+    }
   }
 }

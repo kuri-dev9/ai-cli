@@ -228,5 +228,40 @@
     "expandRoom": "룸 참가자 {{count}}명 보기",
     "collapseRoom": "룸 참가자 접기",
     "host": "호스트"
+  },
+  "projectLock": {
+    "lockHint": "잠그기",
+    "unlockHint": "잠겨 있습니다. 눌러서 풀기",
+    "unlockedHint": "잠금이 풀려 있습니다",
+    "passwordHint": "모든 잠금에 같은 비밀번호를 씁니다. 로그인 비밀번호와 다르게 4자 이상으로 정해 주세요.",
+    "mismatch": "두 비밀번호가 다릅니다",
+    "description": {
+      "lock": "잠그면 비밀번호를 넣어야 대화와 파일을 볼 수 있습니다.",
+      "unlock": "비밀번호를 넣으면 다시 잠글 때까지 이 브라우저에서 계속 쓸 수 있습니다.",
+      "unlocked": "이 브라우저에서는 풀려 있습니다. 다시 잠글 때까지 그대로입니다.",
+      "change": "바꾸면 지금 풀려 있는 것도 모두 다시 잠깁니다."
+    },
+    "fields": {
+      "password": "잠금 비밀번호",
+      "newPassword": "새 잠금 비밀번호",
+      "confirmation": "한 번 더 입력"
+    },
+    "submit": {
+      "lock": "잠그기",
+      "unlock": "풀기",
+      "unlocked": "다시 잠그기",
+      "change": "바꾸기"
+    },
+    "actions": {
+      "change": "비밀번호 바꾸기",
+      "remove": "잠금 없애기",
+      "cancel": "취소"
+    },
+    "errors": {
+      "LOCK_PASSWORD_WRONG": "잠금 비밀번호가 맞지 않습니다",
+      "LOCK_TOO_MANY_ATTEMPTS": "여러 번 틀렸습니다. 30초쯤 뒤에 다시 해 주세요",
+      "LOCK_PASSWORD_SAME_AS_ACCOUNT": "로그인 비밀번호와 다른 비밀번호로 정해 주세요",
+      "LOCK_PASSWORD_TOO_SHORT": "4자 이상으로 정해 주세요"
+    }
   }
 }

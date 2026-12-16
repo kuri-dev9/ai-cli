@@ -728,6 +728,17 @@ export const api = {
       put('/api/session-shares/permission', { sessionId, permissionMode }),
   },
 
+  // 프로젝트·그룹 잠금. 응답은 모두 바뀐 뒤의 잠금 현황이다.
+  projectLocks: {
+    get: () => get('/api/project-locks'),
+    setPassword: (currentPassword: string, newPassword: string) =>
+      put('/api/project-locks/password', { currentPassword, newPassword }),
+    lock: (key: string) => post('/api/project-locks/lock', { key }),
+    unlock: (key: string, password: string) => post('/api/project-locks/unlock', { key, password }),
+    relock: (key: string) => post('/api/project-locks/relock', { key }),
+    remove: (key: string) => post('/api/project-locks/remove', { key }),
+  },
+
   plugins: {
     list: () => get('/api/plugins'),
     // 등록된 프로젝트 폴더에서 찾은, 아직 연결하지 않은 플러그인.

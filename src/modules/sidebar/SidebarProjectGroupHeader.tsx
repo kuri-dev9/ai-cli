@@ -7,6 +7,7 @@ import {
   ChevronUp,
   Folder,
   FolderOpen,
+  Lock,
   Pencil,
   Trash2,
   X,
@@ -15,11 +16,17 @@ import {
 import type { TFunction } from 'i18next';
 
 import { Input } from '@/shared/ui';
+import { openProjectLock } from '@/shared/projectLocks';
+import ProjectLockButton from '@/modules/sidebar/ProjectLockButton';
 
 type SidebarProjectGroupHeaderProps = {
   name: string;
   projectCount: number;
   collapsed: boolean;
+  /** 이 그룹에 거는 잠금의 열쇠 이름. */
+  lockKey: string;
+  /** 잠겨 있으면 머리글을 눌러 비밀번호를 묻고, 나머지 단추는 감춘다. */
+  lockState: 'none' | 'locked' | 'unlocked';
   /** 드래그 중인 프로젝트가 이 그룹 위에 있는가. */
   isDropTarget: boolean;
   canMoveUp: boolean;
@@ -44,6 +51,8 @@ export default function SidebarProjectGroupHeader({
   name,
   projectCount,
   collapsed,
+  lockKey,
+  lockState,
   isDropTarget,
   canMoveUp,
   canMoveDown,
@@ -75,7 +84,8 @@ export default function SidebarProjectGroupHeader({
     setIsEditing(false);
   };
 
-  const GroupIcon = collapsed ? Folder : FolderOpen;
+  const isLocked = lockState === 'locked';
+  const GroupIcon = isLocked ? Lock : collapsed ? Folder : FolderOpen;
 
   return (
     <div
@@ -128,7 +138,8 @@ export default function SidebarProjectGroupHeader({
         <>
           <button
             type="button"
-            onClick={onToggleCollapsed}
+            onClick={isLocked ? () => openProjectLock({ key: lockKey, name }) : onToggleCollapsed}
+            title={isLocked ? t('sidebar:projectLock.unlockHint') : undefined}
             className="flex min-w-0 flex-1 items-center gap-1.5 text-left"
           >
             {collapsed ? (
@@ -145,7 +156,7 @@ export default function SidebarProjectGroupHeader({
             </span>
           </button>
 
-          <div className="flex shrink-0 items-center gap-0.5 opacity-0 transition-opacity group-hover/groupheader:opacity-100">
+          <div className={`flex shrink-0 items-center gap-0.5 opacity-0 transition-opacity ${isLocked ? 'hidden' : 'group-hover/groupheader:opacity-100'}`}>
             <button
               type="button"
               disabled={!canMoveUp}
@@ -184,6 +195,15 @@ export default function SidebarProjectGroupHeader({
               <Trash2 className="h-3 w-3" />
             </button>
           </div>
+          {!isLocked && (
+            <ProjectLockButton
+              lockKey={lockKey}
+              name={name}
+              isUnlocked={lockState === 'unlocked'}
+              className="touch:opacity-100 h-5 w-5 group-hover/groupheader:opacity-100"
+              t={t}
+            />
+          )}
         </>
       )}
     </div>

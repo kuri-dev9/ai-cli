@@ -181,5 +181,40 @@
     "deleteAllData": "Elimina tutti i dati permanentemente",
     "allConversationsDeleted": "Il progetto verrà rimosso dalla barra laterale. I tuoi file, memorie e dati delle sessioni verranno preservati.",
     "cannotUndo": "Puoi riaggiungerlo in seguito."
+  },
+  "projectLock": {
+    "lockHint": "Blocca",
+    "unlockHint": "Bloccato. Fai clic per sbloccare",
+    "unlockedHint": "Attualmente sbloccato",
+    "passwordHint": "La stessa password vale per tutti i blocchi. Almeno 4 caratteri, diversa da quella di accesso.",
+    "mismatch": "Le password non coincidono",
+    "description": {
+      "lock": "Una volta bloccato, conversazioni e file richiedono la password.",
+      "unlock": "Con la password resta aperto in questo browser finché non lo blocchi di nuovo.",
+      "unlocked": "Sbloccato in questo browser finché non lo blocchi di nuovo.",
+      "change": "Cambiandola si blocca di nuovo tutto ciò che è sbloccato."
+    },
+    "fields": {
+      "password": "Password di blocco",
+      "newPassword": "Nuova password di blocco",
+      "confirmation": "Inseriscila di nuovo"
+    },
+    "submit": {
+      "lock": "Blocca",
+      "unlock": "Sblocca",
+      "unlocked": "Blocca di nuovo",
+      "change": "Cambia"
+    },
+    "actions": {
+      "change": "Cambia password",
+      "remove": "Rimuovi blocco",
+      "cancel": "Annulla"
+    },
+    "errors": {
+      "LOCK_PASSWORD_WRONG": "Password di blocco errata",
+      "LOCK_TOO_MANY_ATTEMPTS": "Troppi tentativi. Riprova tra circa 30 secondi",
+      "LOCK_PASSWORD_SAME_AS_ACCOUNT": "Scegli una password diversa da quella di accesso",
+      "LOCK_PASSWORD_TOO_SHORT": "Usa almeno 4 caratteri"
+    }
   }
 }

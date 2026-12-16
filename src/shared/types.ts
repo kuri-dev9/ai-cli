@@ -137,8 +137,19 @@ export type Project = {
   lastActivityByProvider?: Record<string, string>;
   sessionMeta?: ProjectSessionMeta;
   taskmaster?: ProjectTaskmasterInfo;
+  /** 이 브라우저에서 잠겨 있으면 풀어야 할 잠금. 이때 서버는 이름만 주고 대화는 보내지 않는다. */
+  lockKey?: string;
   [key: string]: unknown;
 };
+
+/** 프로젝트(`project:<id>`)나 사이드바 그룹(`group:<id>`) 잠금 현황. 풀었는지는 브라우저마다 다르다. */
+export type ProjectLocksState = {
+  hasPassword: boolean;
+  locks: Array<{ key: string; isUnlocked: boolean }>;
+};
+
+/** 잠금 창이 다룰 대상. `name` 은 창 제목에 보이는 프로젝트나 그룹 이름이다. */
+export type ProjectLockTarget = { key: string; name: string };
 
 /** Progress payload streamed while the backend enumerates projects, used to drive the sidebar loading bar. */
 export type LoadingProgress = {

@@ -15,6 +15,8 @@ type WebSocketServerDependencies = {
   chat: Parameters<typeof handleChatConnection>[2];
   shell: Parameters<typeof handleShellConnection>[1];
   getPluginPort: Parameters<typeof handlePluginWsProxy>[2];
+  /** 잠긴 프로젝트의 글이 소켓으로 오가지 않게 감싼다. */
+  guardSocket?: (ws: WebSocket, cookieHeader: string | undefined) => void;
 };
 
 /**
@@ -100,6 +102,10 @@ export function createWebSocketServer(
     const incomingRequest = request as AuthenticatedWebSocketRequest;
     const url = incomingRequest.url ?? '/';
     const pathname = new URL(url, 'http://localhost').pathname;
+
+    if (pathname === '/shell' || pathname === '/ws') {
+      dependencies.guardSocket?.(ws, incomingRequest.headers.cookie);
+    }
 
     if (pathname === '/shell') {
       handleShellConnection(ws, dependencies.shell);

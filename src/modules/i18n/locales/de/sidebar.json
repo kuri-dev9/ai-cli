@@ -181,5 +181,40 @@
     "deleteAllData": "Alle Daten dauerhaft löschen",
     "allConversationsDeleted": "Das Projekt wird aus der Seitenleiste entfernt. Deine Dateien, Erinnerungen und Sitzungsdaten bleiben erhalten.",
     "cannotUndo": "Du kannst das Projekt später erneut hinzufügen."
+  },
+  "projectLock": {
+    "lockHint": "Sperren",
+    "unlockHint": "Gesperrt. Zum Entsperren klicken",
+    "unlockedHint": "Derzeit entsperrt",
+    "passwordHint": "Für alle Sperren gilt dasselbe Passwort. Mindestens 4 Zeichen, anders als dein Anmeldepasswort.",
+    "mismatch": "Die Passwörter stimmen nicht überein",
+    "description": {
+      "lock": "Danach sind Unterhaltungen und Dateien nur mit Passwort sichtbar.",
+      "unlock": "Mit dem Passwort bleibt es in diesem Browser offen, bis du es wieder sperrst.",
+      "unlocked": "In diesem Browser entsperrt, bis du es wieder sperrst.",
+      "change": "Beim Ändern wird alles Entsperrte wieder gesperrt."
+    },
+    "fields": {
+      "password": "Sperrpasswort",
+      "newPassword": "Neues Sperrpasswort",
+      "confirmation": "Erneut eingeben"
+    },
+    "submit": {
+      "lock": "Sperren",
+      "unlock": "Entsperren",
+      "unlocked": "Wieder sperren",
+      "change": "Ändern"
+    },
+    "actions": {
+      "change": "Passwort ändern",
+      "remove": "Sperre entfernen",
+      "cancel": "Abbrechen"
+    },
+    "errors": {
+      "LOCK_PASSWORD_WRONG": "Falsches Sperrpasswort",
+      "LOCK_TOO_MANY_ATTEMPTS": "Zu viele Versuche. Versuche es in etwa 30 Sekunden erneut",
+      "LOCK_PASSWORD_SAME_AS_ACCOUNT": "Wähle ein anderes Passwort als dein Anmeldepasswort",
+      "LOCK_PASSWORD_TOO_SHORT": "Mindestens 4 Zeichen verwenden"
+    }
   }
 }

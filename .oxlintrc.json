@@ -108,6 +108,7 @@
           "src/shared/sessionAttention.ts",
           "src/shared/sessionEvents.ts",
           "src/shared/quietFolders.ts",
+          "src/shared/projectLocks.ts",
           "src/shared/mediaFolders.ts",
           "src/shared/syntaxHighlighter.ts",
           "src/shared/markdownPlugins.ts"

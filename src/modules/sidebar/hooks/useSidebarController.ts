@@ -14,6 +14,7 @@ import {
 import { hasHiddenProviders as computeHasHiddenProviders, isVisibleProvider } from '@/shared/providerVisibility';
 import { useEnabledProviders } from '@/shared/hooks/useEnabledProviders';
 import { SESSION_ARCHIVED_EVENT } from '@/shared/sessionEvents';
+import { refreshProjectLocks, useProjectLocks } from '@/shared/projectLocks';
 import { useQuietFolders } from '@/shared/hooks/useQuietFolders';
 import {
   clearLegacyStarredProjectIds,
@@ -379,6 +380,26 @@ export function useSidebarController({
     // and background synchronizer updates are reflected without a full reload.
     void fetchArchivedSessions();
   }, [fetchArchivedSessions, searchMode]);
+
+  useEffect(() => {
+    void refreshProjectLocks();
+  }, []);
+
+  // 잠그기 전에 받아 둔 대화 제목이 남지 않도록, 잠금이 바뀌면 목록을 새로 받는다.
+  const { locks } = useProjectLocks();
+  const appliedLocksRef = useRef(locks);
+  useEffect(() => {
+    if (appliedLocksRef.current === locks) {
+      return;
+    }
+    appliedLocksRef.current = locks;
+    setConversationResults(null);
+    setRecentConversations([]);
+    if (searchMode === 'conversations') {
+      reloadRecentConversations();
+    }
+    void fetchArchivedSessions();
+  }, [fetchArchivedSessions, locks, reloadRecentConversations, searchMode]);
 
   useEffect(() => {
     setOptimisticStarByProjectId((previous) => {

@@ -181,5 +181,40 @@
     "deleteAllData": "Supprimer toutes les données définitivement",
     "allConversationsDeleted": "Le projet sera retiré de la barre latérale. Vos fichiers, mémoires et données de session seront conservés.",
     "cannotUndo": "Vous pourrez rajouter le projet ultérieurement."
+  },
+  "projectLock": {
+    "lockHint": "Verrouiller",
+    "unlockHint": "Verrouillé. Cliquez pour déverrouiller",
+    "unlockedHint": "Actuellement déverrouillé",
+    "passwordHint": "Un même mot de passe sert à tous les verrous. Au moins 4 caractères, différent de celui de connexion.",
+    "mismatch": "Les mots de passe ne correspondent pas",
+    "description": {
+      "lock": "Une fois verrouillé, ses conversations et fichiers exigent le mot de passe.",
+      "unlock": "Avec le mot de passe, il reste ouvert dans ce navigateur jusqu'au prochain verrouillage.",
+      "unlocked": "Déverrouillé dans ce navigateur jusqu'au prochain verrouillage.",
+      "change": "Le changer reverrouille tout ce qui est déverrouillé."
+    },
+    "fields": {
+      "password": "Mot de passe du verrou",
+      "newPassword": "Nouveau mot de passe du verrou",
+      "confirmation": "Saisissez-le à nouveau"
+    },
+    "submit": {
+      "lock": "Verrouiller",
+      "unlock": "Déverrouiller",
+      "unlocked": "Reverrouiller",
+      "change": "Changer"
+    },
+    "actions": {
+      "change": "Changer le mot de passe",
+      "remove": "Supprimer le verrou",
+      "cancel": "Annuler"
+    },
+    "errors": {
+      "LOCK_PASSWORD_WRONG": "Mot de passe du verrou incorrect",
+      "LOCK_TOO_MANY_ATTEMPTS": "Trop de tentatives. Réessayez dans environ 30 secondes",
+      "LOCK_PASSWORD_SAME_AS_ACCOUNT": "Choisissez un mot de passe différent de celui de connexion",
+      "LOCK_PASSWORD_TOO_SHORT": "Utilisez au moins 4 caractères"
+    }
   }
 }

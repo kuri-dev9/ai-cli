@@ -10,6 +10,7 @@ import type { InstallMode, PendingSessionMove, PendingSidebarDeletion, Project, 
 import { normalizeProjectForSettings } from '@/modules/sidebar/utils/sidebarProjectFormatting';
 import { ProjectCreationWizard } from '@/modules/project-creation-wizard';
 import { ProjectSettingsModal } from '@/modules/project-settings';
+import ProjectLockDialog from '@/modules/sidebar/modals/ProjectLockDialog';
 import MoveSessionModal from '@/modules/sidebar/modals/MoveSessionModal';
 
 type SidebarModalsProps = {
@@ -94,6 +95,7 @@ export default function SidebarModals({
 
   return (
     <>
+      <ProjectLockDialog />
       {showNewProject &&
         ReactDOM.createPortal(
           <ProjectCreationWizard

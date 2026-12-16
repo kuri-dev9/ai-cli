@@ -4,10 +4,12 @@ import { FolderPlus } from 'lucide-react';
 
 import type { Project, SidebarProjectListProps } from '@/shared/types';
 import { useQuietFolders } from '@/shared/hooks/useQuietFolders';
+import { useProjectLocks } from '@/shared/projectLocks';
 import { isPathInQuietFolders, setQuietFoldersExpanded } from '@/shared/quietFolders';
 import { Input } from '@/shared/ui';
 import { getPageTitle } from '@/shared/utils';
 import SidebarProjectGroupHeader from '@/modules/sidebar/SidebarProjectGroupHeader';
+import SidebarLockedProjectRow from '@/modules/sidebar/SidebarLockedProjectRow';
 import SidebarProjectItem from '@/modules/sidebar/SidebarProjectItem';
 import SidebarProjectsState from '@/modules/sidebar/SidebarProjectsState';
 import SidebarQuietProjectsHeader from '@/modules/sidebar/SidebarQuietProjectsHeader';
@@ -84,6 +86,7 @@ export default function SidebarProjectList({
     assignments,
   } = useProjectGroups();
   const quietFolders = useQuietFolders();
+  const { locks } = useProjectLocks();
   const [dropTargetId, setDropTargetId] = useState<string | null>(null);
   const [isCreatingGroup, setIsCreatingGroup] = useState(false);
   const [newGroupName, setNewGroupName] = useState('');
@@ -224,6 +227,9 @@ export default function SidebarProjectList({
   };
 
   const renderProject = (project: Project, isQuiet = false) => {
+    if (project.lockKey) {
+      return <SidebarLockedProjectRow key={project.projectId} name={project.displayName} lockKey={project.lockKey} t={t} />;
+    }
     // Both renames are resolved here rather than inside the row, so
     // every other row is handed the same scalars on each keystroke and
     // its memo boundary holds.
@@ -295,13 +301,18 @@ export default function SidebarProjectList({
           <>
             {groups.map((group, index) => {
               const groupProjects = byGroup.get(group.id) ?? [];
+              const lockKey = `group:${group.id}`;
+              const lock = locks.find((entry) => entry.key === lockKey);
+              const isLocked = lock?.isUnlocked === false;
 
               return (
                 <Fragment key={group.id}>
                   <SidebarProjectGroupHeader
                     name={group.name}
                     projectCount={groupProjects.length}
-                    collapsed={group.collapsed}
+                    collapsed={group.collapsed || isLocked}
+                    lockKey={lockKey}
+                    lockState={!lock ? 'none' : isLocked ? 'locked' : 'unlocked'}
                     isDropTarget={dropTargetId === group.id}
                     canMoveUp={index > 0}
                     canMoveDown={index < groups.length - 1}
@@ -318,7 +329,7 @@ export default function SidebarProjectList({
                     접힌 그룹은 행을 아예 그리지 않는다. 목록을 짧게 만들자고
                     만든 기능이라, 숨기는 대신 높이만 0으로 줄이는 식은 의미가 없다.
                   */}
-                  {!group.collapsed && groupProjects.map((project) => renderProject(project))}
+                  {!group.collapsed && !isLocked && groupProjects.map((project) => renderProject(project))}
                 </Fragment>
               );
             })}
