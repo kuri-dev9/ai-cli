@@ -735,15 +735,14 @@ export const api = {
       put('/api/session-shares/permission', { sessionId, permissionMode }),
   },
 
-  // 프로젝트·그룹 잠금. 응답은 모두 바뀐 뒤의 잠금 현황이다.
+  // 프로젝트·대화·그룹 잠금. 비밀번호는 잠금마다 다르다. 응답은 모두 바뀐 뒤의 잠금 현황이다.
   projectLocks: {
     get: () => get('/api/project-locks'),
-    setPassword: (currentPassword: string, newPassword: string) =>
-      put('/api/project-locks/password', { currentPassword, newPassword }),
-    lock: (key: string) => post('/api/project-locks/lock', { key }),
+    lock: (key: string, password: string) => post('/api/project-locks/lock', { key, password }),
+    setPassword: (key: string, currentPassword: string, newPassword: string) =>
+      put('/api/project-locks/password', { key, currentPassword, newPassword }),
     unlock: (key: string, password: string) => post('/api/project-locks/unlock', { key, password }),
     relock: (key: string) => post('/api/project-locks/relock', { key }),
-    remove: (key: string) => post('/api/project-locks/remove', { key }),
   },
 
   plugins: {

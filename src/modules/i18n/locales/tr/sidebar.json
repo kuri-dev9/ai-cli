@@ -32,7 +32,9 @@
     "loadingSessions": "Oturumlar yükleniyor...",
     "unnamed": "Adsız",
     "loading": "Yükleniyor...",
-    "showMore": "Daha fazla oturum göster"
+    "showMore": "Daha fazla oturum göster",
+    "settings": "Oturum ayarları",
+    "nameLabel": "Ad"
   },
   "tooltips": {
     "viewEnvironments": "Ortamları Görüntüle",
@@ -185,16 +187,19 @@
     "cannotUndo": "Projeyi sonra tekrar ekleyebilirsin."
   },
   "projectLock": {
+    "title": "Kilit",
     "lockHint": "Kilitle",
     "unlockHint": "Kilitli. Açmak için tıkla",
     "unlockedHint": "Şu an kilidi açık",
-    "passwordHint": "Tüm kilitlerde aynı parola kullanılır. Giriş parolandan farklı, en az 4 karakter olmalı.",
+    "passwordHint": "Bu parola yalnızca bu kilit içindir. Giriş parolandan farklı, en az 4 karakter olmalı.",
+    "removeHint": "Kilit buradan kaldırılamaz, yalnızca sunucu bilgisayarında {{command}} ile kaldırılır. Parolayı güvenli bir yerde sakla.",
     "mismatch": "Parolalar eşleşmiyor",
     "description": {
       "lock": "Kilitlenince konuşmaları ve dosyaları görmek için parola gerekir.",
+      "lockSession": "Kilitlenince bu konuşmayı görmek için parola gerekir. Adı görünmeye devam eder.",
       "unlock": "Parolayı girince, yeniden kilitleyene kadar bu tarayıcıda açık kalır.",
       "unlocked": "Yeniden kilitleyene kadar bu tarayıcıda açık.",
-      "change": "Değiştirince kilidi açık olan her şey yeniden kilitlenir."
+      "change": "Değiştirince diğer tarayıcılarda yeniden kilitlenir."
     },
     "fields": {
       "password": "Kilit parolası",
@@ -209,14 +214,16 @@
     },
     "actions": {
       "change": "Parolayı değiştir",
-      "remove": "Kilidi kaldır",
       "cancel": "İptal"
     },
     "errors": {
       "LOCK_PASSWORD_WRONG": "Kilit parolası yanlış",
       "LOCK_TOO_MANY_ATTEMPTS": "Çok fazla deneme. Yaklaşık 30 saniye sonra yeniden dene",
       "LOCK_PASSWORD_SAME_AS_ACCOUNT": "Giriş parolandan farklı bir parola seç",
-      "LOCK_PASSWORD_TOO_SHORT": "En az 4 karakter kullan"
+      "LOCK_PASSWORD_TOO_SHORT": "En az 4 karakter kullan",
+      "LOCK_EXISTS": "Zaten kilitli",
+      "LOCK_NOT_FOUND": "Bu kilit artık yok",
+      "PROJECT_LOCKED": "Kilitli. Önce kilidi aç"
     }
   }
 }

@@ -32,7 +32,9 @@
     "loadingSessions": "Sitzungen werden geladen...",
     "unnamed": "Unbenannt",
     "loading": "Lädt...",
-    "showMore": "Weitere Sitzungen anzeigen"
+    "showMore": "Weitere Sitzungen anzeigen",
+    "settings": "Sitzungseinstellungen",
+    "nameLabel": "Name"
   },
   "tooltips": {
     "viewEnvironments": "Umgebungen anzeigen",
@@ -185,16 +187,19 @@
     "cannotUndo": "Du kannst das Projekt später erneut hinzufügen."
   },
   "projectLock": {
+    "title": "Sperre",
     "lockHint": "Sperren",
     "unlockHint": "Gesperrt. Zum Entsperren klicken",
     "unlockedHint": "Derzeit entsperrt",
-    "passwordHint": "Für alle Sperren gilt dasselbe Passwort. Mindestens 4 Zeichen, anders als dein Anmeldepasswort.",
+    "passwordHint": "Dieses Passwort gilt nur für diese Sperre. Mindestens 4 Zeichen, anders als dein Anmeldepasswort.",
+    "removeHint": "Hier lässt sich eine Sperre nicht entfernen, nur auf dem Serverrechner mit {{command}}. Bewahre das Passwort gut auf.",
     "mismatch": "Die Passwörter stimmen nicht überein",
     "description": {
       "lock": "Danach sind Unterhaltungen und Dateien nur mit Passwort sichtbar.",
+      "lockSession": "Danach ist diese Unterhaltung nur mit Passwort sichtbar. Der Name bleibt sichtbar.",
       "unlock": "Mit dem Passwort bleibt es in diesem Browser offen, bis du es wieder sperrst.",
       "unlocked": "In diesem Browser entsperrt, bis du es wieder sperrst.",
-      "change": "Beim Ändern wird alles Entsperrte wieder gesperrt."
+      "change": "Beim Ändern wird es in anderen Browsern wieder gesperrt."
     },
     "fields": {
       "password": "Sperrpasswort",
@@ -209,14 +214,16 @@
     },
     "actions": {
       "change": "Passwort ändern",
-      "remove": "Sperre entfernen",
       "cancel": "Abbrechen"
     },
     "errors": {
       "LOCK_PASSWORD_WRONG": "Falsches Sperrpasswort",
       "LOCK_TOO_MANY_ATTEMPTS": "Zu viele Versuche. Versuche es in etwa 30 Sekunden erneut",
       "LOCK_PASSWORD_SAME_AS_ACCOUNT": "Wähle ein anderes Passwort als dein Anmeldepasswort",
-      "LOCK_PASSWORD_TOO_SHORT": "Mindestens 4 Zeichen verwenden"
+      "LOCK_PASSWORD_TOO_SHORT": "Mindestens 4 Zeichen verwenden",
+      "LOCK_EXISTS": "Bereits gesperrt",
+      "LOCK_NOT_FOUND": "Diese Sperre gibt es nicht mehr",
+      "PROJECT_LOCKED": "Gesperrt. Bitte zuerst entsperren"
     }
   }
 }

@@ -1,8 +1,13 @@
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 import { EventEmitter } from 'node:events';
+import fs from 'node:fs';
 import type { AddressInfo } from 'node:net';
+import os from 'node:os';
+import path from 'node:path';
 import test from 'node:test';
 
+import Database from 'better-sqlite3';
 import express from 'express';
 
 import { createProjectLockGate, ensureDeviceId, readDeviceId, readGroupAssignments } from '../project-lock-gate.service.js';
@@ -14,40 +19,122 @@ const PROJECTS = [
   { project_id: 'proj-tree', project_path: '/work/outer-worktrees/fix' },
   { project_id: 'proj-other', project_path: '/work/other' },
 ];
-const SESSIONS: Record<string, string> = { 'sess-outer': '/work/outer', 'sess-other': '/work/other' };
+const SESSIONS: Record<string, string> = { 'sess-outer': '/work/outer', 'sess-other': '/work/other', 'sess-member': '/work/other' };
 
-function setup(assignments: Record<string, string> = {}) {
-  let raw: string | null = null;
+function setup(assignments: Record<string, string> = {}, initial: string | null = null) {
+  let raw = initial;
+  let announced = 0;
   const clock = { now: 0 };
   const service = createProjectLocksService({
     readState: () => raw,
     writeState: (value) => { raw = value; },
     listProjects: () => PROJECTS,
     readGroupAssignments: () => assignments,
-    findConversationPath: (id) => SESSIONS[id] ?? null,
+    // sess-member 는 sess-other 가 방장인 룸의 참가자다. 앞에 cli- 가 붙은 것은 CLI 가 붙인 다른 이름이다.
+    findConversation: (input) => {
+      const id = input.replace(/^cli-/, '');
+      const keys = id === 'sess-member' ? ['session:sess-member', 'session:sess-other'] : [`session:${id}`];
+      return SESSIONS[id] ? { path: SESSIONS[id], lockKeys: keys } : null;
+    },
     hashPassword: async (password) => `hash:${password}`,
     comparePassword: async (password, hash) => hash === `hash:${password}`,
     isAccountPassword: async (password) => password === 'login-password',
-    announceChange: () => undefined,
+    announceChange: () => { announced += 1; },
     now: () => clock.now,
   });
-  return { service, clock, raw: () => raw };
+  return { service, clock, raw: () => raw, setRaw: (value: string) => { raw = value; }, announced: () => announced };
 }
 
 async function locked(...keys: string[]) {
   const context = setup({ 'proj-other': 'g-1' });
-  await context.service.setPassword(undefined, 'lock-pass');
-  keys.forEach((key) => context.service.lock(key));
+  for (const key of keys) await context.service.lock('owner', key, 'lock-pass');
   return context;
 }
 
-test('로그인 비밀번호나 짧은 비밀번호로는 정할 수 없고, 정하기 전에는 잠글 수 없다', async () => {
+test('로그인 비밀번호나 짧은 비밀번호로는 잠글 수 없고, 이미 잠근 것을 덧씌울 수 없다', async () => {
   const { service } = setup();
-  assert.throws(() => service.lock('project:proj-outer'), { code: 'LOCK_PASSWORD_REQUIRED' });
-  await assert.rejects(service.setPassword(undefined, 'login-password'), { code: 'LOCK_PASSWORD_SAME_AS_ACCOUNT' });
-  await assert.rejects(service.setPassword(undefined, '123'), { code: 'LOCK_PASSWORD_TOO_SHORT' });
-  await service.setPassword(undefined, 'lock-pass');
-  await assert.rejects(service.setPassword('틀림', 'next-pass'), { code: 'LOCK_PASSWORD_WRONG' });
+  await assert.rejects(service.lock('mac', 'project:proj-outer', 'login-password'), { code: 'LOCK_PASSWORD_SAME_AS_ACCOUNT' });
+  await assert.rejects(service.lock('mac', 'project:proj-outer', '123'), { code: 'LOCK_PASSWORD_TOO_SHORT' });
+  await service.lock('mac', 'project:proj-outer', 'lock-pass');
+  await assert.rejects(service.lock('phone', 'project:proj-outer', 'other-pass'), { code: 'LOCK_EXISTS' });
+  // 잠긴 프로젝트 안의 대화를 남이 따로 잠그면 주인이 못 연다.
+  await assert.rejects(service.lock('phone', 'session:sess-outer', 'other-pass'), { code: 'PROJECT_LOCKED' });
+});
+
+test('잠금마다 비밀번호가 다르고, 잠근 브라우저는 계속 쓸 수 있다', async () => {
+  const { service } = setup();
+  await service.lock('mac', 'project:proj-outer', 'mac-pass');
+  await service.lock('phone', 'project:proj-other', 'phone-pass');
+  assert.deepEqual([...service.getView('mac')!.lockKeys.keys()], ['proj-other']);
+  assert.deepEqual([...service.getView('phone')!.lockKeys.keys()], ['proj-outer', 'proj-tree']);
+  await assert.rejects(service.unlock('mac', 'project:proj-other', 'mac-pass'), { code: 'LOCK_PASSWORD_WRONG' });
+  await service.unlock('mac', 'project:proj-other', 'phone-pass');
+  assert.equal(service.getView('mac'), null);
+});
+
+test('대화만 잠그면 그 대화와 그 룸의 참가자만 닫힌다', async () => {
+  const { service } = setup();
+  await assert.rejects(service.lock('mac', 'session:cli-sess-other', 'lock-pass'), { code: 'INVALID_LOCK_KEY' });
+  await service.lock('mac', 'session:sess-other', 'lock-pass');
+  const view = service.getView('phone')!;
+  assert.ok(view.isIdLocked('sess-other'));
+  assert.ok(view.isIdLocked('cli-sess-other'));
+  assert.equal(view.sessionLockKey('sess-member'), 'session:sess-other');
+  assert.ok(!view.isIdLocked('proj-other'));
+  assert.ok(!view.isIdLocked('sess-outer'));
+  assert.ok(!view.isPathLocked('/work/other/a.ts'));
+  assert.ok(view.holdsLockedSession('proj-other'));
+  assert.ok(!view.holdsLockedSession('proj-outer'));
+});
+
+test('예전처럼 비밀번호 하나로 잠근 것은 그 비밀번호로 열린다', async () => {
+  const { service } = setup({}, JSON.stringify({
+    passwordHash: 'hash:old-pass', locks: ['project:proj-outer'], grants: { mac: ['project:proj-outer'] },
+  }));
+  assert.equal(service.getView('mac'), null);
+  await service.unlock('phone', 'project:proj-outer', 'old-pass');
+  assert.equal(service.getView('phone'), null);
+});
+
+test('ac.sh 가 부르는 스크립트는 고른 잠금만 없애고 예전 형식도 읽는다', () => {
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'project-locks-'));
+  const file = path.join(directory, 'auth.db');
+  const db = new Database(file);
+  try {
+    db.exec(`CREATE TABLE app_config (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+      CREATE TABLE projects (project_id TEXT, project_path TEXT, custom_project_name TEXT);
+      CREATE TABLE sessions (session_id TEXT, project_path TEXT, custom_name TEXT);
+      INSERT INTO projects VALUES ('p1', '/work/secret', NULL);
+      INSERT INTO sessions VALUES ('s1', '/work/open', '비밀 대화');`);
+    db.prepare("INSERT INTO app_config VALUES ('project_locks', ?)").run(JSON.stringify({
+      passwordHash: 'hash:old', locks: ['project:p1', 'session:s1'], grants: { mac: ['project:p1', 'session:s1'], phone: ['project:p1'] },
+    }));
+    const run = (...args: string[]) => spawnSync(process.execPath, ['scripts/project-locks.mjs', ...args], {
+      encoding: 'utf8', env: { ...process.env, DATABASE_PATH: file },
+    });
+    const list = run('list').stdout;
+    assert.match(list, /1\. 프로젝트 {2}secret/);
+    assert.match(list, /2\. 세션 {2}비밀 대화/);
+    assert.equal(run('remove', '0').status, 1);
+    assert.equal(run('remove', '9').status, 1);
+    assert.equal(run('remove', '1').status, 0);
+    const row = db.prepare("SELECT value FROM app_config WHERE key = 'project_locks'").get() as { value: string };
+    assert.deepEqual(JSON.parse(row.value), { locks: { 'session:s1': 'hash:old' }, grants: { mac: ['session:s1'] } });
+    assert.equal(run('remove', 'all').status, 0);
+    assert.equal(run('list').status, 3);
+  } finally {
+    db.close();
+    fs.rmSync(directory, { recursive: true, force: true });
+  }
+});
+
+test('서버 밖에서 잠금을 없애면 바로 열리고 화면에 알린다', async () => {
+  const { service, setRaw, announced } = await locked('project:proj-outer');
+  assert.ok(service.getView('phone'));
+  const before = announced();
+  setRaw(JSON.stringify({ locks: {}, grants: {} }));
+  assert.equal(service.getView('phone'), null);
+  assert.equal(announced(), before + 1);
 });
 
 test('푼 브라우저에서만 열리고, 다시 잠글 때까지 남는다', async () => {
@@ -60,7 +147,6 @@ test('푼 브라우저에서만 열리고, 다시 잠글 때까지 남는다', a
 
   service.relock('mac', 'project:proj-outer');
   assert.ok(service.getView('mac'));
-  assert.throws(() => service.removeLock('mac', 'project:proj-outer'), { code: 'PROJECT_LOCKED' });
 });
 
 test('바깥을 잠가도 안쪽 프로젝트는 열려 있고, 워크트리는 함께 잠긴다', async () => {
@@ -94,11 +180,13 @@ test('여러 번 틀리면 맞는 비밀번호도 잠시 받지 않는다', asyn
   assert.equal(service.getView('mac'), null);
 });
 
-test('비밀번호를 바꾸면 풀어 둔 브라우저도 다시 잠긴다', async () => {
+test('비밀번호를 바꾸면 풀어 둔 다른 브라우저는 다시 잠긴다', async () => {
   const { service } = await locked('project:proj-outer');
   await service.unlock('mac', 'project:proj-outer', 'lock-pass');
-  await service.setPassword('lock-pass', 'next-pass');
+  await assert.rejects(service.setPassword('mac', 'project:proj-outer', '틀림', 'next-pass'), { code: 'LOCK_PASSWORD_WRONG' });
+  await service.setPassword('phone', 'project:proj-outer', 'lock-pass', 'next-pass');
   assert.ok(service.getView('mac'));
+  assert.equal(service.getView('phone'), null);
 });
 
 test('잠긴 프로젝트로 가는 요청을 막고 목록에서 내용을 뺀다', async () => {
@@ -171,6 +259,37 @@ test('잠긴 프로젝트로 가는 요청을 막고 목록에서 내용을 뺀�
   }
 });
 
+test('대화 하나만 잠그면 목록에 이름만 남고, 그 프로젝트는 지울 수 없다', async () => {
+  const { service } = await locked('session:sess-other');
+  const app = express();
+  app.use('/api', createProjectLockGate(service).guardRequest);
+  const project = { projectId: 'proj-other', sessions: [
+    { id: 'sess-other', provider: 'claude', summary: '이름', lastUserMessage: '비밀' }, { id: 'sess-plain', summary: '열림' },
+  ] };
+  app.get('/api/projects', (_req, res) => { res.json([project]); });
+  app.get('/api/projects/proj-other/sessions', (_req, res) => { res.json(project); });
+  app.get('/api/rooms', (_req, res) => { res.json({ rooms: [{ roomId: 'r', hostSessionId: 'sess-other' }] }); });
+  app.use((error: { statusCode?: number }, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
+    res.status(error.statusCode ?? 500).json({});
+  });
+  app.use((_req, res) => { res.json({ reached: true }); });
+  const server = app.listen(0);
+  try {
+    const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}/api`;
+    const read = async (url: string) => (await fetch(base + url)).json() as Promise<unknown>;
+    const masked = [{ id: 'sess-other', provider: 'claude', summary: '이름', lockKey: 'session:sess-other' }, { id: 'sess-plain', summary: '열림' }];
+    assert.deepEqual(await read('/projects'), [{ projectId: 'proj-other', sessions: masked }]);
+    assert.deepEqual(await read('/projects/proj-other/sessions'), { projectId: 'proj-other', sessions: masked });
+    assert.deepEqual(await read('/rooms'), { rooms: [] });
+    assert.equal((await fetch(`${base}/providers/sessions/sess-other/messages`)).status, 423);
+    assert.equal((await fetch(`${base}/git/status?project=proj-other`)).status, 200);
+    assert.equal((await fetch(`${base}/projects/proj-other`, { method: 'DELETE' })).status, 423);
+    assert.equal((await fetch(`${base}/projects/proj-inner`, { method: 'DELETE' })).status, 200);
+  } finally {
+    server.close();
+  }
+});
+
 test('소켓에서도 잠긴 대화와 터미널만 막는다', async () => {
   const { service } = await locked('project:proj-outer');
   const gate = createProjectLockGate(service);
@@ -198,7 +317,7 @@ test('소켓에서도 잠긴 대화와 터미널만 막는다', async () => {
   shell.socket.emit('message', Buffer.from(JSON.stringify({ type: 'init', projectPath: '/work/other' })));
   shell.socket.emit('message', Buffer.from(JSON.stringify({ type: 'input', data: 'ls' })));
   assert.equal(shell.received.length, 2);
-  service.lock('project:proj-other');
+  await service.lock('owner', 'project:proj-other', 'lock-pass');
   shell.socket.emit('message', Buffer.from(JSON.stringify({ type: 'input', data: 'ls' })));
   shell.socket.send(JSON.stringify({ type: 'output', data: '비밀' }));
   assert.equal(shell.received.length, 2);

@@ -35,7 +35,9 @@
     "showMore": "Show more sessions",
     "showOlder_one": "Show {{count}} older session",
     "showOlder_other": "Show {{count}} older sessions",
-    "showRecentOnly": "Show recent only"
+    "showRecentOnly": "Show recent only",
+    "settings": "Session settings",
+    "nameLabel": "Name"
   },
   "tooltips": {
     "viewEnvironments": "View Environments",
@@ -233,16 +235,19 @@
     "host": "host"
   },
   "projectLock": {
+    "title": "Lock",
     "lockHint": "Lock",
     "unlockHint": "Locked. Click to unlock",
     "unlockedHint": "Currently unlocked",
-    "passwordHint": "One password is used for every lock. Use at least 4 characters, different from your sign-in password.",
+    "passwordHint": "This password is for this lock only. Use at least 4 characters, different from your sign-in password.",
+    "removeHint": "A lock cannot be removed here, only on the server computer with {{command}}, so keep the password somewhere safe.",
     "mismatch": "The passwords do not match",
     "description": {
       "lock": "Once locked, its conversations and files need the password.",
+      "lockSession": "Once locked, this conversation needs the password. Its name stays visible.",
       "unlock": "Enter the password to keep it open in this browser until you lock it again.",
       "unlocked": "Unlocked in this browser until you lock it again.",
-      "change": "Changing it locks everything that is currently unlocked."
+      "change": "Changing it locks this again in other browsers."
     },
     "fields": {
       "password": "Lock password",
@@ -257,14 +262,16 @@
     },
     "actions": {
       "change": "Change password",
-      "remove": "Remove lock",
       "cancel": "Cancel"
     },
     "errors": {
       "LOCK_PASSWORD_WRONG": "Wrong lock password",
       "LOCK_TOO_MANY_ATTEMPTS": "Too many attempts. Try again in about 30 seconds",
       "LOCK_PASSWORD_SAME_AS_ACCOUNT": "Choose a password different from your sign-in password",
-      "LOCK_PASSWORD_TOO_SHORT": "Use at least 4 characters"
+      "LOCK_PASSWORD_TOO_SHORT": "Use at least 4 characters",
+      "LOCK_EXISTS": "This is already locked",
+      "LOCK_NOT_FOUND": "This lock no longer exists",
+      "PROJECT_LOCKED": "This is locked. Unlock it first"
     }
   }
 }

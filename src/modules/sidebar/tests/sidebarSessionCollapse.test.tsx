@@ -37,6 +37,7 @@ const noop = () => {};
 const NONE: ReadonlySet<string> = new Set<string>();
 
 const renderSessions = (overrides: Partial<{
+  sessions: SessionWithProvider[];
   selectedSession: ProjectSession | null;
   activeSessions: ReadonlySet<string>;
   attentionSessionIds: ReadonlySet<string>;
@@ -121,4 +122,17 @@ test('목록 안에는 새 세션 버튼이 없다', () => {
   const { queryByText } = renderSessions();
 
   assert.equal(queryByText('sessions.newSession'), null);
+});
+
+test('잠긴 대화는 이름만 남기고, 잠긴 룸의 참가자는 숨긴다', () => {
+  const { getByText, queryByText } = renderSessions({
+    sessions: [
+      { ...SESSIONS[0], lockKey: 'session:s1' },
+      { ...SESSIONS[1], lockKey: 'session:s1' },
+      SESSIONS[2],
+    ],
+  });
+  getByText('s1');
+  assert.equal(queryByText('s2'), null);
+  assert.deepEqual(renderedSessionIds, ['s3']);
 });

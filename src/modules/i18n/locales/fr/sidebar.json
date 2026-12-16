@@ -32,7 +32,9 @@
     "loadingSessions": "Chargement des sessions...",
     "unnamed": "Sans nom",
     "loading": "Chargement...",
-    "showMore": "Afficher plus de sessions"
+    "showMore": "Afficher plus de sessions",
+    "settings": "Paramètres de la session",
+    "nameLabel": "Nom"
   },
   "tooltips": {
     "viewEnvironments": "Voir les environnements",
@@ -185,16 +187,19 @@
     "cannotUndo": "Vous pourrez rajouter le projet ultérieurement."
   },
   "projectLock": {
+    "title": "Verrou",
     "lockHint": "Verrouiller",
     "unlockHint": "Verrouillé. Cliquez pour déverrouiller",
     "unlockedHint": "Actuellement déverrouillé",
-    "passwordHint": "Un même mot de passe sert à tous les verrous. Au moins 4 caractères, différent de celui de connexion.",
+    "passwordHint": "Ce mot de passe ne sert que pour ce verrou. Au moins 4 caractères, différent de celui de connexion.",
+    "removeHint": "Un verrou ne peut pas être supprimé ici, seulement sur l'ordinateur serveur avec {{command}}. Conservez bien le mot de passe.",
     "mismatch": "Les mots de passe ne correspondent pas",
     "description": {
       "lock": "Une fois verrouillé, ses conversations et fichiers exigent le mot de passe.",
+      "lockSession": "Une fois verrouillée, cette conversation exige le mot de passe. Son nom reste visible.",
       "unlock": "Avec le mot de passe, il reste ouvert dans ce navigateur jusqu'au prochain verrouillage.",
       "unlocked": "Déverrouillé dans ce navigateur jusqu'au prochain verrouillage.",
-      "change": "Le changer reverrouille tout ce qui est déverrouillé."
+      "change": "Le changer la reverrouille dans les autres navigateurs."
     },
     "fields": {
       "password": "Mot de passe du verrou",
@@ -209,14 +214,16 @@
     },
     "actions": {
       "change": "Changer le mot de passe",
-      "remove": "Supprimer le verrou",
       "cancel": "Annuler"
     },
     "errors": {
       "LOCK_PASSWORD_WRONG": "Mot de passe du verrou incorrect",
       "LOCK_TOO_MANY_ATTEMPTS": "Trop de tentatives. Réessayez dans environ 30 secondes",
       "LOCK_PASSWORD_SAME_AS_ACCOUNT": "Choisissez un mot de passe différent de celui de connexion",
-      "LOCK_PASSWORD_TOO_SHORT": "Utilisez au moins 4 caractères"
+      "LOCK_PASSWORD_TOO_SHORT": "Utilisez au moins 4 caractères",
+      "LOCK_EXISTS": "Déjà verrouillé",
+      "LOCK_NOT_FOUND": "Ce verrou n'existe plus",
+      "PROJECT_LOCKED": "C'est verrouillé. Déverrouillez d'abord"
     }
   }
 }

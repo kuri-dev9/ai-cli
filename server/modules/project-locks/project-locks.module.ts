@@ -21,9 +21,17 @@ const locksService = createProjectLocksService({
     const user = userDb.getFirstUser();
     return user ? readGroupAssignments(userPreferencesDb.getPreferences(Number(user.id)).projectGroups) : {};
   },
-  findConversationPath: (id) => (
-    sessionsDb.getSessionById(id) ?? sessionsDb.getSessionByProviderSessionId(id) ?? roomsDb.getRoom(id)
-  )?.project_path ?? null,
+  findConversation: (id) => {
+    const session = sessionsDb.getSessionById(id) ?? sessionsDb.getSessionByProviderSessionId(id);
+    if (session) {
+      const membership = roomsDb.getParticipantBySession(session.session_id);
+      const hostSessionId = membership ? roomsDb.getRoom(membership.room_id)?.host_session_id : undefined;
+      const sessionIds = new Set([session.session_id, ...(hostSessionId ? [hostSessionId] : [])]);
+      return { path: session.project_path, lockKeys: [...sessionIds].map((sessionId) => `session:${sessionId}`) };
+    }
+    const room = roomsDb.getRoom(id);
+    return room ? { path: room.project_path, lockKeys: [`session:${room.host_session_id}`] } : null;
+  },
   hashPassword: (password) => bcrypt.hash(password, 12),
   comparePassword: (password, passwordHash) => bcrypt.compare(password, passwordHash),
   isAccountPassword: async (password) => {

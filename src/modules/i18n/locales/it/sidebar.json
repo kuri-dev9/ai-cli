@@ -32,7 +32,9 @@
     "loadingSessions": "Caricamento sessioni...",
     "unnamed": "Senza nome",
     "loading": "Caricamento...",
-    "showMore": "Mostra più sessioni"
+    "showMore": "Mostra più sessioni",
+    "settings": "Impostazioni sessione",
+    "nameLabel": "Nome"
   },
   "tooltips": {
     "viewEnvironments": "Visualizza ambienti",
@@ -185,16 +187,19 @@
     "cannotUndo": "Puoi riaggiungerlo in seguito."
   },
   "projectLock": {
+    "title": "Blocco",
     "lockHint": "Blocca",
     "unlockHint": "Bloccato. Fai clic per sbloccare",
     "unlockedHint": "Attualmente sbloccato",
-    "passwordHint": "La stessa password vale per tutti i blocchi. Almeno 4 caratteri, diversa da quella di accesso.",
+    "passwordHint": "Questa password vale solo per questo blocco. Almeno 4 caratteri, diversa da quella di accesso.",
+    "removeHint": "Qui non si può rimuovere un blocco, solo sul computer server con {{command}}. Conserva bene la password.",
     "mismatch": "Le password non coincidono",
     "description": {
       "lock": "Una volta bloccato, conversazioni e file richiedono la password.",
+      "lockSession": "Una volta bloccata, questa conversazione richiede la password. Il nome resta visibile.",
       "unlock": "Con la password resta aperto in questo browser finché non lo blocchi di nuovo.",
       "unlocked": "Sbloccato in questo browser finché non lo blocchi di nuovo.",
-      "change": "Cambiandola si blocca di nuovo tutto ciò che è sbloccato."
+      "change": "Cambiandola si blocca di nuovo negli altri browser."
     },
     "fields": {
       "password": "Password di blocco",
@@ -209,14 +214,16 @@
     },
     "actions": {
       "change": "Cambia password",
-      "remove": "Rimuovi blocco",
       "cancel": "Annulla"
     },
     "errors": {
       "LOCK_PASSWORD_WRONG": "Password di blocco errata",
       "LOCK_TOO_MANY_ATTEMPTS": "Troppi tentativi. Riprova tra circa 30 secondi",
       "LOCK_PASSWORD_SAME_AS_ACCOUNT": "Scegli una password diversa da quella di accesso",
-      "LOCK_PASSWORD_TOO_SHORT": "Usa almeno 4 caratteri"
+      "LOCK_PASSWORD_TOO_SHORT": "Usa almeno 4 caratteri",
+      "LOCK_EXISTS": "È già bloccato",
+      "LOCK_NOT_FOUND": "Questo blocco non esiste più",
+      "PROJECT_LOCKED": "È bloccato. Sbloccalo prima"
     }
   }
 }

@@ -9,6 +9,7 @@ import { cn } from '@/shared/utils';
 import AutoCompactFields from '@/modules/chat/settings/AutoCompactFields';
 import ChatMessageFiles from '@/modules/chat/transcript/ChatMessageFiles';
 import ChatMessageImages from '@/modules/chat/transcript/ChatMessageImages';
+import { ProjectLockForm } from '@/modules/project-locks';
 import { SessionShareSection } from '@/modules/session-share';
 
 /** `/compact` 를 알아듣는 프로바이더. 나머지는 자동 대화 줄이기를 쓸 수 없다. */
@@ -53,8 +54,8 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 const errorMessage = (error: unknown) => (error instanceof Error ? error.message : String(error));
 
 /**
- * 지금 세션의 설정을 한곳에서 고친다 — 이름, 위치(프로젝트), 권한, 자동 대화
- * 줄이기, 그리고 이 대화에서 오간 첨부 목록. ChatInterface 가 연다.
+ * 지금 세션의 설정을 한곳에서 고친다 — 이름, 위치(프로젝트), 권한, 잠금, 자동
+ * 대화 줄이기, 그리고 이 대화에서 오간 첨부 목록. ChatInterface 가 연다.
  */
 export default function SessionSettingsModal({
   open,
@@ -300,6 +301,14 @@ export default function SessionSettingsModal({
               <p className="text-xs text-muted-foreground">{t('sessionSettings.permissionHint')}</p>
             </Section>
           )}
+
+          <Section title={t('sidebar:projectLock.title')}>
+            <ProjectLockForm
+              key={sessionId}
+              lockKey={`session:${sessionId}`}
+              onDone={(mode) => { if (mode === 'unlocked') onOpenChange(false); }}
+            />
+          </Section>
 
           <Section title={t('share:section.title')}>
             <SessionShareSection

@@ -14,7 +14,7 @@ import SidebarProjectSessions from '@/modules/sidebar/SidebarProjectSessions';
 import { useCompactSidebar } from '@/modules/sidebar/hooks/useCompactSidebar';
 import { sessionToOpenForProject } from '@/modules/sidebar/utils/roomGroups';
 import { useRoomIndex } from '@/shared/hooks/useRoomIndex';
-import { useProjectLocks } from '@/shared/projectLocks';
+import { closedSessionLockKey, useProjectLocks } from '@/shared/projectLocks';
 
 type SidebarProjectItemProps = {
   project: Project;
@@ -173,7 +173,7 @@ function SidebarProjectItem({
   // 프로젝트를 눌러 최근 대화를 열 때 룸 참가자 세션을 룸으로 돌리는 데 쓴다.
   const rooms = useRoomIndex();
 
-  // 잠겨 있으면 이 행 대신 SidebarLockedProjectRow 가 나오므로, 여기서 잠금이 있으면 풀린 것이다.
+  // 잠겨 있으면 이 행 대신 SidebarLockedRow 가 나오므로, 여기서 잠금이 있으면 풀린 것이다.
   const lockKey = `project:${project.projectId}`;
   const hasLock = useProjectLocks().locks.some((entry) => entry.key === lockKey);
 
@@ -203,7 +203,7 @@ function SidebarProjectItem({
       // 다시 세션을 고르는 한 번의 클릭을 줄인다. `sessions` 는 최근 순으로
       // 정렬되어 있고, 접힌 프로젝트도 첫 페이지는 받아 두었다. 그 대화가 룸
       // 참가자라면 룸(방장 세션)을 연다. 대화가 없으면 예전처럼 새 세션 화면이 열린다.
-      const latestSession = sessionToOpenForProject(sessions, rooms);
+      const latestSession = sessionToOpenForProject(sessions.filter((session) => !closedSessionLockKey(session)), rooms);
       if (latestSession) {
         onSessionSelect(latestSession, project.projectId);
       }
@@ -358,13 +358,9 @@ function SidebarProjectItem({
                   </>
                 ) : (
                   <>
-                    <ProjectLockButton
-                      lockKey={lockKey}
-                      name={project.displayName}
-                      isUnlocked={hasLock}
-                      className="h-8 w-8 opacity-100"
-                      t={t}
-                    />
+                    {hasLock && (
+                      <ProjectLockButton lockKey={lockKey} name={project.displayName} isUnlocked className="h-8 w-8" t={t} />
+                    )}
                     <button
                       className="flex h-8 w-8 items-center justify-center rounded-lg border border-primary/20 bg-primary/10 active:scale-90 dark:border-primary/30 dark:bg-primary/20"
                       onClick={(event) => {
@@ -572,14 +568,10 @@ function SidebarProjectItem({
                 >
                   <Plus className="h-3 w-3" />
                 </div>
-                {/* 풀린 자물쇠는 늘 보이므로, 왼쪽 글자와 겹치지 않게 맨 끝에 둔다. */}
-                <ProjectLockButton
-                  lockKey={lockKey}
-                  name={project.displayName}
-                  isUnlocked={hasLock}
-                  className="touch:opacity-100 h-6 w-6 group-hover:opacity-100"
-                  t={t}
-                />
+                {/* 처음 잠그는 것은 설정 창에서 한다. 풀린 자물쇠는 늘 보이므로, 왼쪽 글자와 겹치지 않게 맨 끝에 둔다. */}
+                {hasLock && (
+                  <ProjectLockButton lockKey={lockKey} name={project.displayName} isUnlocked className="h-6 w-6" t={t} />
+                )}
                 {/* 행을 누르면 최근 대화가 열리지만, 화살표는 보던 대화를 둔 채 목록만 펼치고 접는다. */}
                 <div
                   role="button"

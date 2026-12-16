@@ -1,6 +1,6 @@
 import { memo, useState } from 'react';
 import type { KeyboardEvent, MouseEvent, ReactNode } from 'react';
-import { Check, Edit2, Loader2, MoreHorizontal, Trash2, X } from 'lucide-react';
+import { Loader2, MoreHorizontal, Settings2, Trash2 } from 'lucide-react';
 import type { TFunction } from 'i18next';
 
 import { Badge, Dialog, DialogContent, DialogTitle, LLMProviderLogo, Tooltip, buttonVariants } from '@/shared/ui';
@@ -10,6 +10,7 @@ import { PROVIDER_LABELS, createSessionViewModel, formatCompactAge } from '@/mod
 import { useCompactSidebar } from '@/modules/sidebar/hooks/useCompactSidebar';
 import { useProviderSessionIdCopy } from '@/modules/sidebar/hooks/useProviderSessionIdCopy';
 import SessionOptions from '@/modules/sidebar/SessionOptions';
+import SidebarSessionSettingsDialog from '@/modules/sidebar/modals/SidebarSessionSettingsDialog';
 import { RoomSessionBadge } from '@/modules/rooms';
 import { shortSessionAddress, writeDraggedSession } from '@/modules/chat';
 
@@ -45,7 +46,7 @@ type SidebarSessionItemProps = {
   t: TFunction;
 };
 
-/** Rendered by SidebarProjectSessions for one session row, including its rename, copy and delete controls. */
+/** Rendered by SidebarProjectSessions for one session row, including its settings, copy and delete controls. */
 function SidebarSessionItem({
   project,
   session,
@@ -77,9 +78,7 @@ function SidebarSessionItem({
   const showRecentIndicator = !showAttentionIndicator && !isProcessing && sessionView.isActive;
   const providerLabel = PROVIDER_LABELS[session.__provider];
 
-  // The desktop controls live in SessionOptions, which owns the rename panel and
-  // its outside-click dismissal. The mobile rename sits inside the bottom sheet,
-  // which owns its own.
+  // The desktop controls live in SessionOptions; the bottom sheet below has its own.
   const { copyState, copyLabel, setOptionsOpen, handleCopyAction, isCopyPending, CopyStateIcon } =
     useProviderSessionIdCopy(session.id, providerLabel);
 
@@ -90,10 +89,6 @@ function SidebarSessionItem({
     onSessionSelect(session, project.projectId);
   };
 
-  const saveEditedSession = () => {
-    onSaveEditingSession(project.projectId, session.id, renameDraft, session.__provider);
-  };
-
   const requestDeleteSession = () => {
     onDeleteSession(session.id, sessionView.sessionName);
   };
@@ -101,9 +96,6 @@ function SidebarSessionItem({
   const setMobileOptionsOpen = (open: boolean) => {
     setIsMobileOptionsOpen(open);
     setOptionsOpen(open);
-    if (!open && isEditing) {
-      onCancelEditingSession();
-    }
   };
 
   // The row itself is a link (or a tap target on mobile), so the leading mark
@@ -140,13 +132,9 @@ function SidebarSessionItem({
     </div>
   ));
 
-  const startMobileRename = () => {
-    onStartEditingSession(project.projectId, session.id, sessionView.sessionName);
-  };
-
-  const saveMobileRename = () => {
-    saveEditedSession();
+  const openMobileSettings = () => {
     setMobileOptionsOpen(false);
+    onStartEditingSession(project.projectId, session.id, sessionView.sessionName);
   };
 
   return (
@@ -259,111 +247,76 @@ function SidebarSessionItem({
               </div>
             </div>
 
-            {isEditing ? (
-              <div className="mb-3 space-y-2">
-                <label htmlFor={`mobile-session-rename-${session.id}`} className="block px-1 text-xs font-medium text-muted-foreground">
-                  Session name
-                </label>
-                <input
-                  id={`mobile-session-rename-${session.id}`}
-                  type="text"
-                  value={renameDraft}
-                  onChange={(event) => onRenameDraftChange(event.target.value)}
-                  onKeyDown={(event) => {
-                    event.stopPropagation();
-                    if (event.key === 'Enter') {
-                      saveMobileRename();
-                    }
-                  }}
-                  className="w-full rounded-xl border-2 border-primary/40 bg-background px-3 py-3 text-foreground shadow-sm focus:border-primary focus:outline-none"
-                  autoFocus
-                  autoComplete="off"
-                  // 16px keeps iOS Safari from zooming the viewport on focus.
-                  style={{ fontSize: '16px' }}
-                />
-                <div className="flex gap-2">
-                  <button
-                    type="button"
-                    onClick={saveMobileRename}
-                    className="flex min-h-12 flex-1 items-center justify-center gap-2 rounded-xl bg-primary px-4 py-3 text-sm font-medium text-primary-foreground transition-transform active:scale-95"
-                  >
-                    <Check className="h-5 w-5 flex-shrink-0" />
-                    Save
-                  </button>
-                  <button
-                    type="button"
-                    onClick={onCancelEditingSession}
-                    className="flex min-h-12 flex-1 items-center justify-center gap-2 rounded-xl border border-border bg-muted/35 px-4 py-3 text-sm font-medium text-foreground transition-colors active:bg-muted"
-                  >
-                    <X className="h-5 w-5 flex-shrink-0" />
-                    Cancel
-                  </button>
-                </div>
-              </div>
-            ) : (
-              <div className="space-y-2">
-                <button
-                  type="button"
-                  onClick={startMobileRename}
-                  className="flex min-h-12 w-full items-center gap-3 rounded-xl border border-border bg-muted/35 px-4 py-3 text-left text-foreground transition-colors active:bg-muted"
-                >
-                  <Edit2 className="h-5 w-5 flex-shrink-0" />
-                  <span className="text-sm font-medium">Rename session</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={handleCopyAction}
-                  disabled={isCopyPending}
-                  className={cn(
-                    'flex min-h-12 w-full items-center gap-3 rounded-xl border px-4 py-3 text-left transition-colors',
-                    copyState === 'copied'
-                      ? 'border-green-500/30 bg-green-500/10 text-green-700 dark:text-green-300'
-                      : copyState === 'error'
-                        ? 'border-red-500/30 bg-red-500/10 text-red-700 dark:text-red-300'
-                        : 'border-border bg-muted/35 text-foreground active:bg-muted',
-                  )}
-                >
-                  {isCopyPending ? (
-                    <Loader2 className="h-5 w-5 flex-shrink-0 animate-spin" />
-                  ) : (
-                    <CopyStateIcon className="h-5 w-5 flex-shrink-0" />
-                  )}
-                  <span className="min-w-0 flex-1">
-                    <span className="block text-sm font-medium">{copyLabel}</span>
-                    {copyState === 'error' && (
-                      <span className="mt-0.5 block text-xs">Tap to try again.</span>
-                    )}
-                  </span>
-                </button>
-
-                {!isProcessing && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setMobileOptionsOpen(false);
-                      requestDeleteSession();
-                    }}
-                    className="flex min-h-12 w-full items-center gap-3 rounded-xl px-4 py-3 text-left text-red-600 transition-colors active:bg-red-500/10 dark:text-red-400"
-                  >
-                    <Trash2 className="h-5 w-5 flex-shrink-0" />
-                    <span className="text-sm font-medium">Archive or delete session</span>
-                  </button>
-                )}
-              </div>
-            )}
-
-            {!isEditing && (
+            <div className="space-y-2">
               <button
                 type="button"
-                onClick={() => setMobileOptionsOpen(false)}
-                className="mb-3 mt-2 min-h-11 w-full rounded-xl text-sm font-medium text-muted-foreground transition-colors active:bg-muted"
+                onClick={openMobileSettings}
+                className="flex min-h-12 w-full items-center gap-3 rounded-xl border border-border bg-muted/35 px-4 py-3 text-left text-foreground transition-colors active:bg-muted"
               >
-                Cancel
+                <Settings2 className="h-5 w-5 flex-shrink-0" />
+                <span className="text-sm font-medium">{t('sidebar:sessions.settings')}</span>
               </button>
-            )}
+
+              <button
+                type="button"
+                onClick={handleCopyAction}
+                disabled={isCopyPending}
+                className={cn(
+                  'flex min-h-12 w-full items-center gap-3 rounded-xl border px-4 py-3 text-left transition-colors',
+                  copyState === 'copied'
+                    ? 'border-green-500/30 bg-green-500/10 text-green-700 dark:text-green-300'
+                    : copyState === 'error'
+                      ? 'border-red-500/30 bg-red-500/10 text-red-700 dark:text-red-300'
+                      : 'border-border bg-muted/35 text-foreground active:bg-muted',
+                )}
+              >
+                {isCopyPending ? (
+                  <Loader2 className="h-5 w-5 flex-shrink-0 animate-spin" />
+                ) : (
+                  <CopyStateIcon className="h-5 w-5 flex-shrink-0" />
+                )}
+                <span className="min-w-0 flex-1">
+                  <span className="block text-sm font-medium">{copyLabel}</span>
+                  {copyState === 'error' && (
+                    <span className="mt-0.5 block text-xs">Tap to try again.</span>
+                  )}
+                </span>
+              </button>
+
+              {!isProcessing && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMobileOptionsOpen(false);
+                    requestDeleteSession();
+                  }}
+                  className="flex min-h-12 w-full items-center gap-3 rounded-xl px-4 py-3 text-left text-red-600 transition-colors active:bg-red-500/10 dark:text-red-400"
+                >
+                  <Trash2 className="h-5 w-5 flex-shrink-0" />
+                  <span className="text-sm font-medium">Archive or delete session</span>
+                </button>
+              )}
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setMobileOptionsOpen(false)}
+              className="mb-3 mt-2 min-h-11 w-full rounded-xl text-sm font-medium text-muted-foreground transition-colors active:bg-muted"
+            >
+              Cancel
+            </button>
           </DialogContent>
         </Dialog>
+        <SidebarSessionSettingsDialog
+          open={isEditing}
+          sessionId={session.id}
+          sessionName={sessionView.sessionName}
+          nameDraft={renameDraft}
+          onNameDraftChange={onRenameDraftChange}
+          onSaveName={() => onSaveEditingSession(project.projectId, session.id, renameDraft, session.__provider)}
+          onClose={onCancelEditingSession}
+          t={t}
+        />
       </div>
       )}
 

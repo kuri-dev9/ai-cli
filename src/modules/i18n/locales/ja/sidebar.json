@@ -32,7 +32,9 @@
     "loadingSessions": "セッションを読み込んでいます...",
     "unnamed": "名称未設定",
     "loading": "読み込み中...",
-    "showMore": "さらにセッションを表示"
+    "showMore": "さらにセッションを表示",
+    "settings": "セッション設定",
+    "nameLabel": "名前"
   },
   "tooltips": {
     "viewEnvironments": "環境を表示",
@@ -169,16 +171,19 @@
     "cannotUndo": "後からプロジェクトを再追加できます。"
   },
   "projectLock": {
+    "title": "ロック",
     "lockHint": "ロックする",
     "unlockHint": "ロック中です。クリックで解除",
     "unlockedHint": "ロックを解除しています",
-    "passwordHint": "すべてのロックで同じパスワードを使います。ログイン用とは別に4文字以上で決めてください。",
+    "passwordHint": "このロック専用のパスワードです。ログイン用とは別に4文字以上で決めてください。",
+    "removeHint": "画面からロックをなくすことはできません。サーバーのコンピューターで {{command}} を実行したときだけなくせるので、忘れないようにしてください。",
     "mismatch": "パスワードが一致しません",
     "description": {
       "lock": "ロックすると、会話とファイルを見るのにパスワードが必要になります。",
+      "lockSession": "ロックすると、この会話を見るのにパスワードが必要になります。名前は表示されたままです。",
       "unlock": "パスワードを入力すると、再びロックするまでこのブラウザで使い続けられます。",
       "unlocked": "このブラウザでは、再びロックするまで解除されたままです。",
-      "change": "変更すると、解除中のものもすべて再びロックされます。"
+      "change": "変更すると、ほかのブラウザでは再びロックされます。"
     },
     "fields": {
       "password": "ロック用パスワード",
@@ -193,14 +198,16 @@
     },
     "actions": {
       "change": "パスワードを変更",
-      "remove": "ロックをなくす",
       "cancel": "キャンセル"
     },
     "errors": {
       "LOCK_PASSWORD_WRONG": "ロック用パスワードが違います",
       "LOCK_TOO_MANY_ATTEMPTS": "何度も間違えました。30秒ほど待ってからお試しください",
       "LOCK_PASSWORD_SAME_AS_ACCOUNT": "ログイン用とは別のパスワードにしてください",
-      "LOCK_PASSWORD_TOO_SHORT": "4文字以上にしてください"
+      "LOCK_PASSWORD_TOO_SHORT": "4文字以上にしてください",
+      "LOCK_EXISTS": "すでにロックされています",
+      "LOCK_NOT_FOUND": "このロックはもうありません",
+      "PROJECT_LOCKED": "ロックされています。先に解除してください"
     }
   }
 }

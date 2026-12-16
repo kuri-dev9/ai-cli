@@ -31,7 +31,7 @@ const isRecord = (value: unknown): value is Record<string, unknown> => (
   Boolean(value) && typeof value === 'object' && !Array.isArray(value)
 );
 const isUnder = (route: string, prefix: string) => route === prefix || route.startsWith(`${prefix}/`);
-const lockedError = () => new AppError('잠긴 프로젝트입니다. 잠금을 먼저 풀어 주세요', { code: 'PROJECT_LOCKED', statusCode: 423 });
+const lockedError = () => new AppError('잠겨 있습니다. 잠금을 먼저 풀어 주세요', { code: 'PROJECT_LOCKED', statusCode: 423 });
 
 /** 요청에 쿠키가 있으면 저장된 잠금 기록과 견줄 해시. 쿠키 값 자체는 어디에도 남기지 않는다. */
 export function readDeviceId(cookieHeader: string | undefined): string | null {
@@ -107,6 +107,20 @@ function pruneLocked(value: unknown, view: LockView, depth = 0): unknown {
   return next;
 }
 
+/** 프로젝트가 가진 대화 목록에도 잠긴 대화의 이름은 남긴다. 어느 잠금을 풀면 되는지 함께 준다. */
+function maskSessions(project: unknown, view: LockView): unknown {
+  if (!isRecord(project) || !Array.isArray(project.sessions)) return project;
+  return {
+    ...project,
+    sessions: project.sessions.map((session) => {
+      const lockKey = isRecord(session) && typeof session.id === 'string' ? view.sessionLockKey(session.id) : null;
+      return lockKey && isRecord(session)
+        ? { id: session.id, provider: session.provider, summary: session.summary, lastActivity: session.lastActivity, lockKey }
+        : session;
+    }),
+  };
+}
+
 /** 프로젝트 목록에는 이름만 남긴다. 어디를 눌러 풀지 보여야 하기 때문이다. */
 function maskProjects(value: unknown, view: LockView): unknown {
   if (!Array.isArray(value)) return value;
@@ -122,7 +136,7 @@ function maskProjects(value: unknown, view: LockView): unknown {
         sessions: [],
         sessionMeta: { hasMore: false, total: 0 },
       }
-      : project
+      : maskSessions(project, view)
   ));
 }
 
@@ -186,10 +200,17 @@ export function createProjectLockGate(locks: LocksService) {
         ...collectEntries(req.body),
       ];
       if (touchesLocked(entries, view)) return next(lockedError());
+      if (req.method === 'DELETE' && segments[0] === 'projects' && view.holdsLockedSession(segments[1] ?? '')) {
+        return next(new AppError('잠긴 대화가 있어 지울 수 없습니다', { code: 'PROJECT_HAS_LOCKED_SESSION', statusCode: 423 }));
+      }
 
       if (req.path === '/providers/sessions/recent') {
         const exclude = ([] as unknown[]).concat(req.query.exclude ?? []).filter((item): item is string => typeof item === 'string');
         req.query.exclude = [...exclude, ...view.excludableFolders];
+      }
+      if (req.method === 'GET' && segments.length === 3 && segments[0] === 'projects' && segments[2] === 'sessions') {
+        const json = res.json.bind(res);
+        res.json = (body) => json(maskSessions(body, view));
       }
       // 대상 하나를 짚은 요청은 이미 확인했다. 긴 대화 기록을 다시 훑지 않는다.
       if (!segments.some((segment) => view.resolvePath(segment))) {

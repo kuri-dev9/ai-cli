@@ -32,7 +32,9 @@
     "loadingSessions": "載入工作階段中...",
     "unnamed": "未命名",
     "loading": "載入中...",
-    "showMore": "顯示更多工作階段"
+    "showMore": "顯示更多工作階段",
+    "settings": "工作階段設定",
+    "nameLabel": "名稱"
   },
   "tooltips": {
     "viewEnvironments": "查看環境",
@@ -184,16 +186,19 @@
     "cannotUndo": "您可以稍後重新新增此專案。"
   },
   "projectLock": {
+    "title": "鎖定",
     "lockHint": "鎖定",
     "unlockHint": "已鎖定，點擊解鎖",
     "unlockedHint": "目前已解鎖",
-    "passwordHint": "所有鎖使用同一組密碼。至少 4 個字元，且不同於登入密碼。",
+    "passwordHint": "此密碼僅用於這個鎖。至少 4 個字元，且不同於登入密碼。",
+    "removeHint": "無法在此處移除鎖定，只能在伺服器電腦上用 {{command}} 移除，請妥善保存密碼。",
     "mismatch": "兩次輸入的密碼不一致",
     "description": {
       "lock": "鎖定後，需要密碼才能查看對話和檔案。",
+      "lockSession": "鎖定後，需要密碼才能查看此對話。名稱仍然可見。",
       "unlock": "輸入密碼後，在此瀏覽器中會一直保持開啟，直到再次鎖定。",
       "unlocked": "在此瀏覽器中已解鎖，直到再次鎖定。",
-      "change": "變更後，目前已解鎖的項目都會重新鎖定。"
+      "change": "變更後，其他瀏覽器中會重新鎖定。"
     },
     "fields": {
       "password": "鎖定密碼",
@@ -208,14 +213,16 @@
     },
     "actions": {
       "change": "變更密碼",
-      "remove": "移除鎖定",
       "cancel": "取消"
     },
     "errors": {
       "LOCK_PASSWORD_WRONG": "鎖定密碼不正確",
       "LOCK_TOO_MANY_ATTEMPTS": "嘗試次數過多，請約 30 秒後再試",
       "LOCK_PASSWORD_SAME_AS_ACCOUNT": "請使用與登入密碼不同的密碼",
-      "LOCK_PASSWORD_TOO_SHORT": "至少使用 4 個字元"
+      "LOCK_PASSWORD_TOO_SHORT": "至少使用 4 個字元",
+      "LOCK_EXISTS": "已經鎖定",
+      "LOCK_NOT_FOUND": "此鎖已不存在",
+      "PROJECT_LOCKED": "已鎖定，請先解鎖"
     }
   }
 }

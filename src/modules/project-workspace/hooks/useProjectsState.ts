@@ -13,7 +13,7 @@ import { readSelectedProvider } from '@/shared/selectedProvider';
 import { SESSION_ARCHIVED_EVENT } from '@/shared/sessionEvents';
 import { roomMemberSessionIds, useRoomIndex } from '@/shared/hooks/useRoomIndex';
 import { isPathInQuietFolders, readQuietFolders } from '@/shared/quietFolders';
-import { openProjectLock, refreshProjectLocks } from '@/shared/projectLocks';
+import { closedSessionLockKey, openProjectLock, refreshProjectLocks, useProjectLocks } from '@/shared/projectLocks';
 import {
   findUnseenSessionIds,
   readPersistedAttentionIds,
@@ -405,6 +405,7 @@ export function useProjectsState({
   isMobile,
   isSessionProcessing,
 }: UseProjectsStateArgs) {
+  const { locks } = useProjectLocks();
   const [projects, setProjects] = useState<Project[]>([]);
   const [selectedProject, setSelectedProject] = useState<Project | null>(null);
   const [selectedSession, setSelectedSession] = useState<ProjectSession | null>(null);
@@ -1014,10 +1015,32 @@ export function useProjectsState({
     });
   }, [projects, sessionId]);
 
+  // 방금 잠금 때문에 치운 대화. 주소에서 사라지면 잊는다.
+  const closedSessionIdRef = useRef<string | null>(null);
   useEffect(() => {
     if (!sessionId) {
+      closedSessionIdRef.current = null;
       return;
     }
+
+    // 잠긴 대화면 화면에서 치운다. 주소로 들어온 것이면 풀 수 있게 잠금 창을 띄우고,
+    // 보던 것을 방금 잠근 것이면 띄우지 않는다.
+    const listed = projects.flatMap((project) => project.sessions ?? []).find((session) => session.id === sessionId);
+    const lockKey = closedSessionLockKey(listed ?? { id: sessionId });
+    // 잠금 창에 대화 이름을 보여야 하므로 목록이 온 뒤에 띄운다.
+    if (lockKey && projects.length === 0) return;
+    if (lockKey) {
+      // 주소가 바뀌기 전에 이 effect 가 한 번 더 돌 수 있다.
+      if (closedSessionIdRef.current === sessionId) return;
+      closedSessionIdRef.current = sessionId;
+      if (selectedSession?.id !== sessionId) {
+        openProjectLock({ key: lockKey, name: listed?.summary ?? '' });
+      }
+      setSelectedSession(null);
+      navigate('/');
+      return;
+    }
+    closedSessionIdRef.current = null;
 
     // Project membership is resolved through `projectId` after the migration.
     for (const project of projects) {
@@ -1057,6 +1080,16 @@ export function useProjectsState({
       let details: SessionDetailsApiPayload['data'] | null = null;
       try {
         const response = await api.sessionDetails(sessionId);
+        // 423 은 잠긴 대화다. 아래의 빈 대화 화면을 띄우면 안 된다.
+        if (response.status === 423 && sessionIdRef.current === sessionId) {
+          if (projectsRef.current.length === 0) {
+            // 목록이 아직 안 왔다. 오면 위에서 이름과 함께 잠금 창을 띄운다.
+            sessionLookupRef.current = null;
+          } else {
+            navigate('/', { replace: true });
+          }
+          return;
+        }
         if (response.ok) {
           const payload = (await response.json()) as SessionDetailsApiPayload;
           details = payload.data ?? null;
@@ -1142,7 +1175,7 @@ export function useProjectsState({
           : resolvedSession,
       );
     })();
-  }, [navigate, sessionId, projects, selectedProject, selectedSession?.id, selectedSession?.__provider]);
+  }, [navigate, sessionId, locks, projects, selectedProject, selectedSession?.id, selectedSession?.__provider]);
 
   // 보고 있던 프로젝트가 잠기면 화면에서 바로 치운다.
   const isSelectedProjectLocked = Boolean(selectedProject && projects.some((project) => (
@@ -1174,6 +1207,11 @@ export function useProjectsState({
 
   const handleSessionSelect = useCallback(
     (session: ProjectSession) => {
+      const lockKey = closedSessionLockKey(session);
+      if (lockKey) {
+        openProjectLock({ key: lockKey, name: session.summary ?? '' });
+        return;
+      }
       clearSessionAttention(session.id);
       setSelectedSession(session);
 

@@ -9,7 +9,7 @@ import { isPathInQuietFolders, setQuietFoldersExpanded } from '@/shared/quietFol
 import { Input } from '@/shared/ui';
 import { getPageTitle } from '@/shared/utils';
 import SidebarProjectGroupHeader from '@/modules/sidebar/SidebarProjectGroupHeader';
-import SidebarLockedProjectRow from '@/modules/sidebar/SidebarLockedProjectRow';
+import SidebarLockedRow from '@/modules/sidebar/SidebarLockedRow';
 import SidebarProjectItem from '@/modules/sidebar/SidebarProjectItem';
 import SidebarProjectsState from '@/modules/sidebar/SidebarProjectsState';
 import SidebarQuietProjectsHeader from '@/modules/sidebar/SidebarQuietProjectsHeader';
@@ -228,7 +228,7 @@ export default function SidebarProjectList({
 
   const renderProject = (project: Project, isQuiet = false) => {
     if (project.lockKey) {
-      return <SidebarLockedProjectRow key={project.projectId} name={project.displayName} lockKey={project.lockKey} t={t} />;
+      return <SidebarLockedRow key={project.projectId} name={project.displayName} lockKey={project.lockKey} t={t} />;
     }
     // Both renames are resolved here rather than inside the row, so
     // every other row is handed the same scalars on each keystroke and

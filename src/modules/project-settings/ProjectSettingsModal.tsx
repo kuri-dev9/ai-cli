@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { api } from '@/shared/api';
 import { Button, Input } from '@/shared/ui';
 import { ErrorBanner, WorkspacePathField } from '@/modules/project-creation-wizard';
+import { ProjectLockForm } from '@/modules/project-locks';
 import MediaFoldersField from '@/modules/project-settings/MediaFoldersField';
 import { updateProjectPathRequest } from '@/modules/project-settings/utils/projectSettingsApi';
 import { useProjectGroups } from '@/modules/sidebar';
@@ -219,6 +220,15 @@ export default function ProjectSettingsModal({
             disabled={isSaving}
             onChange={setMediaFolders}
           />
+
+          {/* 잠금은 다른 항목과 달리 저장을 기다리지 않고 바로 걸린다. 다시 잠그면 이 프로젝트를 더 볼 수 없으니 닫는다. */}
+          <div className="border-t border-gray-200 pt-6 dark:border-gray-700">
+            <p className="mb-2 text-sm font-medium text-gray-700 dark:text-gray-300">{t('sidebar:projectLock.title')}</p>
+            <ProjectLockForm
+              lockKey={`project:${project.projectId}`}
+              onDone={(mode) => { if (mode === 'unlocked') onClose(); }}
+            />
+          </div>
         </div>
 
         <div className="flex items-center justify-end gap-2 border-t border-gray-200 p-6 dark:border-gray-700">

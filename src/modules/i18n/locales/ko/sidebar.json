@@ -34,7 +34,9 @@
     "loading": "로딩 중...",
     "showMore": "더 많은 세션 보기",
     "showOlder": "이전 세션 {{count}}개 더 보기",
-    "showRecentOnly": "최근 세션만 보기"
+    "showRecentOnly": "최근 세션만 보기",
+    "settings": "세션 설정",
+    "nameLabel": "이름"
   },
   "tooltips": {
     "viewEnvironments": "환경 보기",
@@ -232,16 +234,19 @@
     "host": "호스트"
   },
   "projectLock": {
+    "title": "잠금",
     "lockHint": "잠그기",
     "unlockHint": "잠겨 있습니다. 눌러서 풀기",
     "unlockedHint": "잠금이 풀려 있습니다",
-    "passwordHint": "모든 잠금에 같은 비밀번호를 씁니다. 로그인 비밀번호와 다르게 4자 이상으로 정해 주세요.",
+    "passwordHint": "이 잠금에만 쓰는 비밀번호입니다. 로그인 비밀번호와 다르게 4자 이상으로 정해 주세요.",
+    "removeHint": "화면에서는 잠금을 없앨 수 없습니다. 서버 컴퓨터에서 {{command}} 으로만 없앨 수 있으니 잊지 않게 적어 두세요.",
     "mismatch": "두 비밀번호가 다릅니다",
     "description": {
       "lock": "잠그면 비밀번호를 넣어야 대화와 파일을 볼 수 있습니다.",
+      "lockSession": "잠그면 비밀번호를 넣어야 이 대화를 볼 수 있습니다. 이름은 계속 보입니다.",
       "unlock": "비밀번호를 넣으면 다시 잠글 때까지 이 브라우저에서 계속 쓸 수 있습니다.",
       "unlocked": "이 브라우저에서는 풀려 있습니다. 다시 잠글 때까지 그대로입니다.",
-      "change": "바꾸면 지금 풀려 있는 것도 모두 다시 잠깁니다."
+      "change": "바꾸면 다른 브라우저에서는 다시 잠깁니다."
     },
     "fields": {
       "password": "잠금 비밀번호",
@@ -256,14 +261,16 @@
     },
     "actions": {
       "change": "비밀번호 바꾸기",
-      "remove": "잠금 없애기",
       "cancel": "취소"
     },
     "errors": {
       "LOCK_PASSWORD_WRONG": "잠금 비밀번호가 맞지 않습니다",
       "LOCK_TOO_MANY_ATTEMPTS": "여러 번 틀렸습니다. 30초쯤 뒤에 다시 해 주세요",
       "LOCK_PASSWORD_SAME_AS_ACCOUNT": "로그인 비밀번호와 다른 비밀번호로 정해 주세요",
-      "LOCK_PASSWORD_TOO_SHORT": "4자 이상으로 정해 주세요"
+      "LOCK_PASSWORD_TOO_SHORT": "4자 이상으로 정해 주세요",
+      "LOCK_EXISTS": "이미 잠겨 있습니다",
+      "LOCK_NOT_FOUND": "이 잠금은 없어졌습니다",
+      "PROJECT_LOCKED": "잠겨 있습니다. 잠금을 먼저 풀어 주세요"
     }
   }
 }

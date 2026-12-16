@@ -22,7 +22,11 @@ usage() {
   build                빌드만 한다
   fg                   터미널을 잡고 실행 (watchdog 없음, 디버깅용)
 
-설정  .env — SERVER_PORT / HOST / HTTPS_ENABLED
+잠금   ※ 화면에서는 잠글 수만 있고, 없애는 것은 여기서만 한다
+  locks                걸린 잠금을 본다
+  unlock [번호|all]    잠금을 없앤다 (비밀번호를 잊었을 때도). 번호가 없으면 물어본다
+
+설정  .env — SERVER_PORT / HOST / HTTPS_ENABLED / DATABASE_PATH
       현재: $(health_url)
 USAGE
 }
@@ -255,6 +259,35 @@ cmd_foreground() {
   cd "$PROJECT_ROOT" && exec node "$PROJECT_ROOT/dist-server/server/index.js"
 }
 
+cmd_locks() {
+  printf "\n"
+  node "$PROJECT_ROOT/scripts/project-locks.mjs" list
+  local code=$?
+  printf "\n"
+  return "$code"
+}
+
+cmd_unlock() {
+  local target="${1:-}"
+  if [ -z "$target" ]; then
+    cmd_locks || { [ "$?" -eq 3 ] && return 0; return 1; }
+    if [ ! -t 0 ]; then
+      fail "없앨 잠금의 번호를 적어 주세요: ./ac.sh unlock <번호|all>"
+      return 1
+    fi
+    printf "  없앨 잠금의 번호 (그냥 Enter 면 그만둠): "
+    read -r target
+    [ -n "$target" ] || return 0
+  fi
+
+  node "$PROJECT_ROOT/scripts/project-locks.mjs" remove "$target" || return 1
+  # 서버는 다음 요청에서 바뀐 것을 알아챈다. 열어 둔 화면이 바로 바뀌도록 하나 보내 둔다.
+  local base
+  base="$(health_url)"
+  curl -sk -o /dev/null --max-time 3 "${base%/health}/api/projects" 2>/dev/null
+  return 0
+}
+
 case "${1:-help}" in
   start)      cmd_start ;;
   stop)       cmd_stop ;;
@@ -269,6 +302,8 @@ case "${1:-help}" in
     esac
     cmd_stop; cmd_start ;;
   build)      cmd_build ;;
+  locks)      cmd_locks; [ "$?" -ne 1 ] ;;
+  unlock)     cmd_unlock "${2:-}" ;;
   status)     cmd_status ;;
   logs)       cmd_logs "${2:-all}" ;;
   foreground|fg) cmd_foreground ;;

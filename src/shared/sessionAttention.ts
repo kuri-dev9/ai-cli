@@ -149,7 +149,8 @@ export function findUnseenSessionIds(projects: readonly Project[]): string[] {
   for (const project of projects) {
     for (const session of project.sessions ?? []) {
       const viewedAt = records[session.id];
-      if (!viewedAt) {
+      // 잠긴 대화는 이름만 보이는 줄이라 확인하라고 해도 확인할 수 없다.
+      if (!viewedAt || session.lockKey) {
         continue;
       }
 

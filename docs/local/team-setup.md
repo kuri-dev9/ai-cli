@@ -93,6 +93,7 @@ Node 확인 → 의존성 설치 → 네이티브 모듈 빌드 승인 → 검�
 | `./ac.sh restart` | 빌드하고 껐다 켠다 |
 | `./ac.sh status` | 서버·watchdog·응답 상태 |
 | `./ac.sh logs` | 로그를 따라 본다 (Ctrl+C로 빠져나옴) |
+| `./ac.sh locks` / `unlock` | 화면에서 건 잠금을 보고 없앤다. 잠금 비밀번호를 잊었을 때 쓴다 |
 
 ---
 

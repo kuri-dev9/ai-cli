@@ -6,7 +6,7 @@ import type { createProjectLocksService } from './project-locks.service.js';
 /** 잠금 상태를 읽고 걸고 푸는 라우트. 응답은 언제나 이 브라우저에서 본 새 상태다. */
 export function createProjectLocksRouter(
   service: ReturnType<typeof createProjectLocksService>,
-  onUnlocked: () => void,
+  onDeviceChanged: () => void,
 ): express.Router {
   const router = express.Router();
   const respond = (operation: (req: express.Request, res: express.Response) => unknown) =>
@@ -18,15 +18,19 @@ export function createProjectLocksRouter(
     };
 
   router.get('/', respond((req, res) => ensureDeviceId(req, res)));
-  router.put('/password', respond((req) => service.setPassword(req.body?.currentPassword, req.body?.newPassword)));
-  router.post('/lock', respond((req) => service.lock(req.body?.key)));
-  router.post('/unlock', respond(async (req, res) => {
-    const deviceId = ensureDeviceId(req, res);
-    await service.unlock(deviceId, req.body?.key, req.body?.password);
-    onUnlocked();
-    return deviceId;
-  }));
+  /** 이 브라우저에 쿠키가 있어야 하는 일. 끝나면 쿠키 없이 붙어 있던 소켓을 새로 붙게 한다. */
+  const respondToDevice = (operation: (deviceId: string, body: Record<string, unknown>) => Promise<void>) =>
+    respond(async (req, res) => {
+      const deviceId = ensureDeviceId(req, res);
+      await operation(deviceId, req.body ?? {});
+      onDeviceChanged();
+      return deviceId;
+    });
+  router.post('/lock', respondToDevice((deviceId, body) => service.lock(deviceId, body.key, body.password)));
+  router.post('/unlock', respondToDevice((deviceId, body) => service.unlock(deviceId, body.key, body.password)));
+  router.put('/password', respondToDevice((deviceId, body) => (
+    service.setPassword(deviceId, body.key, body.currentPassword, body.newPassword)
+  )));
   router.post('/relock', respond((req) => service.relock(readDeviceId(req.headers.cookie), req.body?.key)));
-  router.post('/remove', respond((req) => service.removeLock(readDeviceId(req.headers.cookie), req.body?.key)));
   return router;
 }

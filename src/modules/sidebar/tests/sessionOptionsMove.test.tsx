@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 
-import { render } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import React from 'react';
 import { beforeEach, test, vi } from 'vitest';
 
@@ -82,4 +82,26 @@ test('no move while the session is running', () => {
 test('no move where the caller did not wire one', () => {
   renderOptions();
   assert.ok(!itemKeys().includes('move'));
+});
+
+test('이름과 잠금은 설정 창에서 고치고, 이름이 그대로면 저장할 수 없다', () => {
+  const saved: unknown[][] = [];
+  const props = { isEditing: true, onSaveEditingSession: (...args: unknown[]) => { saved.push(args); } };
+  const { rerender } = renderOptions({ ...props, renameDraft: 'A session' });
+  assert.ok(itemKeys().includes('settings'));
+  assert.ok(!itemKeys().includes('rename'));
+  const save = () => screen.getByRole('button', { name: 'sidebar:actions.save' }) as HTMLButtonElement;
+  assert.equal(save().disabled, true);
+  // 잠금은 이 대화만의 것이다.
+  assert.equal(document.querySelectorAll('input[type="password"]').length, 2);
+
+  rerender(
+    <SessionOptions
+      sessionId="s1" sessionName="A session" provider="claude" projectId="p1" isProcessing={false}
+      renameDraft="New name" onRenameDraftChange={noop} onStartEditingSession={noop}
+      onCancelEditingSession={noop} onDeleteSession={noop} t={t} {...props}
+    />,
+  );
+  fireEvent.click(save());
+  assert.deepEqual(saved, [['p1', 's1', 'New name', 'claude']]);
 });

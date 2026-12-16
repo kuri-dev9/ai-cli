@@ -5,9 +5,12 @@ import type { TFunction } from 'i18next';
 import { Button } from '@/shared/ui';
 import type { LLMProvider, Project, ProjectSession, SessionWithProvider } from '@/shared/types';
 import { useRoomIndex } from '@/shared/hooks/useRoomIndex';
+import { closedSessionLockKey, useProjectLocks } from '@/shared/projectLocks';
+import SidebarLockedRow from '@/modules/sidebar/SidebarLockedRow';
 import SidebarSessionItem from '@/modules/sidebar/SidebarSessionItem';
 import SidebarRoomGroup from '@/modules/sidebar/SidebarRoomGroup';
 import { groupRoomSessions, sessionIdsOfRow } from '@/modules/sidebar/utils/roomGroups';
+import { getSessionName } from '@/modules/sidebar/utils/sidebarProjectFormatting';
 import type { SidebarRoomGroup as RoomGroup } from '@/modules/sidebar/utils/roomGroups';
 
 type SidebarProjectSessionsProps = {
@@ -111,13 +114,20 @@ export default function SidebarProjectSessions({
   // 프로젝트 행마다 따로 들고 있다.
   const [showOlderSessions, setShowOlderSessions] = useState(false);
   const rooms = useRoomIndex();
+  // 잠금이 바뀌면 다시 그린다. 값은 closedSessionLockKey 가 읽는다.
+  useProjectLocks();
 
   if (!isExpanded) {
     return null;
   }
 
+  // 방장 대화가 잠긴 룸의 참가자는 따로 풀 수 없으니 방장 행 하나만 남긴다.
+  const reachableSessions = sessions.filter((session) => {
+    const lockKey = closedSessionLockKey(session);
+    return !lockKey || lockKey === `session:${session.id}`;
+  });
   // 룸 참가자 세션은 목록에서 빼서 호스트 행 아래에 묶는다.
-  const { sessions: rowSessions, roomsByHostId } = groupRoomSessions(sessions, rooms);
+  const { sessions: rowSessions, roomsByHostId } = groupRoomSessions(reachableSessions, rooms);
   const hasSessions = rowSessions.length > 0;
   const visibleSessions = showOlderSessions
     ? rowSessions
@@ -142,6 +152,10 @@ export default function SidebarProjectSessions({
       ) : (
         <>
           {visibleSessions.map((session) => {
+            const lockKey = closedSessionLockKey(session);
+            if (lockKey) {
+              return <SidebarLockedRow key={session.id} name={getSessionName(session, t)} lockKey={lockKey} t={t} />;
+            }
             const roomGroup = roomsByHostId.get(session.id);
             return roomGroup ? (
               <SidebarRoomGroup

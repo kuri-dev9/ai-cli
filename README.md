@@ -73,6 +73,8 @@ cd ai-cli
 | `./ac.sh status` | 서버·watchdog·응답 상태와 로그 크기 |
 | `./ac.sh logs` | 로그를 따라 본다 (`logs server` / `logs watchdog` 으로 하나만) |
 | `./ac.sh fg` | 터미널을 잡고 실행. watchdog 없음. 디버깅용 |
+| `./ac.sh locks` | 프로젝트·세션·그룹에 걸린 잠금을 본다 |
+| `./ac.sh unlock` | 잠금을 없앤다. 화면에서는 잠글 수만 있다 |
 
 ### watchdog
 
