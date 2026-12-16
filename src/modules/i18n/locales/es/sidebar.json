@@ -50,7 +50,9 @@
     "cancel": "Cancelar",
     "clearSearch": "Limpiar búsqueda",
     "openCommandPalette": "Abrir paleta de comandos",
-    "attentionRequiredIndicator": "La sesión requiere atención"
+    "attentionRequiredIndicator": "La sesión requiere atención",
+    "expandProject": "Mostrar chats",
+    "collapseProject": "Ocultar chats"
   },
   "navigation": {
     "chat": "Chat",

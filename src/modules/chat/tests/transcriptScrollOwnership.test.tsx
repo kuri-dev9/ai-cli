@@ -323,3 +323,55 @@ describe('search jump ownership', () => {
     );
   });
 });
+
+describe('화면을 못 채운 대화', () => {
+  /** 메시지 하나가 100px 이고 화면은 500px 이다. 한 번에 2개씩 이전 대화를 받는다. */
+  async function openShortTranscript(total: number, options: { failing?: boolean } = {}) {
+    const all = Array.from({ length: total }, (_, index) => (
+      buildMessage(index, `2026-01-01T00:00:${String(index).padStart(2, '0')}.000Z`)
+    ));
+    const messages = new Map([[SESSION_A, all.slice(-2)]]);
+    const store = createStore(messages);
+    const slot = () => {
+      const loaded = messages.get(SESSION_A)!.length;
+      return { fetchedAt: 1, status: 'idle' as const, total, hasMore: loaded < total, offset: loaded };
+    };
+    store.getSessionSlot.mockImplementation(slot);
+    store.fetchFromServer.mockImplementation(async () => slot());
+    store.fetchMore.mockImplementation(async () => {
+      if (options.failing) throw new Error('offline');
+      const loaded = messages.get(SESSION_A)!.length;
+      messages.set(SESSION_A, all.slice(-Math.min(total, loaded + 2)));
+      return { slot: slot(), prependedCount: 2 };
+    });
+
+    const session = { id: SESSION_A } as ProjectSession;
+    const { result, rerender } = await renderChatSessionState({ session, store });
+    const element = document.createElement('div');
+    Object.defineProperty(element, 'clientHeight', { get: () => 500 });
+    Object.defineProperty(element, 'scrollHeight', {
+      get: () => Math.max(500, messages.get(SESSION_A)!.length * 100),
+    });
+    (result.current.scrollContainerRef as { current: HTMLDivElement | null }).current = element;
+    for (let i = 0; i < 12; i += 1) {
+      await act(async () => {
+        rerender({ session });
+        await vi.advanceTimersByTimeAsync(100);
+      });
+    }
+    return { store, loaded: () => messages.get(SESSION_A)!.length };
+  }
+
+  it('스크롤이 생길 때까지만 이전 대화를 이어 불러온다', async () => {
+    const { store, loaded } = await openShortTranscript(20);
+    assert.equal(loaded(), 6);
+    assert.equal(store.fetchMore.mock.calls.length, 2);
+  });
+
+  it('불러오지 못하면 같은 요청을 되풀이하지 않는다', async () => {
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const { store } = await openShortTranscript(20, { failing: true });
+    logged.mockRestore();
+    assert.equal(store.fetchMore.mock.calls.length, 1);
+  });
+});

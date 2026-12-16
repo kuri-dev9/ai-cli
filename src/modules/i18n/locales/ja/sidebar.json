@@ -49,7 +49,9 @@
     "save": "保存",
     "cancel": "キャンセル",
     "openCommandPalette": "コマンドパレットを開く",
-    "attentionRequiredIndicator": "セッションが対応を必要としています"
+    "attentionRequiredIndicator": "セッションが対応を必要としています",
+    "expandProject": "チャット一覧を開く",
+    "collapseProject": "チャット一覧を閉じる"
   },
   "navigation": {
     "chat": "チャット",

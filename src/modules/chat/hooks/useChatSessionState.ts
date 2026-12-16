@@ -344,6 +344,8 @@ export function useChatSessionState({
   const isLoadingMoreRef = useRef(false);
   const allMessagesLoadedRef = useRef(false);
   const topLoadLockRef = useRef(false);
+  // 화면을 채우려다 더 얻지 못한 시점. 같은 상태에서 요청을 되풀이하지 않게 한다.
+  const fillStoppedAtRef = useRef<string | null>(null);
   const pendingScrollRestoreRef = useRef<ScrollRestoreState | null>(null);
   const pendingInitialScrollRef = useRef(true);
   const messagesOffsetRef = useRef(0);
@@ -683,7 +685,8 @@ export function useChatSessionState({
 
     if (!allMessagesLoadedRef.current) {
       if (!scrolledNearTop) { topLoadLockRef.current = false; return; }
-      if (topLoadLockRef.current) {
+      // 스크롤이 없으면 아래로 내려가 잠금을 풀 방법이 없으므로 걸지 않는다.
+      if (topLoadLockRef.current && container.scrollHeight > container.clientHeight) {
         if (container.scrollTop > 20) topLoadLockRef.current = false;
         return;
       }
@@ -691,6 +694,52 @@ export function useChatSessionState({
       if (didLoad) topLoadLockRef.current = true;
     }
   }, [hasMoreMessages, isActive, loadOlderMessages]);
+
+  /**
+   * 불러온 대화가 화면을 못 채우면 찰 때까지 이전 대화를 이어 불러온다.
+   *
+   * 도구 기록은 여러 개가 한 줄로 접혀, 한 페이지를 다 받아도 화면 절반이 비곤
+   * 한다. 그러면 스크롤이 생기지 않아 "위로 스크롤하여 더 로드" 를 할 수 없다.
+   */
+  useEffect(() => {
+    const container = scrollContainerRef.current;
+    const sessionId = selectedSession?.id;
+    if (!isActive || !container || !sessionId) return;
+    if (!hasMoreMessages || isLoadingMoreMessages || isLoadingSessionMessages || chatMessages.length === 0) return;
+
+    const attemptKey = `${sessionId}:${chatMessages.length}`;
+    const fillViewport = async () => {
+      if (container.clientHeight === 0 || container.scrollHeight > container.clientHeight) return;
+      if (isLoadingMoreRef.current || fillStoppedAtRef.current === attemptKey) return;
+
+      const didLoad = await loadOlderMessages(container).catch((error: unknown) => {
+        console.error('Failed to fill the transcript viewport:', error);
+        return false;
+      });
+      if (didLoad) {
+        // 스크롤이 없었으니 지킬 위치도 없다. 평소처럼 바닥을 따라간다.
+        pendingScrollRestoreRef.current = null;
+      } else {
+        fillStoppedAtRef.current = attemptKey;
+      }
+    };
+
+    void fillViewport();
+    if (typeof ResizeObserver === 'undefined') return;
+    // 창을 키우거나 펼쳐 둔 기록을 접어 빈 자리가 생겨도 다시 채운다.
+    const observer = new ResizeObserver(() => { void fillViewport(); });
+    observer.observe(container);
+    observer.observe(findTranscriptContentElement(container));
+    return () => observer.disconnect();
+  }, [
+    chatMessages.length,
+    hasMoreMessages,
+    isActive,
+    isLoadingMoreMessages,
+    isLoadingSessionMessages,
+    loadOlderMessages,
+    selectedSession?.id,
+  ]);
 
   /** 실제 `scroll` 이벤트. 스크롤이 반영된 뒤라 여기서만 따라가기를 판정한다. */
   const handleScroll = useCallback(async () => {

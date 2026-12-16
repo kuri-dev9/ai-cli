@@ -190,6 +190,7 @@ function SidebarProjectItem({
     projectName: project.displayName,
     defaultValue: 'Start a new chat in {{projectName}}',
   });
+  const expandLabel = t(isExpanded ? 'tooltips.collapseProject' : 'tooltips.expandProject');
   const startNewSession = () => {
     onProjectSelect(project);
     onNewSession(project);
@@ -579,11 +580,20 @@ function SidebarProjectItem({
                   className="touch:opacity-100 h-6 w-6 group-hover:opacity-100"
                   t={t}
                 />
-                {isExpanded ? (
-                  <ChevronDown className="h-4 w-4 text-muted-foreground transition-colors group-hover:text-foreground" />
-                ) : (
-                  <ChevronRight className="h-4 w-4 text-muted-foreground transition-colors group-hover:text-foreground" />
-                )}
+                {/* 행을 누르면 최근 대화가 열리지만, 화살표는 보던 대화를 둔 채 목록만 펼치고 접는다. */}
+                <div
+                  role="button"
+                  aria-expanded={isExpanded}
+                  aria-label={expandLabel}
+                  title={expandLabel}
+                  className="-mr-1 flex h-6 w-6 cursor-pointer items-center justify-center rounded text-muted-foreground transition-colors hover:bg-accent group-hover:text-foreground"
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    toggleProject();
+                  }}
+                >
+                  {isExpanded ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
+                </div>
               </>
             )}
           </div>

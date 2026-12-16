@@ -59,7 +59,9 @@
     "newChatInProject": "Start a new chat in {{projectName}}",
     "newChatNeedsProject": "Open a project first to start a chat",
     "projectNeedsAttention": "A conversation in this project needs your attention",
-    "projectProcessing": "Work is running in this project"
+    "projectProcessing": "Work is running in this project",
+    "expandProject": "Show chats",
+    "collapseProject": "Hide chats"
   },
   "navigation": {
     "chat": "Chat",

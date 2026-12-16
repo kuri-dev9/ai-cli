@@ -49,7 +49,9 @@
     "cancel": "取消",
     "clearSearch": "清除搜尋",
     "openCommandPalette": "開啟指令面板",
-    "attentionRequiredIndicator": "工作階段需要處理"
+    "attentionRequiredIndicator": "工作階段需要處理",
+    "expandProject": "展開對話清單",
+    "collapseProject": "收合對話清單"
   },
   "navigation": {
     "chat": "聊天",

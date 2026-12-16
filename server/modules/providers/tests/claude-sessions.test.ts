@@ -951,3 +951,23 @@ test('실행 중에 흘러온 압축 요약은 표시가 없어도 요약으로 
   const plain = provider.normalizeMessage({ type: 'user', session_id: SESSION_ID, message: { role: 'user', content: '안녕' } }, SESSION_ID);
   assert.equal(plain[0]?.isCompactSummary, undefined);
 });
+
+test('AI가 이미지를 읽을 때 붙는 안내문은 사용자 글로 나오지 않는다', () => {
+  const provider = new ClaudeSessionsProvider();
+  const normalize = (content: unknown, extra: Record<string, unknown> = {}) => provider.normalizeMessage({
+    type: 'user', session_id: SESSION_ID, message: { role: 'user', content }, ...extra,
+  }, SESSION_ID);
+  const note = '[Image: original 225x2709, displayed at 214x2576. Multiply coordinates by 1.05 to map to original image.]';
+  const sourceNote = '[Image: source: /tmp/images/1.png, original 2982x2070, displayed at 2300x1596.]';
+
+  // 표시가 없어도 글 모양으로 알아본다.
+  assert.equal(normalize(note).length, 0);
+  assert.equal(normalize([{ type: 'text', text: note }, { type: 'text', text: sourceNote }]).length, 0);
+  // 실행 중에 붙는 표시가 있으면 다른 안내문도 숨긴다.
+  assert.equal(normalize([{ type: 'text', text: '다른 안내문' }], { isSynthetic: true }).length, 0);
+  // 도구 결과는 그대로 남는다.
+  const withResult = normalize([{ type: 'tool_result', tool_use_id: 't1', content: 'ok' }], { isSynthetic: true });
+  assert.deepEqual(withResult.map((message) => message.kind), ['tool_result']);
+  // 사용자가 안내문을 붙여 넣고 물어본 글은 보인다.
+  assert.equal(normalize(`${note}\n이건 왜 뜨는 거야?`).length, 1);
+});

@@ -644,8 +644,19 @@ function isCompactSummaryRow(raw: { isCompactSummary?: unknown }, text: string):
   return raw.isCompactSummary === true || text.trimStart().startsWith(COMPACT_SUMMARY_PREFIX);
 }
 
+/**
+ * AI 가 이미지를 읽으면 Claude Code 가 크기·좌표 배율을 적은 안내문을 사용자 차례로
+ * 덧붙인다. 그 글만으로 된 것인지 본다(사용자가 다른 말과 함께 쓴 글은 걸리지 않는다).
+ */
+const IMAGE_NOTE_PATTERN = /^\[Image: (?:source: |original \d).*\]$/;
+
+function isImageNote(content: string): boolean {
+  const lines = content.trim().split('\n');
+  return lines.every((line) => IMAGE_NOTE_PATTERN.test(line.trim()));
+}
+
 function isInternalContent(content: string): boolean {
-  return INTERNAL_CONTENT_PREFIXES.some((prefix) => content.startsWith(prefix));
+  return INTERNAL_CONTENT_PREFIXES.some((prefix) => content.startsWith(prefix)) || isImageNote(content);
 }
 
 /**
@@ -783,6 +794,9 @@ export class ClaudeSessionsProvider implements IProviderSessions {
     const baseId = raw.uuid || generateMessageId('claude');
 
     if (raw.message?.role === 'user' && raw.message?.content && raw.isMeta !== true) {
+      // 기록 파일의 `isMeta` 는 실행 중에는 `isSynthetic` 으로 온다. 사용자가 쓴 글이 아니므로
+      // 사용자 말풍선을 만들지 않는다. 도구 결과와 압축 요약은 그대로 보인다.
+      const isSynthetic = raw.isSynthetic === true;
       if (Array.isArray(raw.message.content)) {
         // Image attachments sent through the SDK are persisted as base64
         // `image` blocks next to the prompt text. Collect them so the UI can
@@ -829,6 +843,7 @@ export class ClaudeSessionsProvider implements IProviderSessions {
             const parsedFiles = parseFilesInputTag(text);
             if (
               (parsedFiles.text || parsedFiles.attachments.length > 0)
+              && !isSynthetic
               && !isInternalContent(parsedFiles.text)
             ) {
               messages.push(createNormalizedMessage({
@@ -856,7 +871,7 @@ export class ClaudeSessionsProvider implements IProviderSessions {
             .map((part: AnyRecord) => part.text)
             .filter(Boolean)
             .join('\n');
-          if (textParts && !isInternalContent(textParts)) {
+          if (textParts && !isSynthetic && !isInternalContent(textParts)) {
             messages.push(createNormalizedMessage({
               id: `${baseId}_text`,
               sessionId,
@@ -872,7 +887,7 @@ export class ClaudeSessionsProvider implements IProviderSessions {
         }
 
         // Image-only turns still deserve a user bubble even without text.
-        if (!imagesAttached && imageAttachments.length > 0) {
+        if (!isSynthetic && !imagesAttached && imageAttachments.length > 0) {
           messages.push(createNormalizedMessage({
             id: `${baseId}_images`,
             sessionId,
@@ -963,6 +978,7 @@ export class ClaudeSessionsProvider implements IProviderSessions {
         const parsedFiles = parseFilesInputTag(text);
         if (
           (parsedFiles.text || parsedFiles.attachments.length > 0)
+          && !isSynthetic
           && !isInternalContent(parsedFiles.text)
         ) {
           messages.push(createNormalizedMessage({

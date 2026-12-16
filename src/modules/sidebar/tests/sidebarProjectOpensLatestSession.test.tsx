@@ -106,3 +106,11 @@ test('이미 고른 프로젝트를 다시 누르면 접고 펼치기만 한다'
 
   assert.deepEqual(calls, ['toggle:p']);
 });
+
+test('오른쪽 화살표를 누르면 보던 대화는 그대로 두고 목록만 펼친다', () => {
+  const { row, calls } = renderRow({ selectedProject: OTHER_PROJECT, sessions: SESSIONS });
+
+  fireEvent.click(row.querySelector('[aria-label="tooltips.expandProject"]')!);
+
+  assert.deepEqual(calls, ['toggle:p']);
+});
