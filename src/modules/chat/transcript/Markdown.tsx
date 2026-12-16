@@ -1,5 +1,5 @@
 import React, { memo, useMemo, useState } from 'react';
-import ReactMarkdown from 'react-markdown';
+import ReactMarkdown, { defaultUrlTransform } from 'react-markdown';
 import remarkBreaks from 'remark-breaks';
 import remarkMath from 'remark-math';
 import rehypeKatex from 'rehype-katex';
@@ -9,6 +9,7 @@ import { useTranslation } from 'react-i18next';
 import { ChartBlock } from '@/modules/charts';
 import { getPreviewKind, isViewableFile, MermaidDiagram } from '@/modules/code-editor';
 import { FileReferenceMenu } from '@/modules/chat/transcript/FileReferenceMenu';
+import { MarkdownImage } from '@/modules/chat/transcript/MarkdownImage';
 import { useFileContextMenu } from '@/modules/chat/transcript/useFileContextMenu';
 import { useProjectPathResolver } from '@/modules/chat/transcript/projectRoot';
 import { MediaPlayer } from '@/modules/media-library';
@@ -387,8 +388,14 @@ if (!document.getElementById(SYNTAX_THEME_STYLE_ELEMENT_ID)) {
   document.head.appendChild(styleElement);
 }
 
+// 기본 규칙은 `file://`, `C:\`, `data:` 주소를 지운다. 그림 자리에서는 실행될 일이
+// 없으므로 살려 두고, 링크를 비롯한 나머지는 기본 규칙을 그대로 따른다.
+const transformUrl = (url: string, key: string): string =>
+  key === 'src' && /^(file:\/\/|data:image\/|[a-z]:(?:[\\/]|%5C))/i.test(url) ? url : defaultUrlTransform(url);
+
 const markdownComponents = {
   code: CodeBlock,
+  img: ({ src, alt }: { src?: string; alt?: string }) => <MarkdownImage src={src} alt={alt} />,
   // Fenced/indented code arrives as <pre><code>. Re-render the child CodeBlock
   // with `forceBlock` so it always gets the block treatment (react-markdown v9+
   // no longer passes an `inline` flag), and skip the outer <pre> so Tailwind
@@ -497,7 +504,7 @@ function MarkdownBodyRenderer({ children, breaks = false }: Omit<MarkdownProps, 
   );
 
   return (
-    <ReactMarkdown remarkPlugins={remarkPlugins} rehypePlugins={rehypePlugins} components={components as any}>
+    <ReactMarkdown remarkPlugins={remarkPlugins} rehypePlugins={rehypePlugins} components={components as any} urlTransform={transformUrl}>
       {content}
     </ReactMarkdown>
   );

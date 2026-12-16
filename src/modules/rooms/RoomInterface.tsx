@@ -8,6 +8,7 @@ import {
   ChatComposer,
   CommandResultModal,
   MessageComponent,
+  ProjectRootProvider,
   SESSION_SETTINGS_SLOT_ID,
   createCachedDiffCalculator,
   grantClaudeToolPermission,
@@ -1252,6 +1253,8 @@ export function RoomInterface({
       >
         {/* 폭은 설정의 대화 폭을 따르고, 카드 양끝을 아래 입력창과 맞춘다. */}
         <div ref={contentRef} className="mx-auto max-w-chat space-y-4 py-4">
+          {/* 답변 속 상대 경로와 그림을 채팅과 똑같이 이 프로젝트 기준으로 푼다. */}
+          <ProjectRootProvider root={selectedProject.fullPath} projectId={selectedProject.projectId}>
           <div className="space-y-2">
             <button
               type="button"
@@ -1380,6 +1383,7 @@ export function RoomInterface({
               </div>
             );
           })}
+          </ProjectRootProvider>
         </div>
       </div>
 

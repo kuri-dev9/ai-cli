@@ -172,7 +172,7 @@ function ChatMessagesPane({
 
   return (
     // 답변 속 상대 경로(`tracks/song.flac`)를 이 프로젝트 기준으로 풀 수 있게 한다.
-    <ProjectRootProvider root={selectedProject?.fullPath}>
+    <ProjectRootProvider root={selectedProject?.fullPath} projectId={selectedProject?.projectId}>
     <div
       ref={scrollContainerRef}
       onWheel={onWheel}

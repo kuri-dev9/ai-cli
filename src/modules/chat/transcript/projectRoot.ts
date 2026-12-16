@@ -10,8 +10,26 @@ import type { ReactNode } from 'react';
  */
 const ProjectRootContext = createContext<string | null>(null);
 
-export function ProjectRootProvider({ root, children }: { root: string | null | undefined; children: ReactNode }) {
-  return createElement(ProjectRootContext.Provider, { value: root || null }, children);
+/** 같은 프로젝트의 id. 파일 내용을 받아 오는 API 는 폴더가 아니라 이 값으로 부른다. */
+const ProjectIdContext = createContext<string | null>(null);
+
+type ProjectRootProviderProps = {
+  root: string | null | undefined;
+  projectId?: string | null;
+  children: ReactNode;
+};
+
+export function ProjectRootProvider({ root, projectId, children }: ProjectRootProviderProps) {
+  return createElement(
+    ProjectRootContext.Provider,
+    { value: root || null },
+    createElement(ProjectIdContext.Provider, { value: projectId || null }, children),
+  );
+}
+
+/** 지금 보고 있는 대화의 프로젝트 id. 대화 화면 밖에서는 null. */
+export function useChatProjectId(): string | null {
+  return useContext(ProjectIdContext);
 }
 
 const isAbsoluteReference = (value: string): boolean =>
