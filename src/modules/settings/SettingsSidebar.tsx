@@ -1,4 +1,4 @@
-import { Bell, Bot, Gauge, GitBranch, Key, ListChecks, Mic, MonitorPlay, Palette, Puzzle, Send, Sparkles } from 'lucide-react';
+import { Bell, Bot, Gauge, GitBranch, Palette, Puzzle, Send, Sparkles } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
 import { cn } from '@/shared/utils';
@@ -16,16 +16,13 @@ type NavItem = {
   icon: typeof Bot;
 };
 
+// API·토큰, 음성, 작업, 브라우저 탭은 쓰지 않아 메뉴에서 뺐다. 화면은 남아 있어 줄만 더하면 다시 나온다.
 const NAV_ITEMS: NavItem[] = [
   { id: 'agents', labelKey: 'mainTabs.agents', icon: Bot },
   { id: 'skills', labelKey: 'mainTabs.skills', icon: Sparkles },
   { id: 'appearance', labelKey: 'mainTabs.appearance', icon: Palette },
   { id: 'git', labelKey: 'mainTabs.git', icon: GitBranch },
-  { id: 'api', labelKey: 'mainTabs.apiTokens', icon: Key },
-  { id: 'voice', labelKey: 'mainTabs.voice', icon: Mic },
   { id: 'usage', labelKey: 'mainTabs.usage', icon: Gauge },
-  { id: 'tasks', labelKey: 'mainTabs.tasks', icon: ListChecks },
-  { id: 'browser', labelKey: 'mainTabs.browser', icon: MonitorPlay },
   { id: 'plugins', labelKey: 'mainTabs.plugins', icon: Puzzle },
   { id: 'notifications', labelKey: 'mainTabs.notifications', icon: Bell },
   { id: 'telegram', labelKey: 'mainTabs.telegram', icon: Send },

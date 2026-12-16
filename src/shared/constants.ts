@@ -2,9 +2,6 @@ import {
   Bell,
   Bot,
   GitBranch,
-  KeyRound,
-  ListChecks,
-  MonitorPlay,
   Palette,
   Plug,
   Send,
@@ -60,17 +57,14 @@ type SettingsMainTabMeta = {
 };
 
 /**
- * The ordered list of top-level settings tabs. The settings sidebar renders it directly and
- * the command palette turns each entry into an "open settings" command, so both stay in sync.
+ * The settings tabs the command palette offers as "open settings" commands. Keep it to the tabs
+ * that SettingsSidebar lists, so the palette does not open a page the menu leaves out.
  */
 export const SETTINGS_MAIN_TABS: SettingsMainTabMeta[] = [
   { id: 'agents', label: 'Agents', keywords: 'agents subagents claude code', icon: Bot },
   { id: 'appearance', label: 'Appearance', keywords: 'appearance theme dark light language charts graph', icon: Palette },
   { id: 'skills', label: 'Skills', keywords: 'skills skill claude codex', icon: Sparkles },
   { id: 'git', label: 'Git', keywords: 'git github commits', icon: GitBranch },
-  { id: 'api', label: 'API Tokens', keywords: 'api tokens auth keys', icon: KeyRound },
-  { id: 'tasks', label: 'Tasks', keywords: 'tasks taskmaster', icon: ListChecks },
-  { id: 'browser', label: 'Browser', keywords: 'browser playwright chromium automation', icon: MonitorPlay },
   { id: 'notifications', label: 'Notifications', keywords: 'notifications alerts push', icon: Bell },
   { id: 'telegram', label: 'Telegram', keywords: 'telegram bot bridge chat', icon: Send },
   { id: 'plugins', label: 'Plugins', keywords: 'plugins extensions integrations', icon: Plug },
