@@ -326,6 +326,7 @@
       "cannotChange": "기존 서버를 편집할 때는 범위를 변경할 수 없습니다"
     },
     "fields": {
+      "description": "설명",
       "serverName": "서버 이름",
       "transportType": "전송 유형",
       "command": "명령어",
@@ -341,6 +342,7 @@
       "advanced": "고급 설정"
     },
     "placeholders": {
+      "description": "무엇을 하는 서버인지 (이 화면에만 보입니다)",
       "serverName": "my-server",
       "apiKey": "서버에서 발급한 키를 붙여 넣으세요"
     },
@@ -640,6 +642,22 @@
     },
     "actions": {
       "add": "추가"
+    }
+  },
+  "mcpManage": {
+    "updateUnavailable": "업데이트할 수 없음: {{reason}}",
+    "version": "버전 {{version}}",
+    "latest": "새 버전 {{version}}",
+    "update": "업데이트",
+    "restart": "재시작",
+    "open": "관리 화면 열기",
+    "confirmRestart": "{{name}} 서버를 재시작할까요? 이 서버를 쓰던 작업은 끊깁니다.",
+    "restartRequired": "재시작하면 업데이트가 적용됩니다",
+    "state": {
+      "updating": "업데이트 중",
+      "restarting": "재시작 중",
+      "failed": "업데이트 실패",
+      "offline": "응답 없음"
     }
   },
   "mcpServers": {

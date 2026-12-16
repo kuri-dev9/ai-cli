@@ -208,6 +208,7 @@
       "cannotChange": "编辑现有服务器时无法更改范围"
     },
     "fields": {
+      "description": "说明",
       "serverName": "服务器名称",
       "transportType": "传输类型",
       "command": "命令",
@@ -223,6 +224,7 @@
       "advanced": "高级设置"
     },
     "placeholders": {
+      "description": "此服务器的用途（仅在此处显示）",
       "serverName": "我的服务",
       "apiKey": "粘贴服务器签发的密钥"
     },
@@ -463,6 +465,22 @@
     },
     "actions": {
       "add": "添加"
+    }
+  },
+  "mcpManage": {
+    "updateUnavailable": "无法更新：{{reason}}",
+    "version": "版本 {{version}}",
+    "latest": "新版本 {{version}}",
+    "update": "更新",
+    "restart": "重启",
+    "open": "打开管理页面",
+    "confirmRestart": "要重启 {{name}} 吗？正在使用此服务器的任务将被中断。",
+    "restartRequired": "重启后更新生效",
+    "state": {
+      "updating": "正在更新",
+      "restarting": "正在重启",
+      "failed": "更新失败",
+      "offline": "无响应"
     }
   },
   "mcpServers": {

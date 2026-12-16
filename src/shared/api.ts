@@ -569,6 +569,9 @@ export const api = {
         `/api/providers/${provider}/mcp/servers/${encodeURIComponent(serverName)}${query({ scope, workspacePath })}`,
       ),
     saveGlobalMcpServer: (payload: unknown) => post('/api/providers/mcp/servers/global', payload),
+    managedMcpServers: () => get('/api/providers/mcp/managed'),
+    runManagedMcpAction: (id: string, action: 'update' | 'restart') =>
+      post(`/api/providers/mcp/managed/${action}`, { id }),
     testMcpServer: (provider: string, payload: unknown) =>
       post(`/api/providers/${provider}/mcp/test`, payload),
 

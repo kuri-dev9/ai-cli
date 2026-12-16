@@ -183,6 +183,7 @@
       "cannotChange": "Mevcut bir sunucu düzenlenirken kapsam değiştirilemez"
     },
     "fields": {
+      "description": "Açıklama",
       "serverName": "Sunucu Adı",
       "transportType": "Taşıma Türü",
       "command": "Komut",
@@ -198,6 +199,7 @@
       "advanced": "Gelişmiş ayarlar"
     },
     "placeholders": {
+      "description": "Bu sunucu ne işe yarar (yalnızca burada görünür)",
       "serverName": "benim-sunucum",
       "apiKey": "Sunucunun verdiği anahtarı yapıştırın"
     },
@@ -435,6 +437,22 @@
     },
     "actions": {
       "add": "Ekle"
+    }
+  },
+  "mcpManage": {
+    "updateUnavailable": "Güncellenemiyor: {{reason}}",
+    "version": "Sürüm {{version}}",
+    "latest": "Yeni sürüm {{version}}",
+    "update": "Güncelle",
+    "restart": "Yeniden başlat",
+    "open": "Yönetim sayfasını aç",
+    "confirmRestart": "{{name}} yeniden başlatılsın mı? Bu sunucuyu kullanan işler kesilecek.",
+    "restartRequired": "Güncellemeyi uygulamak için yeniden başlatın",
+    "state": {
+      "updating": "Güncelleniyor",
+      "restarting": "Yeniden başlatılıyor",
+      "failed": "Güncelleme başarısız",
+      "offline": "Yanıt yok"
     }
   },
   "mcpServers": {

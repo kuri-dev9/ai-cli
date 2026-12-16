@@ -295,6 +295,19 @@ export default function McpServerFormModal({
             )}
           </div>
 
+          <div>
+            <label htmlFor="mcp-description" className="mb-2 block text-sm font-medium text-foreground">
+              {t('mcpForm.fields.description')}
+            </label>
+            <Input
+              id="mcp-description"
+              value={formData.description}
+              onChange={(event) => updateForm('description', event.target.value)}
+              placeholder={t('mcpForm.placeholders.description')}
+              maxLength={200}
+            />
+          </div>
+
           {formData.importMode === 'json' && (
             <div>
               <label className="mb-2 block text-sm font-medium text-foreground">

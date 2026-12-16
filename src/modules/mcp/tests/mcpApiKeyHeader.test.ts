@@ -24,6 +24,7 @@ const createFormState = (overrides: Partial<McpFormState>): McpFormState => ({
   envHttpHeaders: {},
   importMode: 'form',
   jsonInput: '',
+  description: '',
   ...overrides,
 });
 

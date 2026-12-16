@@ -7,6 +7,9 @@ import { ActionMenu, Badge, Button } from '@/shared/ui';
 import { MCP_GLOBAL_SUPPORTED_TRANSPORTS, MCP_PROVIDER_NAMES } from '@/shared/constants';
 import { useMcpServers } from '@/modules/mcp/hooks/useMcpServers';
 import { maskSecret } from '@/modules/mcp/utils/mcpFormatting';
+import { useMcpDescriptions } from '@/modules/mcp/hooks/useMcpDescriptions';
+import { useMcpManageActions } from '@/modules/mcp/hooks/useMcpManageActions';
+import { McpManageIcons, McpManageStatus } from '@/modules/mcp/McpManageControls';
 import McpServerFormModal from '@/modules/mcp/McpServerFormModal';
 
 type McpServersProps = {
@@ -60,6 +63,15 @@ const getServerKey = (server: ProviderMcpServer): string => (
 // shown read-only so users don't edit/delete them out of sync with the feature.
 const isManagedServer = (server: ProviderMcpServer): boolean => server.name.startsWith('cloudcli-');
 
+/** 관리 정보는 주소의 origin 으로 찾는다. 같은 서버가 CLI 마다 다른 이름일 수 있다. */
+const getServerOrigin = (server: ProviderMcpServer): string | null => {
+  try {
+    return server.url ? new URL(server.url).origin : null;
+  } catch {
+    return null;
+  }
+};
+
 function ConfigLine({ label, children }: { label: string; children: string }) {
   if (!children) {
     return null;
@@ -68,7 +80,7 @@ function ConfigLine({ label, children }: { label: string; children: string }) {
   return (
     <div>
       {label}:{' '}
-      <code className="rounded bg-muted px-1 text-xs">{children}</code>
+      <code className="rounded rounded break-all bg-muted px-1 text-xs">{children}</code>
     </div>
   );
 }
@@ -122,6 +134,9 @@ export default function McpServers({ selectedProvider, currentProjects }: McpSer
     submitGlobalForm,
     deleteServer,
   } = useMcpServers({ selectedProvider, currentProjects });
+
+  const getManage = useMcpManageActions();
+  const descriptions = useMcpDescriptions();
 
   const providerName = MCP_PROVIDER_NAMES[selectedProvider];
   const description = t(`mcpServers.description.${selectedProvider}`, {
@@ -192,6 +207,8 @@ export default function McpServers({ selectedProvider, currentProjects }: McpSer
 
         {servers.map((server) => {
           const managed = isManagedServer(server);
+          const manage = managed ? undefined : getManage(getServerOrigin(server));
+          const serverDescription = managed ? undefined : descriptions[server.name] || manage?.server.description;
 
           return (
             <div key={getServerKey(server)} className="rounded-lg border border-border bg-card/50 p-4">
@@ -223,6 +240,8 @@ export default function McpServers({ selectedProvider, currentProjects }: McpSer
                     )}
                   </div>
 
+                  {serverDescription && <p className="mb-1.5 break-words text-sm text-foreground/80">{serverDescription}</p>}
+
                   <div className="space-y-1 text-sm text-muted-foreground">
                     {!managed && (
                       <>
@@ -248,15 +267,17 @@ export default function McpServers({ selectedProvider, currentProjects }: McpSer
                       </div>
                     )}
                   </div>
+                  {manage && <McpManageStatus manage={manage} />}
                 </div>
 
                 {!managed && (
-                  <div className="ml-4 flex items-center gap-2">
+                  <div className="ml-2 flex shrink-0 items-center sm:ml-4 sm:gap-1">
+                    {manage && <McpManageIcons manage={manage} />}
                     <Button
                       onClick={() => openForm(server)}
                       variant="ghost"
                       size="sm"
-                      className="text-muted-foreground hover:text-foreground"
+                      className="px-2 text-muted-foreground hover:text-foreground"
                       title={t('mcpServers.actions.edit')}
                     >
                       <Edit3 className="h-4 w-4" />
@@ -265,7 +286,7 @@ export default function McpServers({ selectedProvider, currentProjects }: McpSer
                       onClick={() => deleteServer(server)}
                       variant="ghost"
                       size="sm"
-                      className="text-red-600 hover:text-red-700"
+                      className="px-2 text-red-600 hover:text-red-700"
                       title={t('mcpServers.actions.delete')}
                     >
                       <Trash2 className="h-4 w-4" />

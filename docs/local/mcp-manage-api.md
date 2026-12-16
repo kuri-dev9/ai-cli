@@ -1,0 +1,115 @@
+# MCP 관리 API 규격 (`mcp-manage/1`)
+
+직접 만든 MCP 서버를 AI-CLI 화면에서 업데이트·재시작하고 관리 화면으로 이동하기 위한
+규격이다. MCP 표준이 아니라 우리가 정한 것이다. MCP 서버가 아래 HTTP 주소 세 개를 갖추면
+AI-CLI 에 따로 등록하지 않아도 설정 > 에이전트 > MCP 서버 카드에 단추가 생기고, 새 버전은
+사이드바에도 뜬다.
+
+## 대상
+
+- `http`·`sse` 로 등록된 서버. stdio 서버는 주소가 없어 대상이 아니다.
+- 주소가 이 컴퓨터(`127.0.0.1`, `localhost`)나 사설망(`10.*`, `172.16~31.*`, `192.168.*`,
+  `*.local`)인 서버. 외부 서버에는 요청을 보내지 않는다.
+- 주소는 MCP 주소의 앞부분(origin)에 붙는다. MCP 가 `http://127.0.0.1:20006/mcp` 면
+  `http://127.0.0.1:20006/manage/status` 다.
+
+## 1. `GET /manage/status`
+
+```json
+{
+  "protocol": "mcp-manage/1",
+  "description": "등록한 리눅스 서버에 SSH 명령을 실행하고 파일을 주고받습니다",
+  "version": "0.1.0",
+  "latest": "0.2.0",
+  "startedAt": "2026-12-16T07:29:00+09:00",
+  "adminUrl": "/ui/",
+  "actions": ["update", "restart"],
+  "state": "idle",
+  "step": null,
+  "error": null,
+  "restartRequired": false
+}
+```
+
+| 칸 | 필수 | 뜻 |
+|---|---|---|
+| `protocol` | 예 | 항상 `"mcp-manage/1"`. 다르면 지원하지 않는 서버로 본다 |
+| `version` | 예 | 지금 **돌고 있는** 버전. `0.1.0+91bedf9` 처럼 커밋을 붙여도 된다. 크기는 비교하지 않고 `latest` 와 같은지만 본다 |
+| `description` | 아니오 | 무엇을 하는 서버인지 한 줄(200자까지). 사용자가 AI-CLI 에 직접 적은 설명이 있으면 그것을 보인다 |
+| `latest` | 아니오 | 설치할 수 있는 새 버전. 없으면 `null` |
+| `startedAt` | `restart` 를 지원하면 예 | 프로세스가 뜬 시각. 재시작할 때마다 달라야 한다. 이 값이 바뀌면 재시작이 끝난 것으로 본다 |
+| `adminUrl` | 아니오 | 관리 화면. `/ui/` 처럼 상대 주소도, `http(s)://` 전체 주소도 된다 |
+| `actions` | 예 | 지원하는 작업. 없는 것은 단추가 나오지 않는다. 관리 화면만 있으면 `[]` |
+| `state` | 예 | `idle`, `updating`, `restarting`, `failed` |
+| `step` | 아니오 | `updating` 일 때 화면에 그대로 보일 단계 이름 |
+| `error` | 아니오 | `failed` 일 때 화면에 그대로 보일 이유 |
+| `updateUnavailable` | 아니오 | 지금 업데이트할 수 없는 이유. `actions` 에서 `update` 를 뺄 때 함께 보내면 화면에 보인다 |
+| `restartRequired` | 아니오 | 업데이트를 마쳤고 재시작해야 적용되면 `true` |
+
+3초 안에 답해야 한다. 새 버전 확인(git fetch, 패키지 저장소 조회)은 여기서 하지 말고,
+따로 주기적으로 확인해 둔 값을 돌려준다. AI-CLI 는 평소 5분, 작업 중에는 2초마다 묻는다.
+
+## 2. `POST /manage/update`
+
+업데이트를 **시작만 하고** 바로 `202` 로 답한다. 진행은 `status` 의 `state`·`step` 으로 알린다.
+
+- 성공하면 `state: "idle"`, `restartRequired: true`. 스스로 재시작까지 해도 된다.
+- 컨테이너를 바꾸느라 잠깐 답하지 못해도 된다. `updating` 이던 서버는 5분 동안 응답이 없어도
+  업데이트 중으로 보인다. 되돌리는 시간까지 그 안에 끝나야 한다.
+- 실패하면 원래 버전으로 되돌리고 `state: "failed"`, `error: "이유"`.
+
+## 3. `POST /manage/restart`
+
+`202` 를 **먼저 보낸 뒤** 재시작한다. 90초 안에 새 `startedAt` 으로 답하지 않으면 화면에
+"응답 없음"이 된다. launchd 처럼 꺼지면 다시 켜 주는 것이 있으면 스스로 종료하면 되고,
+없으면 자신과 떨어진 프로세스로 재시작 스크립트를 돌린다.
+
+## 거절할 때
+
+인증 키가 없거나 틀리면 `401`, 보안 조건에 어긋나면 `403`, 그 밖에는 `4xx`·`5xx` 와 `{ "error": "사람이 읽을 이유" }`. 이유는 화면에 그대로 보인다. 이미 작업
+중이면 `409`.
+
+## 보안
+
+POST 두 개는 실제로 프로그램을 바꾸고 끈다. 로컬 주소여도 **아무 웹사이트나 브라우저로
+`127.0.0.1` 에 요청을 보낼 수 있으므로** 다음을 지킨다.
+
+1. `X-MCP-Manage: 1` 헤더가 없으면 `403`. AI-CLI 는 항상 붙인다. 다른 사이트는 CORS 허락
+   없이 이 헤더를 붙일 수 없다. `/manage/*` 에는 CORS 허용 헤더를 달지 않는다.
+2. `Host` 헤더가 자기 주소(`127.0.0.1:포트`, `localhost:포트`)가 아니면 `403`.
+3. MCP 에 인증 키가 있으면 여기서도 같은 키를 검사한다. AI-CLI 는 MCP 설정에 적힌 헤더를
+   그대로 보낸다.
+4. 요청 본문에서 버전·명령·주소를 받지 않는다. 무엇을 설치할지는 서버가 스스로 정한다.
+
+## 예시 (FastAPI)
+
+```python
+import os, subprocess, sys
+from datetime import datetime, timezone
+from fastapi import APIRouter, Depends, Header, HTTPException, Request
+
+STARTED_AT = datetime.now(timezone.utc).isoformat()
+ALLOWED_HOSTS = {"127.0.0.1:20006", "localhost:20006"}
+job = {"state": "idle", "step": None, "error": None, "restartRequired": False}
+
+def guard(request: Request, x_mcp_manage: str | None = Header(None)):
+    if x_mcp_manage != "1" or request.headers.get("host") not in ALLOWED_HOSTS:
+        raise HTTPException(403)
+    # MCP 에 인증 키가 있으면 여기서 함께 검사한다.
+
+router = APIRouter(prefix="/manage", dependencies=[Depends(guard)])
+
+@router.get("/status")
+def status():
+    return {"protocol": "mcp-manage/1", "version": VERSION, "latest": cached_latest(),
+            "startedAt": STARTED_AT, "adminUrl": "/ui/", "actions": ["update", "restart"], **job}
+
+@router.post("/restart", status_code=202)
+def restart():
+    # 자신과 떨어진 프로세스라야 이 서버가 꺼진 뒤에도 끝까지 간다.
+    subprocess.Popen(["/bin/sh", "-c", "sleep 1; exec ./run.sh restart"], start_new_session=True)
+    return {"ok": True}
+```
+
+FastAPI 의 `HTTPException` 은 이유를 `detail` 에 담는다. 화면에 이유를 보이려면
+`JSONResponse({"error": "..."}, status_code=409)` 로 답한다.

@@ -7,6 +7,7 @@ import { IS_PLATFORM } from '@/shared/utils';
 import { api, readApiJson } from '@/shared/api';
 import type { AgentSdkUpdate, ReleaseInfo, ServerRestartState } from '@/shared/types';
 import { AgentSdkUpdateBanner } from '@/modules/sidebar/AgentSdkUpdateBanner';
+import { McpUpdateBanner } from '@/modules/sidebar/McpUpdateBanner';
 import { UpdateNotice } from '@/modules/sidebar/UpdateNotice';
 
 type SidebarFooterProps = {
@@ -102,6 +103,9 @@ export default function SidebarFooter({
         onRestart={serverRestart.available && !isRestarting ? () => void restartServer() : undefined}
         t={t}
       />
+
+      {/* 직접 만든 MCP 서버의 새 버전. 관리 규격을 지원하는 서버만 나온다. */}
+      <McpUpdateBanner t={t} />
 
       {(isRestarting || (restartFailure && !isRestartFailureClosed)) && (
         <div className="px-2 py-1.5">

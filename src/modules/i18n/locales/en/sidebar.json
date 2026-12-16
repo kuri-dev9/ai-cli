@@ -137,6 +137,13 @@
       "failed": "Could not restart the server",
       "failedHint": "The server is still running. Details: logs/restart.log"
     },
+    "mcp": {
+      "updating": "Updating {{name}}",
+      "restarting": "Restarting {{name}}",
+      "failed": "{{name}} failed to update",
+      "restartRequired": "{{name}} updated — restart it to apply",
+      "restart": "Restart"
+    },
     "agentSdk": {
       "available": "{{name}} is available",
       "running": "Installing {{name}}",

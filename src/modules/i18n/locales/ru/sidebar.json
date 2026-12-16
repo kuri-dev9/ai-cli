@@ -127,6 +127,13 @@
       "failed": "Не удалось перезапустить сервер",
       "failedHint": "Сервер продолжает работать. Подробности: logs/restart.log"
     },
+    "mcp": {
+      "updating": "Обновление {{name}}",
+      "restarting": "Перезапуск {{name}}",
+      "failed": "Не удалось обновить {{name}}",
+      "restartRequired": "{{name}} обновлено — перезапустите для применения",
+      "restart": "Перезапустить"
+    },
     "agentSdk": {
       "available": "Доступна версия {{name}}",
       "running": "Установка {{name}}",

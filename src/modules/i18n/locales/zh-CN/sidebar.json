@@ -127,6 +127,13 @@
       "failed": "无法重启服务器",
       "failedHint": "服务器仍在运行。详情：logs/restart.log"
     },
+    "mcp": {
+      "updating": "正在更新 {{name}}",
+      "restarting": "正在重启 {{name}}",
+      "failed": "{{name}} 更新失败",
+      "restartRequired": "{{name}} 已更新 — 重启后生效",
+      "restart": "重启"
+    },
     "agentSdk": {
       "available": "{{name}} 可更新",
       "running": "正在安装 {{name}}",

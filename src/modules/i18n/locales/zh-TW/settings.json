@@ -183,6 +183,7 @@
       "cannotChange": "編輯現有伺服器時無法變更範圍"
     },
     "fields": {
+      "description": "說明",
       "serverName": "伺服器名稱",
       "transportType": "傳輸類型",
       "command": "指令",
@@ -198,6 +199,7 @@
       "advanced": "進階設定"
     },
     "placeholders": {
+      "description": "此伺服器的用途（僅在此處顯示）",
       "serverName": "我的服務",
       "apiKey": "貼上伺服器核發的金鑰"
     },
@@ -435,6 +437,22 @@
     },
     "actions": {
       "add": "新增"
+    }
+  },
+  "mcpManage": {
+    "updateUnavailable": "無法更新：{{reason}}",
+    "version": "版本 {{version}}",
+    "latest": "新版本 {{version}}",
+    "update": "更新",
+    "restart": "重新啟動",
+    "open": "開啟管理頁面",
+    "confirmRestart": "要重新啟動 {{name}} 嗎？正在使用此伺服器的工作將會中斷。",
+    "restartRequired": "重新啟動後套用更新",
+    "state": {
+      "updating": "正在更新",
+      "restarting": "正在重新啟動",
+      "failed": "更新失敗",
+      "offline": "沒有回應"
     }
   },
   "mcpServers": {

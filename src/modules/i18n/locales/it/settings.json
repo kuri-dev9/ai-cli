@@ -182,6 +182,7 @@
       "cannotChange": "L'ambito non può essere modificato quando si modifica un server esistente"
     },
     "fields": {
+      "description": "Descrizione",
       "serverName": "Nome server",
       "transportType": "Tipo di trasporto",
       "command": "Comando",
@@ -197,6 +198,7 @@
       "advanced": "Impostazioni avanzate"
     },
     "placeholders": {
+      "description": "A cosa serve questo server (mostrato solo qui)",
       "serverName": "mio-server",
       "apiKey": "Incolla la chiave rilasciata dal server"
     },
@@ -434,6 +436,22 @@
     },
     "actions": {
       "add": "Aggiungi"
+    }
+  },
+  "mcpManage": {
+    "updateUnavailable": "Impossibile aggiornare: {{reason}}",
+    "version": "Versione {{version}}",
+    "latest": "Nuova versione {{version}}",
+    "update": "Aggiorna",
+    "restart": "Riavvia",
+    "open": "Apri amministrazione",
+    "confirmRestart": "Riavviare {{name}}? Le attività che usano questo server verranno interrotte.",
+    "restartRequired": "Riavvia per applicare l'aggiornamento",
+    "state": {
+      "updating": "Aggiornamento in corso",
+      "restarting": "Riavvio in corso",
+      "failed": "Aggiornamento non riuscito",
+      "offline": "Nessuna risposta"
     }
   },
   "mcpServers": {

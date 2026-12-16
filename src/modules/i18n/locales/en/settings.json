@@ -326,6 +326,7 @@
       "cannotChange": "Scope cannot be changed when editing an existing server"
     },
     "fields": {
+      "description": "Description",
       "serverName": "Server Name",
       "transportType": "Transport Type",
       "command": "Command",
@@ -341,6 +342,7 @@
       "advanced": "Advanced settings"
     },
     "placeholders": {
+      "description": "What this server is for (only shown here)",
       "serverName": "my-server",
       "apiKey": "Paste the key issued by the server"
     },
@@ -640,6 +642,22 @@
     },
     "actions": {
       "add": "Add"
+    }
+  },
+  "mcpManage": {
+    "updateUnavailable": "Cannot update: {{reason}}",
+    "version": "Version {{version}}",
+    "latest": "New version {{version}}",
+    "update": "Update",
+    "restart": "Restart",
+    "open": "Open admin page",
+    "confirmRestart": "Restart {{name}}? Work that is using this server will be interrupted.",
+    "restartRequired": "Restart to apply the update",
+    "state": {
+      "updating": "Updating",
+      "restarting": "Restarting",
+      "failed": "Update failed",
+      "offline": "Not responding"
     }
   },
   "mcpServers": {

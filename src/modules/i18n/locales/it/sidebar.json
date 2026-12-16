@@ -127,6 +127,13 @@
       "failed": "Impossibile riavviare il server",
       "failedHint": "Il server è ancora in esecuzione. Dettagli: logs/restart.log"
     },
+    "mcp": {
+      "updating": "Aggiornamento di {{name}}",
+      "restarting": "Riavvio di {{name}}",
+      "failed": "Aggiornamento di {{name}} non riuscito",
+      "restartRequired": "{{name}} aggiornato — riavvialo per applicarlo",
+      "restart": "Riavvia"
+    },
     "agentSdk": {
       "available": "{{name}} è disponibile",
       "running": "Installazione di {{name}}",

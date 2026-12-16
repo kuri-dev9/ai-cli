@@ -182,6 +182,7 @@
       "cannotChange": "既存のサーバーを編集する場合、スコープは変更できません"
     },
     "fields": {
+      "description": "説明",
       "serverName": "サーバー名",
       "transportType": "トランスポートの種類",
       "command": "コマンド",
@@ -197,6 +198,7 @@
       "advanced": "詳細設定"
     },
     "placeholders": {
+      "description": "このサーバーの用途（この画面にのみ表示）",
       "serverName": "my-server",
       "apiKey": "サーバーが発行したキーを貼り付けてください"
     },
@@ -434,6 +436,22 @@
     },
     "actions": {
       "add": "追加"
+    }
+  },
+  "mcpManage": {
+    "updateUnavailable": "更新できません: {{reason}}",
+    "version": "バージョン {{version}}",
+    "latest": "新しいバージョン {{version}}",
+    "update": "更新",
+    "restart": "再起動",
+    "open": "管理画面を開く",
+    "confirmRestart": "{{name}} を再起動しますか？このサーバーを使用中の作業は中断されます。",
+    "restartRequired": "再起動すると更新が適用されます",
+    "state": {
+      "updating": "更新中",
+      "restarting": "再起動中",
+      "failed": "更新失敗",
+      "offline": "応答なし"
     }
   },
   "mcpServers": {

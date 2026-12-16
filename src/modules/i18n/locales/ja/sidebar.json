@@ -126,6 +126,13 @@
       "failed": "サーバーを再起動できませんでした",
       "failedHint": "サーバーはそのまま動作しています。詳細: logs/restart.log"
     },
+    "mcp": {
+      "updating": "{{name}} を更新中",
+      "restarting": "{{name}} を再起動中",
+      "failed": "{{name}} の更新に失敗しました",
+      "restartRequired": "{{name}} を更新しました — 再起動すると適用されます",
+      "restart": "再起動"
+    },
     "agentSdk": {
       "available": "{{name}} が利用できます",
       "running": "{{name}} をインストール中",

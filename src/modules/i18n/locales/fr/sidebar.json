@@ -127,6 +127,13 @@
       "failed": "Impossible de redémarrer le serveur",
       "failedHint": "Le serveur fonctionne toujours. Détails : logs/restart.log"
     },
+    "mcp": {
+      "updating": "Mise à jour de {{name}}",
+      "restarting": "Redémarrage de {{name}}",
+      "failed": "La mise à jour de {{name}} a échoué",
+      "restartRequired": "{{name}} mis à jour — redémarrez-le pour l'appliquer",
+      "restart": "Redémarrer"
+    },
     "agentSdk": {
       "available": "{{name}} est disponible",
       "running": "Installation de {{name}}",

@@ -182,6 +182,7 @@
       "cannotChange": "Der Geltungsbereich kann beim Bearbeiten eines vorhandenen Servers nicht geändert werden"
     },
     "fields": {
+      "description": "Beschreibung",
       "serverName": "Servername",
       "transportType": "Transporttyp",
       "command": "Befehl",
@@ -197,6 +198,7 @@
       "advanced": "Erweiterte Einstellungen"
     },
     "placeholders": {
+      "description": "Wofür dieser Server da ist (nur hier angezeigt)",
       "serverName": "mein-server",
       "apiKey": "Vom Server ausgestellten Schlüssel einfügen"
     },
@@ -434,6 +436,22 @@
     },
     "actions": {
       "add": "Hinzufügen"
+    }
+  },
+  "mcpManage": {
+    "updateUnavailable": "Aktualisierung nicht möglich: {{reason}}",
+    "version": "Version {{version}}",
+    "latest": "Neue Version {{version}}",
+    "update": "Aktualisieren",
+    "restart": "Neu starten",
+    "open": "Verwaltungsseite öffnen",
+    "confirmRestart": "{{name}} neu starten? Vorgänge, die diesen Server verwenden, werden unterbrochen.",
+    "restartRequired": "Zum Anwenden der Aktualisierung neu starten",
+    "state": {
+      "updating": "Wird aktualisiert",
+      "restarting": "Wird neu gestartet",
+      "failed": "Aktualisierung fehlgeschlagen",
+      "offline": "Keine Antwort"
     }
   },
   "mcpServers": {

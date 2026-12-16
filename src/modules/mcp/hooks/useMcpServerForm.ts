@@ -12,6 +12,7 @@ import type {
   McpTransport,
   ProviderMcpServer,
 } from '@/shared/types';
+import { readMcpDescription } from '@/modules/mcp/hooks/useMcpDescriptions';
 import {
   formatKeyValueLines,
   getErrorMessage,
@@ -47,6 +48,7 @@ type MultilineFieldText = {
 
 const DEFAULT_MCP_FORM: McpFormState = {
   name: '',
+  description: '',
   scope: 'user',
   workspacePath: '',
   transport: 'stdio',
@@ -94,6 +96,7 @@ const createFormStateFromServer = (
   return {
     ...cloneDefaultForm(provider, supportedScopes, supportedTransports),
     name: server.name,
+    description: readMcpDescription(server.name),
     scope: server.scope,
     workspacePath: server.workspacePath || '',
     transport: server.transport,

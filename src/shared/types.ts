@@ -1021,9 +1021,32 @@ export type ProviderMcpServer = {
   projectDisplayName?: string;
 };
 
+/**
+ * 관리 규격(`docs/local/mcp-manage-api.md`)을 지원하는 MCP 서버의 상태. `id` 는 MCP 주소의
+ * origin 이고, `latest` 는 새 버전이 있을 때만 값이 있다.
+ */
+export type ManagedMcpServer = {
+  id: string;
+  name: string;
+  /** 서버가 알려 준 한 줄 설명. 사용자가 적은 것이 있으면 그쪽을 보인다. */
+  description?: string;
+  version: string | null;
+  latest: string | null;
+  adminUrl: string | null;
+  actions: ('update' | 'restart')[];
+  state: 'idle' | 'updating' | 'restarting' | 'failed' | 'offline';
+  step?: string;
+  error?: string;
+  /** 지금 업데이트할 수 없는 이유. 이때 `actions` 에 update 가 없다. */
+  updateUnavailable?: string;
+  restartRequired: boolean;
+};
+
 /** The complete editable state of the MCP server form, covering the structured connection fields and the raw JSON import text; convert it with createMcpPayloadFromForm before sending it to the API. */
 export type McpFormState = {
   name: string;
+  /** 화면에만 보이는 설명. CLI 설정에는 적지 않는다. */
+  description: string;
   scope: McpScope;
   workspacePath: string;
   transport: McpTransport;

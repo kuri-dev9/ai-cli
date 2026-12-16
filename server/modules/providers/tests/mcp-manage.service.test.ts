@@ -1,0 +1,127 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+
+import { createMcpManageService, listConfiguredServers } from '@/modules/providers/services/mcp-manage.service.js';
+import type { ProviderMcpServer } from '@/shared/types.js';
+
+const LOCAL = 'http://127.0.0.1:20006';
+const STATUS = {
+  protocol: 'mcp-manage/1',
+  description: ' 서버에 명령을 실행한다 ',
+  version: '0.1.0',
+  latest: '0.2.0',
+  startedAt: '2026-12-16T00:00:00Z',
+  adminUrl: '/ui/',
+  actions: ['update', 'restart', 'delete-everything'],
+  state: 'idle',
+};
+
+const server = (overrides: Partial<ProviderMcpServer> = {}): ProviderMcpServer => ({
+  provider: 'claude', name: 'eumforge', scope: 'user', transport: 'http', url: `${LOCAL}/mcp`, ...overrides,
+});
+
+function createService(servers: ProviderMcpServer[], reply: () => unknown = () => STATUS) {
+  const requests: { url: string; method?: string; headers: Record<string, string> }[] = [];
+  const clock = { now: 0 };
+  const service = createMcpManageService({
+    listServers: async () => servers,
+    request: async (url, init) => {
+      requests.push({ url, method: init.method, headers: init.headers as Record<string, string> });
+      const body = reply();
+      if (body instanceof Response) return body;
+      return new Response(JSON.stringify(body), { status: init.method === 'POST' ? 202 : 200 });
+    },
+    environment: { EUM_TOKEN: 'secret' },
+    now: () => clock.now,
+  });
+  return { service, requests, clock };
+}
+
+test('여러 CLI 에 등록된 같은 서버를 하나로 묶고, 키가 있는 설정의 헤더로 묻는다', async () => {
+  const { service, requests } = createService([server(), server({ provider: 'codex', bearerTokenEnvVar: 'EUM_TOKEN' })]);
+  assert.deepEqual(await service.listManagedServers(), [{
+    id: LOCAL, name: 'eumforge', description: '서버에 명령을 실행한다', version: '0.1.0', latest: '0.2.0', adminUrl: `${LOCAL}/ui/`,
+    actions: ['update', 'restart'], state: 'idle', step: undefined, error: undefined, updateUnavailable: undefined, restartRequired: false,
+  }]);
+  assert.equal(requests.length, 1);
+  assert.equal(requests[0]?.url, `${LOCAL}/manage/status`);
+  assert.equal(requests[0]?.headers.Authorization, 'Bearer secret');
+  assert.equal(requests[0]?.headers['X-MCP-Manage'], '1');
+});
+
+test('외부 서버와 stdio 서버에는 묻지 않고, 규격을 모르는 서버는 목록에서 뺀다', async () => {
+  const external = createService([
+    server({ url: 'https://mcp.example.com/mcp' }),
+    server({ url: 'http://127.0.0.1.example.com/mcp' }),
+    server({ transport: 'stdio', url: undefined, command: 'x' }),
+  ]);
+  assert.deepEqual(await external.service.listManagedServers(), []);
+  assert.equal(external.requests.length, 0);
+  assert.deepEqual(await createService([server()], () => new Response('Not Found', { status: 404 })).service.listManagedServers(), []);
+  assert.deepEqual(await createService([server()], () => ({ status: 'ok' })).service.listManagedServers(), []);
+});
+
+test('관리 화면 주소는 http(s) 만 받는다', async () => {
+  const { service } = createService([server()], () => ({ ...STATUS, adminUrl: 'javascript:alert(1)' }));
+  assert.equal((await service.listManagedServers())[0]?.adminUrl, null);
+});
+
+test('등록되지 않은 주소나 지원하지 않는 작업은 요청을 보내지 않는다', async () => {
+  const { service, requests } = createService([server()], () => ({ ...STATUS, actions: ['restart'] }));
+  await service.listManagedServers();
+  await assert.rejects(service.runAction('http://127.0.0.1:1', 'restart'), { code: 'MCP_MANAGE_UNSUPPORTED' });
+  await assert.rejects(service.runAction(LOCAL, 'update'), { code: 'MCP_MANAGE_UNSUPPORTED' });
+  assert.equal(requests.filter(({ method }) => method === 'POST').length, 0);
+});
+
+test('재시작은 시작 시각이 바뀔 때까지 재시작 중이고, 오래 안 돌아오면 응답 없음이다', async () => {
+  let reply: () => unknown = () => STATUS;
+  const { service, clock } = createService([server()], () => reply());
+  const readState = async () => (await service.listManagedServers())[0]?.state;
+  await service.listManagedServers();
+  await service.runAction(LOCAL, 'restart');
+  assert.equal(await readState(), 'restarting');
+  reply = () => { throw new Error('ECONNREFUSED'); };
+  assert.equal(await readState(), 'restarting');
+  clock.now = 10 * 60_000;
+  assert.equal(await readState(), 'offline');
+  reply = () => ({ ...STATUS, version: '0.2.0', startedAt: '2026-12-16T01:00:00Z' });
+  assert.equal(await readState(), 'idle');
+  assert.equal((await service.listManagedServers())[0]?.latest, null);
+});
+
+test('서버가 거절하면 그 이유를 그대로 알린다', async () => {
+  let reply: () => unknown = () => STATUS;
+  const { service } = createService([server()], () => reply());
+  await service.listManagedServers();
+  reply = () => new Response(JSON.stringify({ error: '이미 업데이트 중입니다' }), { status: 409 });
+  await assert.rejects(service.runAction(LOCAL, 'update'), { message: '이미 업데이트 중입니다' });
+});
+
+test('업데이트하느라 잠깐 끊긴 서버는 업데이트 중이고, 오래 끊기면 응답 없음이다', async () => {
+  let reply: () => unknown = () => ({ ...STATUS, state: 'updating', step: '컨테이너 교체' });
+  const { service, clock } = createService([server()], () => reply());
+  await service.listManagedServers();
+  reply = () => { throw new Error('ECONNREFUSED'); };
+  clock.now = 4 * 60_000;
+  assert.equal((await service.listManagedServers())[0]?.state, 'updating');
+  clock.now = 6 * 60_000;
+  assert.equal((await service.listManagedServers())[0]?.state, 'offline');
+});
+
+test('업데이트할 수 없는 이유를 그대로 넘긴다', async () => {
+  const { service } = createService([server()], () => ({ ...STATUS, actions: ['restart'], updateUnavailable: '도우미가 꺼져 있습니다' }));
+  assert.equal((await service.listManagedServers())[0]?.updateUnavailable, '도우미가 꺼져 있습니다');
+});
+
+test('한 프로젝트에만 등록한 서버도 찾고, 읽지 못한 설정은 건너뛴다', async () => {
+  const servers = await listConfiguredServers([{
+    listServersForScope: async (scope, options) => {
+      if (scope === 'user') return [server()];
+      if (scope === 'local' && options?.workspacePath === '/sori') return [server({ name: 'soriforge', scope, url: 'http://127.0.0.1:8010/mcp' })];
+      if (options?.workspacePath === '/broken') throw new Error('깨진 설정');
+      return [];
+    },
+  }], ['/broken', '/sori']);
+  assert.deepEqual(servers.map(({ name }) => name), ['eumforge', 'soriforge']);
+});

@@ -11,6 +11,7 @@ import {
   isMcpScope,
   isMcpTransport,
 } from '@/modules/mcp/utils/mcpFormatting';
+import { writeMcpDescription } from '@/modules/mcp/hooks/useMcpDescriptions';
 
 type GlobalMcpServerResult = {
   provider: McpProvider;
@@ -439,6 +440,8 @@ export function useMcpServers({ selectedProvider, currentProjects }: UseMcpServe
       if (serverBeingEdited && didServerIdentityChange(serverBeingEdited, payload)) {
         await deleteProviderServer(selectedProvider, serverBeingEdited);
       }
+      // 새로 추가하며 비워 두면, 다른 CLI 에 등록된 같은 서버에 적어 둔 설명을 지우지 않는다.
+      if (serverBeingEdited || formData.description.trim()) writeMcpDescription(payload.name, formData.description);
 
       mcpServersCache.delete(cacheKey);
       await refreshServers({ force: true });
@@ -469,6 +472,7 @@ export function useMcpServers({ selectedProvider, currentProjects }: UseMcpServe
       // The global endpoint updates every provider, so clear every provider
       // cache entry instead of only the currently visible provider tab.
       const results = await saveGlobalServer(payload);
+      if (formData.description.trim()) writeMcpDescription(payload.name, formData.description);
       mcpServersCache.clear();
       await refreshServers({ force: true });
 

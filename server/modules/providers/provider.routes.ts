@@ -8,6 +8,7 @@ import { claudeUsageService } from '@/modules/providers/services/claude-usage.se
 import { providerAuthService } from '@/modules/providers/services/provider-auth.service.js';
 import { providerCapabilitiesService } from '@/modules/providers/services/provider-capabilities.service.js';
 import { mcpConnectionTestService } from '@/modules/providers/services/mcp-connection-test.service.js';
+import { mcpManageService } from '@/modules/providers/services/mcp-manage.service.js';
 import { providerMcpService } from '@/modules/providers/services/mcp.service.js';
 import { providerModelsService } from '@/modules/providers/services/provider-models.service.js';
 import { providerTokenUsageService } from '@/modules/providers/services/provider-token-usage.service.js';
@@ -806,6 +807,30 @@ router.post(
     const input = await resolveMcpTestInput(provider, req.body);
     const result = await mcpConnectionTestService.testConnection(input);
     res.json(createApiSuccessResponse({ provider, result }));
+  }),
+);
+
+/** 관리 규격(docs/local/mcp-manage-api.md)을 지원하는 MCP 서버의 버전·상태·관리 화면 주소. */
+router.get(
+  '/mcp/managed',
+  asyncHandler(async (_req: Request, res: Response) => {
+    res.json(createApiSuccessResponse({ servers: await mcpManageService.listManagedServers() }));
+  }),
+);
+
+router.post(
+  '/mcp/managed/:action',
+  asyncHandler(async (req: Request, res: Response) => {
+    const { action } = req.params;
+    const id = readOptionalQueryString((req.body as { id?: unknown } | undefined)?.id);
+    if ((action !== 'update' && action !== 'restart') || !id) {
+      throw new AppError('id 와 작업(update 또는 restart)이 필요합니다', {
+        code: 'INVALID_MCP_MANAGE_REQUEST',
+        statusCode: 400,
+      });
+    }
+    await mcpManageService.runAction(id, action);
+    res.status(202).json(createApiSuccessResponse({}));
   }),
 );
 

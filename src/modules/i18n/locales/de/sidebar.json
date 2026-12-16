@@ -127,6 +127,13 @@
       "failed": "Server konnte nicht neu gestartet werden",
       "failedHint": "Der Server läuft weiter. Details: logs/restart.log"
     },
+    "mcp": {
+      "updating": "{{name}} wird aktualisiert",
+      "restarting": "{{name}} wird neu gestartet",
+      "failed": "{{name}} konnte nicht aktualisiert werden",
+      "restartRequired": "{{name}} aktualisiert – zum Anwenden neu starten",
+      "restart": "Neu starten"
+    },
     "agentSdk": {
       "available": "{{name}} ist verfügbar",
       "running": "{{name}} wird installiert",

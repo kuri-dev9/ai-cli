@@ -127,6 +127,13 @@
       "failed": "Sunucu yeniden başlatılamadı",
       "failedHint": "Sunucu çalışmaya devam ediyor. Ayrıntılar: logs/restart.log"
     },
+    "mcp": {
+      "updating": "{{name}} güncelleniyor",
+      "restarting": "{{name}} yeniden başlatılıyor",
+      "failed": "{{name}} güncellenemedi",
+      "restartRequired": "{{name}} güncellendi — uygulamak için yeniden başlatın",
+      "restart": "Yeniden başlat"
+    },
     "agentSdk": {
       "available": "{{name}} kullanılabilir",
       "running": "{{name}} yükleniyor",

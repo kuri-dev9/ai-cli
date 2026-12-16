@@ -208,6 +208,7 @@
       "cannotChange": "El ámbito no se puede cambiar al editar un servidor existente"
     },
     "fields": {
+      "description": "Descripción",
       "serverName": "Nombre del servidor",
       "transportType": "Tipo de transporte",
       "command": "Comando",
@@ -223,6 +224,7 @@
       "advanced": "Configuración avanzada"
     },
     "placeholders": {
+      "description": "Para qué sirve este servidor (solo se muestra aquí)",
       "serverName": "mi-servidor",
       "apiKey": "Pega la clave emitida por el servidor"
     },
@@ -463,6 +465,22 @@
     },
     "actions": {
       "add": "Añadir"
+    }
+  },
+  "mcpManage": {
+    "updateUnavailable": "No se puede actualizar: {{reason}}",
+    "version": "Versión {{version}}",
+    "latest": "Nueva versión {{version}}",
+    "update": "Actualizar",
+    "restart": "Reiniciar",
+    "open": "Abrir administración",
+    "confirmRestart": "¿Reiniciar {{name}}? Se interrumpirá el trabajo que use este servidor.",
+    "restartRequired": "Reinicia para aplicar la actualización",
+    "state": {
+      "updating": "Actualizando",
+      "restarting": "Reiniciando",
+      "failed": "Error al actualizar",
+      "offline": "Sin respuesta"
     }
   },
   "mcpServers": {

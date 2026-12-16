@@ -182,6 +182,7 @@
       "cannotChange": "La portée ne peut pas être modifiée lors de la modification d'un serveur existant"
     },
     "fields": {
+      "description": "Description",
       "serverName": "Nom du serveur",
       "transportType": "Type de transport",
       "command": "Commande",
@@ -197,6 +198,7 @@
       "advanced": "Paramètres avancés"
     },
     "placeholders": {
+      "description": "À quoi sert ce serveur (affiché uniquement ici)",
       "serverName": "mon-serveur",
       "apiKey": "Collez la clé fournie par le serveur"
     },
@@ -437,6 +439,22 @@
     },
     "actions": {
       "add": "Ajouter"
+    }
+  },
+  "mcpManage": {
+    "updateUnavailable": "Mise à jour impossible : {{reason}}",
+    "version": "Version {{version}}",
+    "latest": "Nouvelle version {{version}}",
+    "update": "Mettre à jour",
+    "restart": "Redémarrer",
+    "open": "Ouvrir l'administration",
+    "confirmRestart": "Redémarrer {{name}} ? Les tâches qui utilisent ce serveur seront interrompues.",
+    "restartRequired": "Redémarrez pour appliquer la mise à jour",
+    "state": {
+      "updating": "Mise à jour en cours",
+      "restarting": "Redémarrage en cours",
+      "failed": "Échec de la mise à jour",
+      "offline": "Aucune réponse"
     }
   },
   "mcpServers": {

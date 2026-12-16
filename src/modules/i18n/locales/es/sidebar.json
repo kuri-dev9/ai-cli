@@ -127,6 +127,13 @@
       "failed": "No se pudo reiniciar el servidor",
       "failedHint": "El servidor sigue funcionando. Detalles: logs/restart.log"
     },
+    "mcp": {
+      "updating": "Actualizando {{name}}",
+      "restarting": "Reiniciando {{name}}",
+      "failed": "No se pudo actualizar {{name}}",
+      "restartRequired": "{{name}} actualizado — reinícialo para aplicarlo",
+      "restart": "Reiniciar"
+    },
     "agentSdk": {
       "available": "{{name}} está disponible",
       "running": "Instalando {{name}}",
