@@ -4,8 +4,8 @@
 #
 #   ./run.sh              서버를 켠다 (watchdog 포함)
 #   ./run.sh stop         끈다
-#   ./run.sh restart      에이전트 SDK 새 버전을 적용하고, 빌드하고 껐다 켠다
-#   ./run.sh restart -n   빌드 없이 껐다 켠다 (SDK 적용은 한다)
+#   ./run.sh restart      빌드하고 껐다 켠다
+#   ./run.sh restart -n   빌드 없이 껐다 켠다
 #   ./run.sh build        빌드만 한다
 #   ./run.sh status       상태를 본다
 #   ./run.sh logs         로그를 따라 본다 (Ctrl+C 로 빠져나옴)
@@ -71,14 +71,12 @@ cmd_build() {
   return 1
 }
 
-# 에이전트 SDK(Codex·Claude) 새 버전이 있으면 설치하고 검사한다. 검사에
-# 실패하면 스크립트가 원래 버전으로 되돌리므로, 여기서는 기동을 막지 않는다.
-# 재시작 때만 부른다. 검사가 몇 분 걸려 빌드처럼 끄기 전에 하는데, 그 사이에
-# 새로 시작되는 턴은 새 버전 실행 파일로 돈다 — 이미 돌고 있는 턴은 그대로다.
-cmd_update_agent_sdks() {
-  ensure_dirs
-  info "에이전트 SDK 새 버전을 확인합니다"
-  (cd "$PROJECT_ROOT" && node scripts/agent-sdk-update.mjs apply) 2>&1 | tee -a "$BUILD_LOG" | grep -E '^\[agent-sdk-(update|smoke)\]' | sed 's/^/  /'
+# 화면에서 시작한 에이전트 SDK 설치가 돌고 있으면 재시작을 미룬다. 설치 중에는
+# node_modules 가 반쯤 바뀌어 있어, 그때 빌드하거나 켜면 깨진 채로 올라온다.
+ensure_no_sdk_update() {
+  (cd "$PROJECT_ROOT" && node scripts/agent-sdk-update.mjs running) || return 0
+  fail "에이전트 SDK 를 설치하고 있습니다. 화면에서 끝난 것을 보고 다시 재시작해 주세요"
+  return 1
 }
 
 cmd_start() {
@@ -259,10 +257,9 @@ case "${1:-start}" in
   stop)       cmd_stop ;;
   # 빌드를 끄기 전에 한다. 먼저 껐다가 빌드가 깨지면 서버가 내려간 채로
   # 남는다 — 고치는 동안 아무도 쓸 수 없게 되는 것이 가장 나쁜 결과다.
-  # 검사(타입·테스트)가 길어 그동안 서버가 내려가 있지 않도록, 빌드처럼 끄기
-  # 전에 해 두고 실패하면 되돌린다.
+  # 에이전트 SDK 새 버전은 여기서 넣지 않는다. 사이드바의 새 버전 상자에서 한다.
   restart)
-    cmd_update_agent_sdks
+    ensure_no_sdk_update || exit 1
     case "${2:-}" in
       -n|--no-build) ;;
       *) cmd_build || exit 1 ;;

@@ -118,8 +118,31 @@
   },
   "version": {
     "updateAvailable": "Güncelleme mevcut",
-    "agentSdkUpdate": "Yeni {{list}} sürümü — uygulamak için sunucuyu yeniden başlatın",
-    "agentSdkUpdateFailed": "{{list}} mevcut — kontroller başarısız olduğu için bekletildi. Sonraki yeniden başlatmada tekrar denenecek",
+    "restart": {
+      "action": "Sunucuyu yeniden başlat",
+      "confirm": "AI-CLI sunucusu yeniden başlatılsın mı? Önce derlenir, sonra yeniden başlatılır.",
+      "confirmBusy": "Devam eden {{count}} konuşma kesilecek. Sunucu yine de yeniden başlatılsın mı?",
+      "running": "Sunucu yeniden başlatılıyor",
+      "runningHint": "Derleme bitince bağlantı kısa süre kesilir ve yeniden kurulur",
+      "failed": "Sunucu yeniden başlatılamadı",
+      "failedHint": "Sunucu çalışmaya devam ediyor. Ayrıntılar: logs/restart.log"
+    },
+    "agentSdk": {
+      "available": "{{name}} kullanılabilir",
+      "running": "{{name}} yükleniyor",
+      "failed": "{{name}} yüklenemedi ve önceki sürüme dönüldü",
+      "applied": "{{name}} yüklendi — uygulamak için sunucuyu yeniden başlatın",
+      "install": "Güncelle",
+      "retry": "Yeniden dene",
+      "skip": "Bu sürümü atla",
+      "close": "Kapat",
+      "steps": {
+        "install": "İndiriliyor",
+        "check": "Denetimler çalışıyor (birkaç dakika sürer)",
+        "smoke": "Gerçek bir deneme çağrısı yapılıyor",
+        "restore": "Önceki sürüm geri yükleniyor"
+      }
+    },
     "restartRequired": "Güncelleme yüklendi — uygulamak için sunucuyu yeniden başlatın"
   },
   "search": {

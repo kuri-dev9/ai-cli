@@ -118,8 +118,31 @@
   },
   "version": {
     "updateAvailable": "Update verfügbar",
-    "agentSdkUpdate": "Neue Version: {{list}} – zum Anwenden Server neu starten",
-    "agentSdkUpdateFailed": "{{list}} verfügbar — nach fehlgeschlagener Prüfung zurückgestellt. Neuer Versuch beim nächsten Neustart",
+    "restart": {
+      "action": "Server neu starten",
+      "confirm": "AI-CLI-Server neu starten? Er wird zuerst gebaut und dann neu gestartet.",
+      "confirmBusy": "{{count}} laufende Unterhaltung(en) werden unterbrochen. Server trotzdem neu starten?",
+      "running": "Server wird neu gestartet",
+      "runningHint": "Nach dem Build wird die Verbindung kurz getrennt und wiederhergestellt",
+      "failed": "Server konnte nicht neu gestartet werden",
+      "failedHint": "Der Server läuft weiter. Details: logs/restart.log"
+    },
+    "agentSdk": {
+      "available": "{{name}} ist verfügbar",
+      "running": "{{name}} wird installiert",
+      "failed": "{{name}} konnte nicht installiert werden, die vorherige Version wurde wiederhergestellt",
+      "applied": "{{name}} installiert – zum Anwenden Server neu starten",
+      "install": "Aktualisieren",
+      "retry": "Erneut versuchen",
+      "skip": "Diese Version überspringen",
+      "close": "Schließen",
+      "steps": {
+        "install": "Wird heruntergeladen",
+        "check": "Prüfungen laufen (dauert einige Minuten)",
+        "smoke": "Echter Testaufruf läuft",
+        "restore": "Vorherige Version wird wiederhergestellt"
+      }
+    },
     "restartRequired": "Update installiert – zum Anwenden Server neu starten"
   },
   "search": {

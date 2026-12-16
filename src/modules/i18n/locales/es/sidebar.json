@@ -118,8 +118,31 @@
   },
   "version": {
     "updateAvailable": "Actualización disponible",
-    "agentSdkUpdate": "Nueva versión de {{list}} — reinicia el servidor para aplicarla",
-    "agentSdkUpdateFailed": "{{list}} disponible — en espera tras fallar las comprobaciones. Se reintentará en el próximo reinicio",
+    "restart": {
+      "action": "Reiniciar servidor",
+      "confirm": "¿Reiniciar el servidor de AI-CLI? Primero compila y luego se reinicia.",
+      "confirmBusy": "Se interrumpirán {{count}} conversaciones en curso. ¿Reiniciar el servidor de todos modos?",
+      "running": "Reiniciando el servidor",
+      "runningHint": "Al terminar la compilación se desconecta un momento y se vuelve a conectar",
+      "failed": "No se pudo reiniciar el servidor",
+      "failedHint": "El servidor sigue funcionando. Detalles: logs/restart.log"
+    },
+    "agentSdk": {
+      "available": "{{name}} está disponible",
+      "running": "Instalando {{name}}",
+      "failed": "No se pudo instalar {{name}} y se restauró la versión anterior",
+      "applied": "{{name}} instalado — reinicia el servidor para aplicarlo",
+      "install": "Actualizar",
+      "retry": "Reintentar",
+      "skip": "Omitir esta versión",
+      "close": "Cerrar",
+      "steps": {
+        "install": "Descargando",
+        "check": "Ejecutando comprobaciones (tarda unos minutos)",
+        "smoke": "Haciendo una llamada de prueba real",
+        "restore": "Restaurando la versión anterior"
+      }
+    },
     "restartRequired": "Actualización instalada — reinicia el servidor para aplicarla"
   },
   "search": {

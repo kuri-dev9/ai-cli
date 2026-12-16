@@ -117,8 +117,31 @@
   },
   "version": {
     "updateAvailable": "有可用更新",
-    "agentSdkUpdate": "{{list}} 有新版本 — 重新啟動伺服器後套用",
-    "agentSdkUpdateFailed": "{{list}} 有新版本 — 安裝檢查未通過，已暫緩。下次重新啟動時會重試",
+    "restart": {
+      "action": "重新啟動伺服器",
+      "confirm": "要重新啟動 AI-CLI 伺服器嗎？會先建置再重新啟動。",
+      "confirmBusy": "{{count}} 個進行中的對話將會中斷。仍要重新啟動伺服器嗎？",
+      "running": "正在重新啟動伺服器",
+      "runningHint": "建置完成後會短暫中斷，然後重新連線",
+      "failed": "無法重新啟動伺服器",
+      "failedHint": "伺服器仍在執行。詳情：logs/restart.log"
+    },
+    "agentSdk": {
+      "available": "{{name}} 可更新",
+      "running": "正在安裝 {{name}}",
+      "failed": "{{name}} 安裝失敗，已還原至原版本",
+      "applied": "{{name}} 已安裝 — 重新啟動伺服器後套用",
+      "install": "更新",
+      "retry": "重試",
+      "skip": "略過此版本",
+      "close": "關閉",
+      "steps": {
+        "install": "正在下載",
+        "check": "正在檢查（需要幾分鐘）",
+        "smoke": "正在進行實際呼叫測試",
+        "restore": "正在還原原版本"
+      }
+    },
     "restartRequired": "已安裝更新 — 請重新啟動伺服器以套用"
   },
   "search": {

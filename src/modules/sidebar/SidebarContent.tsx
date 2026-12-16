@@ -3,8 +3,7 @@ import { Activity, Archive, Folder, MessageSquare, RotateCcw, Search, Trash2 } f
 import type { TFunction } from 'i18next';
 
 import { LLMProviderLogo, ScrollArea } from '@/shared/ui';
-import type { ArchivedProjectListItem, ArchivedSessionListItem, ConversationSearchResults, Project, RecentConversationListItem, ReleaseInfo, SearchProgress, SidebarProjectListProps, SidebarSearchMode } from '@/shared/types';
-import type { AgentSdkUpdate } from '@/shared/hooks/useVersionCheck';
+import type { AgentSdkUpdate, ArchivedProjectListItem, ArchivedSessionListItem, ConversationSearchResults, Project, RecentConversationListItem, ReleaseInfo, SearchProgress, ServerRestartState, SidebarProjectListProps, SidebarSearchMode } from '@/shared/types';
 import { formatCompactAge } from '@/modules/sidebar/utils/sidebarProjectFormatting';
 import SidebarFooter from '@/modules/sidebar/SidebarFooter';
 import SidebarHeader from '@/modules/sidebar/SidebarHeader';
@@ -122,6 +121,9 @@ type SidebarContentProps = {
   updateAvailable: boolean;
   restartRequired: boolean;
   agentSdkUpdates: AgentSdkUpdate[];
+  serverRestart: ServerRestartState;
+  busySessionCount: number;
+  onSystemStateChanged: () => Promise<void>;
   releaseInfo: ReleaseInfo | null;
   latestVersion: string | null;
   currentVersion: string;
@@ -170,6 +172,9 @@ export default function SidebarContent({
   updateAvailable,
   restartRequired,
   agentSdkUpdates,
+  serverRestart,
+  busySessionCount,
+  onSystemStateChanged,
   releaseInfo,
   latestVersion,
   currentVersion,
@@ -695,6 +700,9 @@ export default function SidebarContent({
           updateAvailable={updateAvailable}
           restartRequired={restartRequired}
           agentSdkUpdates={agentSdkUpdates}
+          serverRestart={serverRestart}
+          busySessionCount={busySessionCount}
+          onSystemStateChanged={onSystemStateChanged}
           releaseInfo={releaseInfo}
           latestVersion={latestVersion}
           currentVersion={currentVersion}

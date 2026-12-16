@@ -757,6 +757,10 @@ export const api = {
 
   system: {
     update: () => post('/api/system/update'),
+    // 설치는 시작만 하고 돌아온다. 진행은 `/health` 의 agentSdkUpdates 로 본다.
+    updateAgentSdk: (names: string[]) => post('/api/system/agent-sdk/update', { names }),
+    restart: () => post('/api/system/restart'),
+    skipAgentSdk: (names: string[]) => post('/api/system/agent-sdk/skip', { names }),
   },
 };
 

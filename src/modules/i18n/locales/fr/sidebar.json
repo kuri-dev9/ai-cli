@@ -118,8 +118,31 @@
   },
   "version": {
     "updateAvailable": "Mise à jour disponible",
-    "agentSdkUpdate": "Nouvelle version de {{list}} — redémarrez le serveur pour l'appliquer",
-    "agentSdkUpdateFailed": "{{list}} disponible — mise en attente après l'échec des vérifications. Nouvel essai au prochain redémarrage",
+    "restart": {
+      "action": "Redémarrer le serveur",
+      "confirm": "Redémarrer le serveur AI-CLI ? Il est d'abord compilé, puis redémarré.",
+      "confirmBusy": "{{count}} conversation(s) en cours seront interrompues. Redémarrer quand même le serveur ?",
+      "running": "Redémarrage du serveur",
+      "runningHint": "Une fois la compilation terminée, la connexion est brièvement coupée puis rétablie",
+      "failed": "Impossible de redémarrer le serveur",
+      "failedHint": "Le serveur fonctionne toujours. Détails : logs/restart.log"
+    },
+    "agentSdk": {
+      "available": "{{name}} est disponible",
+      "running": "Installation de {{name}}",
+      "failed": "L'installation de {{name}} a échoué, la version précédente a été rétablie",
+      "applied": "{{name}} installé — redémarrez le serveur pour l'appliquer",
+      "install": "Mettre à jour",
+      "retry": "Réessayer",
+      "skip": "Ignorer cette version",
+      "close": "Fermer",
+      "steps": {
+        "install": "Téléchargement en cours",
+        "check": "Vérifications en cours (quelques minutes)",
+        "smoke": "Appel de test réel en cours",
+        "restore": "Rétablissement de la version précédente"
+      }
+    },
     "restartRequired": "Mise à jour installée — redémarrez le serveur pour l'appliquer"
   },
   "search": {

@@ -162,6 +162,27 @@ export type ReleaseInfo = {
   publishedAt: string;
 };
 
+/**
+ * 에이전트 SDK 새 버전 하나(`/health` 의 `agentSdkUpdates`). 사이드바 상자가 상태에 따라
+ * 설치·건너뛰기 단추, 진행 단계, 실패 이유, 재시작 안내를 보여준다.
+ */
+export type AgentSdkUpdate = {
+  name: string;
+  installed: string | null;
+  latest: string;
+  status: 'available' | 'running' | 'failed' | 'applied';
+  /** `running` 일 때 지금 단계. */
+  step?: string;
+  /** `failed` 일 때 이유. */
+  reason?: string;
+};
+
+/** 화면에서 서버를 재시작할 수 있는지와 진행 상태(`/health` 의 `serverRestart`). */
+export type ServerRestartState = {
+  available: boolean;
+  status: 'idle' | 'running' | 'failed';
+};
+
 /** How this CloudCLI install was obtained; decides whether the UI offers a self-update action. */
 export type InstallMode = 'git' | 'npm';
 

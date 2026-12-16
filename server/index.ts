@@ -91,17 +91,22 @@ const RUNNING_VERSION = (() => {
         return null;
     }
 })();
+// 에이전트 SDK 새 버전과 설치 진행. 설치 시각이 서버가 뜬 시각보다 뒤면, 이 서버는
+// 아직 예전 SDK 를 쓰고 있다.
+const readAgentSdkUpdates = createAgentSdkUpdateReader(agentSdkUpdateStateFile(APP_ROOT), {
+    serverStartedAt: Date.now() - process.uptime() * 1000,
+});
 // 열어 둔 탭이 `/health` 로 받아 가는 값. 자기가 돌리고 있는 번들과 다르면
 // 그 탭은 다시 빌드되기 전의 코드를 돌리고 있다는 뜻이다.
-const readAgentSdkUpdates = createAgentSdkUpdateReader(agentSdkUpdateStateFile(APP_ROOT));
 const readFrontendBuildId = createFrontendBuildIdReader(
     path.join(APP_ROOT, 'dist', 'index.html'),
 );
 
-const systemRoutes = createSystemModule({
+const { router: systemRoutes, readServerRestart } = createSystemModule({
     appRoot: APP_ROOT,
     installMode,
     isPlatform: IS_PLATFORM,
+    readAgentSdkUpdates,
 });
 console.log('SERVER_PORT from env:', process.env.SERVER_PORT);
 
@@ -203,8 +208,10 @@ app.get('/health', (req, res) => {
         // 열려 있는 탭이 자기가 돌리고 있는 번들과 견줘 보는 값. 다르면 그 탭은
         // 다시 빌드되기 전의 코드를 돌리고 있다는 뜻이라 스스로 새로고침한다.
         frontendBuildId: readFrontendBuildId(),
-        // 재시작하면 적용될 에이전트 SDK 새 버전. 화면이 재시작을 권한다.
-        agentSdkUpdates: readAgentSdkUpdates()
+        // 에이전트 SDK 새 버전과 설치 상태. 사이드바 상자가 이것을 보고 그린다.
+        agentSdkUpdates: readAgentSdkUpdates(),
+        // 화면에서 이 서버를 재시작할 수 있는지와 진행 상태.
+        serverRestart: readServerRestart()
     });
 });
 

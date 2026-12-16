@@ -1704,3 +1704,38 @@ export type RoomDetail = {
   hasOlderMessages: boolean;
   state: RoomRuntimeState;
 };
+
+//----------------- AGENT SDK UPDATES ------------
+
+/**
+ * 화면에 보여줄 에이전트 SDK 새 버전 하나. 기록은 `scripts/agent-sdk-update.mjs` 가
+ * `.run/agent-sdk-update.json` 에 남기고, 서버는 읽기만 한다.
+ *
+ * - `available`: 설치할 수 있다
+ * - `running`: 설치·검사 중이다. `step` 이 지금 단계다
+ * - `failed`: 검사에 실패해 원래 버전으로 되돌렸다. `reason` 이 이유다
+ * - `applied`: 설치를 마쳤지만 이 서버는 아직 예전 코드를 쓴다. 재시작하면 사라진다
+ */
+export type AgentSdkUpdate = {
+  name: string;
+  installed: string | null;
+  latest: string;
+  status: 'available' | 'running' | 'failed' | 'applied';
+  step?: string;
+  reason?: string;
+};
+
+// ---------------------------
+
+//----------------- SERVER RESTART ------------
+
+/**
+ * 화면에서 이 서버를 재시작할 수 있는지와 진행 상태. `/health` 로 나간다. 성공하면 새
+ * 서버가 `idle` 로 답하고, `failed` 는 빌드가 깨져 예전 서버가 남은 경우다.
+ */
+export type ServerRestartState = {
+  available: boolean;
+  status: 'idle' | 'running' | 'failed';
+};
+
+// ---------------------------

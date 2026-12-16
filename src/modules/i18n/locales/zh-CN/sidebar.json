@@ -118,8 +118,31 @@
   },
   "version": {
     "updateAvailable": "有可用更新",
-    "agentSdkUpdate": "{{list}} 有新版本 — 重启服务器后生效",
-    "agentSdkUpdateFailed": "{{list}} 有新版本 — 安装检查未通过，已暂缓。下次重启时会重试",
+    "restart": {
+      "action": "重启服务器",
+      "confirm": "要重启 AI-CLI 服务器吗？会先构建再重启。",
+      "confirmBusy": "{{count}} 个进行中的对话将被中断。仍要重启服务器吗？",
+      "running": "正在重启服务器",
+      "runningHint": "构建完成后会短暂断开，然后重新连接",
+      "failed": "无法重启服务器",
+      "failedHint": "服务器仍在运行。详情：logs/restart.log"
+    },
+    "agentSdk": {
+      "available": "{{name}} 可更新",
+      "running": "正在安装 {{name}}",
+      "failed": "{{name}} 安装失败，已恢复到原版本",
+      "applied": "{{name}} 已安装 — 重启服务器后生效",
+      "install": "更新",
+      "retry": "重试",
+      "skip": "跳过此版本",
+      "close": "关闭",
+      "steps": {
+        "install": "正在下载",
+        "check": "正在检查（需要几分钟）",
+        "smoke": "正在进行实际调用测试",
+        "restore": "正在恢复原版本"
+      }
+    },
     "restartRequired": "已安装更新 — 请重启服务器以生效"
   },
   "search": {

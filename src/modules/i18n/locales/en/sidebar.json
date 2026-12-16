@@ -128,8 +128,31 @@
   },
   "version": {
     "updateAvailable": "Update available",
-    "agentSdkUpdate": "New {{list}} — restart the server to apply",
-    "agentSdkUpdateFailed": "{{list}} available — held back after failing the install checks. Will retry on next restart",
+    "restart": {
+      "action": "Restart server",
+      "confirm": "Restart the AI-CLI server? It rebuilds first, then restarts.",
+      "confirmBusy": "{{count}} running conversation(s) will be interrupted. Restart the server anyway?",
+      "running": "Restarting the server",
+      "runningHint": "It disconnects briefly once the build is done, then reconnects",
+      "failed": "Could not restart the server",
+      "failedHint": "The server is still running. Details: logs/restart.log"
+    },
+    "agentSdk": {
+      "available": "{{name}} is available",
+      "running": "Installing {{name}}",
+      "failed": "{{name}} failed to install and was rolled back",
+      "applied": "{{name}} installed — restart the server to apply",
+      "install": "Update",
+      "retry": "Try again",
+      "skip": "Skip this version",
+      "close": "Close",
+      "steps": {
+        "install": "Downloading",
+        "check": "Running checks (takes a few minutes)",
+        "smoke": "Making a real test call",
+        "restore": "Restoring the previous version"
+      }
+    },
     "restartRequired": "Update installed — restart the server to apply"
   },
   "search": {

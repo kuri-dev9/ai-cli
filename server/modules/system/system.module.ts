@@ -1,8 +1,14 @@
+import fs from 'node:fs';
 import os from 'node:os';
+import path from 'node:path';
 
 import spawn from 'cross-spawn';
 import type { Router } from 'express';
 
+import type { AgentSdkUpdate, ServerRestartState } from '@/shared/types.js';
+
+import { createAgentSdkUpdateService } from './agent-sdk-update.service.js';
+import { createServerRestartService } from './server-restart.service.js';
 import { createSystemRouter } from './system.routes.js';
 import { createSystemUpdateService } from './system.service.js';
 
@@ -10,6 +16,7 @@ type SystemModuleOptions = {
   appRoot: string;
   installMode: 'git' | 'npm';
   isPlatform: boolean;
+  readAgentSdkUpdates: () => AgentSdkUpdate[];
 };
 
 function runShellCommand(
@@ -45,10 +52,81 @@ function runShellCommand(
 }
 
 /**
+ * 서버가 `.env` 에서 읽어 올린 값을 뺀 환경. 그대로 물려주면 검사로 도는 서버 테스트가
+ * 실제 DB·포트·텔레그램 봇을 쓰고, 재시작한 서버는 고친 `.env` 대신 예전 값을 쓴다.
+ */
+function buildChildEnvironment(appRoot: string): NodeJS.ProcessEnv {
+  const environment = { ...process.env };
+  try {
+    for (const line of fs.readFileSync(path.join(appRoot, '.env'), 'utf8').split('\n')) {
+      const [key] = line.trim().split('=');
+      if (key && !key.startsWith('#')) delete environment[key];
+    }
+  } catch {
+    // .env 가 없으면 서버가 올려 둔 값도 없다.
+  }
+  return environment;
+}
+
+/**
+ * 서버와 떨어진 프로세스로 돌린다. 설치는 중간에 끊기면 node_modules 가 반쯤 바뀐 채로
+ * 남고, 재시작은 이 서버를 끄는 일이라, 서버가 내려가도 끝까지 가야 한다.
+ */
+function runDetached(
+  appRoot: string,
+  command: string,
+  args: string[],
+  options: { logName: string; appendLog?: boolean; environment: NodeJS.ProcessEnv },
+): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const logFile = path.join(appRoot, 'logs', options.logName);
+    fs.mkdirSync(path.dirname(logFile), { recursive: true });
+    const logDescriptor = fs.openSync(logFile, options.appendLog ? 'a' : 'w');
+    const childProcess = spawn(command, args, {
+      cwd: appRoot,
+      env: options.environment,
+      detached: true,
+      stdio: ['ignore', logDescriptor, logDescriptor],
+    });
+    fs.closeSync(logDescriptor);
+    childProcess.unref();
+    childProcess.once('error', reject);
+    childProcess.once('close', (exitCode) => {
+      if (exitCode === 0) resolve();
+      else reject(new Error(`${path.basename(args[0] ?? command)} 종료 코드 ${exitCode} (logs/${options.logName})`));
+    });
+  });
+}
+
+function runAgentSdkScript(appRoot: string, args: string[]): Promise<void> {
+  const environment = buildChildEnvironment(appRoot);
+  // .env 가 아니라 셸이나 기본값에서 온 것도 검사로 도는 테스트에는 새면 안 된다.
+  for (const key of ['DATABASE_PATH', 'SERVER_PORT', 'HOST']) delete environment[key];
+  return runDetached(appRoot, process.execPath, [path.join('scripts', 'agent-sdk-update.mjs'), ...args], {
+    logName: 'agent-sdk-update.log',
+    appendLog: args[0] !== 'apply',
+    environment,
+  });
+}
+
+/** `run.sh` 는 서버를 띄우고 그 프로세스 번호를 적어 둔다. 그 번호가 자기 것인지 본다. */
+function isManagedByRunScript(appRoot: string): boolean {
+  try {
+    return Number(fs.readFileSync(path.join(appRoot, '.run', 'server.pid'), 'utf8').trim()) === process.pid;
+  } catch {
+    return false;
+  }
+}
+
+/**
  * Builds the authenticated system router for the server entrypoint using the
  * installation details it already resolves for health and startup metadata.
+ * `readServerRestart` feeds the public health response.
  */
-export function createSystemModule(options: SystemModuleOptions): Router {
+export function createSystemModule({ readAgentSdkUpdates, ...options }: SystemModuleOptions): {
+  router: Router;
+  readServerRestart: () => ServerRestartState;
+} {
   const systemUpdateService = createSystemUpdateService({
     ...options,
     homeDirectory: os.homedir(),
@@ -58,5 +136,24 @@ export function createSystemModule(options: SystemModuleOptions): Router {
     logError: (message, detail) => console.error(message, detail ?? ''),
   });
 
-  return createSystemRouter(systemUpdateService);
+  const agentSdkUpdateService = createAgentSdkUpdateService({
+    readUpdates: readAgentSdkUpdates,
+    runScript: (args) => runAgentSdkScript(options.appRoot, args),
+    logError: (message, detail) => console.error(message, detail ?? ''),
+  });
+
+  const serverRestartService = createServerRestartService({
+    isManagedByRunScript: () => isManagedByRunScript(options.appRoot),
+    readAgentSdkUpdates,
+    runRestart: () => runDetached(options.appRoot, path.join(options.appRoot, 'run.sh'), ['restart'], {
+      logName: 'restart.log',
+      environment: buildChildEnvironment(options.appRoot),
+    }),
+    logError: (message, detail) => console.error(message, detail ?? ''),
+  });
+
+  return {
+    router: createSystemRouter(systemUpdateService, agentSdkUpdateService, serverRestartService),
+    readServerRestart: serverRestartService.readState,
+  };
 }
