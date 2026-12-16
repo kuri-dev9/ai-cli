@@ -1,5 +1,3 @@
-import { readFile } from 'node:fs/promises';
-
 import { sessionsDb } from '@/modules/database/index.js';
 import type { IProviderModels } from '@/shared/interfaces.js';
 import type {
@@ -7,7 +5,7 @@ import type {
   ProviderModelOption,
   ProviderModelsDefinition,
 } from '@/shared/types.js';
-import { buildDefaultProviderCurrentActiveModel } from '@/shared/utils.js';
+import { buildDefaultProviderCurrentActiveModel, findLastJsonlValue } from '@/shared/utils.js';
 
 /**
  * Ultracode is not one of the SDK's reasoning-effort levels. Selecting it runs the turn at
@@ -267,25 +265,15 @@ const readClaudeSessionModelFromJsonl = async (
   sessionId: string,
   jsonlPath: string,
 ): Promise<ProviderCurrentActiveModel | null> => {
-  const content = await readFile(jsonlPath, 'utf8');
-  const lines = content
-    .split(/\r?\n/)
-    .map((line) => line.trim())
-    .filter(Boolean);
-
-  for (let index = lines.length - 1; index >= 0; index -= 1) {
+  const model = await findLastJsonlValue(jsonlPath, (entry) => {
     try {
-      const event = JSON.parse(lines[index]) as ClaudeInitEvent;
-      const model = extractClaudeEventModel(event, sessionId);
-      if (model) {
-        return { model };
-      }
+      return extractClaudeEventModel(entry as ClaudeInitEvent, sessionId);
     } catch {
-      // Skip malformed JSONL lines that can happen during concurrent writes.
+      // 모양이 다른 줄은 건너뛴다.
+      return null;
     }
-  }
-
-  return null;
+  });
+  return model ? { model } : null;
 };
 
 export class ClaudeProviderModels implements IProviderModels {

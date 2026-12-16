@@ -10,7 +10,13 @@ import { claudeAccountService } from '@/modules/providers/services/claude-accoun
 import { readClaudeLocalModel } from '@/modules/providers/services/claude-local-endpoint.service.js';
 import { resolveContextWindow } from '@/modules/providers/services/context-window.service.js';
 import type { AnyRecord } from '@/shared/types.js';
-import { AppError, encodeClaudeProjectDirName, getClaudeHomeDirectory, getOpenCodeDatabasePath } from '@/shared/utils.js';
+import {
+  AppError,
+  encodeClaudeProjectDirName,
+  getClaudeHomeDirectory,
+  getOpenCodeDatabasePath,
+  readTextFileTail,
+} from '@/shared/utils.js';
 
 /**
  * 모델 이름만으로 크기를 알 수 없을 때 쓸 컨텍스트 윈도우. 로컬 모델이면 연결할 때
@@ -23,12 +29,6 @@ export function readConfiguredClaudeContextWindow(claudeAccountId: string | null
 
 type SessionRow = NonNullable<ReturnType<typeof sessionsDb.getSessionById>>;
 
-type FileTail = {
-  content: string;
-  /** True when `content` is the whole file, not just its trailing bytes. */
-  isComplete: boolean;
-};
-
 type ProviderTokenUsageServiceDependencies = {
   getSessionById: (sessionId: string) => SessionRow | null | undefined;
   getHomeDirectory: () => string;
@@ -36,7 +36,7 @@ type ProviderTokenUsageServiceDependencies = {
   fileExists: (filePath: string) => boolean;
   readDirectory: (directoryPath: string) => Promise<Dirent[]>;
   readTextFile: (filePath: string) => Promise<string>;
-  readTextFileTail: (filePath: string, maxBytes: number) => Promise<FileTail>;
+  readTextFileTail: (filePath: string, maxBytes: number) => ReturnType<typeof readTextFileTail>;
   getClaudeContextWindow: (session: SessionRow) => string | number | undefined;
   isProviderSessionSuperseded: (providerSessionId: string, provider: string) => boolean;
 };
@@ -82,29 +82,7 @@ const defaultDependencies: ProviderTokenUsageServiceDependencies = {
   fileExists: (filePath) => fsSync.existsSync(filePath),
   readDirectory: (directoryPath) => fsp.readdir(directoryPath, { withFileTypes: true }),
   readTextFile: (filePath) => fsp.readFile(filePath, 'utf8'),
-  readTextFileTail: async (filePath, maxBytes) => {
-    const handle = await fsp.open(filePath, 'r');
-    try {
-      const { size } = await handle.stat();
-      if (size <= maxBytes) {
-        return { content: await handle.readFile({ encoding: 'utf8' }), isComplete: true };
-      }
-
-      const buffer = Buffer.alloc(maxBytes);
-      await handle.read(buffer, 0, maxBytes, size - maxBytes);
-      const content = buffer.toString('utf8');
-      // The window almost never starts on a row boundary; dropping everything
-      // up to the first newline discards the partial row (and any split
-      // multi-byte character with it).
-      const firstNewline = content.indexOf('\n');
-      return {
-        content: firstNewline === -1 ? '' : content.slice(firstNewline + 1),
-        isComplete: false,
-      };
-    } finally {
-      await handle.close();
-    }
-  },
+  readTextFileTail,
   getClaudeContextWindow: (session) => readConfiguredClaudeContextWindow(session.claude_account_id),
   isProviderSessionSuperseded: (providerSessionId, provider) =>
     sessionsDb.isProviderSessionSuperseded(providerSessionId, provider),

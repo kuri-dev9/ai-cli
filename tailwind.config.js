@@ -107,7 +107,10 @@ export default {
         },
       },
       animation: {
-        shimmer: 'shimmer 2s linear infinite',
+        // 늘 떠 있는 상태 점이 초당 60번 다시 그려지면 아무 일도 안 할 때도 GPU 를 쓴다.
+        // 눈에 보이는 깜빡임은 그대로 두고 그리는 횟수만 초당 몇 번으로 줄인다.
+        pulse: 'pulse 2s steps(5, end) infinite',
+        shimmer: 'shimmer 2s steps(30, end) infinite',
         'dialog-overlay-show': 'dialog-overlay-show 150ms ease-out',
         'dialog-content-show': 'dialog-content-show 150ms ease-out',
         'bottom-sheet-content-show': 'bottom-sheet-content-show 220ms cubic-bezier(0.22, 1, 0.36, 1)',

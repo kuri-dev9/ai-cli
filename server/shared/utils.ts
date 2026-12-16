@@ -4,6 +4,7 @@ import {
   access,
   lstat,
   mkdir,
+  open,
   readFile,
   readdir,
   readlink,
@@ -1375,4 +1376,71 @@ export function findApplicationRoot(startDirectory: string): string {
 export function buildScopedWeeklyWindowName(modelDisplayName: string): string | null {
   const slug = modelDisplayName.trim().toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '');
   return slug ? `seven_day_${slug}` : null;
+}
+
+/**
+ * 텍스트 파일의 끝 `maxBytes` 만 읽는다. 파일이 그보다 작으면 전체를 읽고
+ * `isComplete` 가 true 다. 대화 기록은 수백 MB 가 되기도 해서, 최근 줄만 필요한
+ * 쪽은 전체를 메모리에 올리지 않아야 한다.
+ */
+export async function readTextFileTail(
+  filePath: string,
+  maxBytes: number,
+): Promise<{ content: string; isComplete: boolean }> {
+  const handle = await open(filePath, 'r');
+  try {
+    const { size } = await handle.stat();
+    if (size <= maxBytes) {
+      return { content: await handle.readFile({ encoding: 'utf8' }), isComplete: true };
+    }
+
+    const buffer = Buffer.alloc(maxBytes);
+    await handle.read(buffer, 0, maxBytes, size - maxBytes);
+    const content = buffer.toString('utf8');
+    // The window almost never starts on a row boundary; dropping everything
+    // up to the first newline discards the partial row (and any split
+    // multi-byte character with it).
+    const firstNewline = content.indexOf('\n');
+    return {
+      content: firstNewline === -1 ? '' : content.slice(firstNewline + 1),
+      isComplete: false,
+    };
+  } finally {
+    await handle.close();
+  }
+}
+
+const JSONL_TAIL_BYTES = 4 * 1024 * 1024;
+
+/**
+ * JSONL 파일을 마지막 줄부터 거꾸로 읽어, `pick` 이 처음 돌려준 값을 돌려준다.
+ * 파일 끝에서 먼저 찾고, 거기 없을 때만 전체를 읽는다. 쓰는 중이라 깨진 줄은 건너뛴다.
+ */
+export async function findLastJsonlValue<T>(
+  filePath: string,
+  pick: (entry: unknown) => T | null | undefined,
+): Promise<T | null> {
+  const search = (content: string): T | null => {
+    const lines = content.split('\n');
+    for (let index = lines.length - 1; index >= 0; index -= 1) {
+      const line = lines[index].trim();
+      if (!line) {
+        continue;
+      }
+      let entry: unknown;
+      try {
+        entry = JSON.parse(line);
+      } catch {
+        continue;
+      }
+      const value = pick(entry);
+      if (value !== null && value !== undefined) {
+        return value;
+      }
+    }
+    return null;
+  };
+
+  const tail = await readTextFileTail(filePath, JSONL_TAIL_BYTES);
+  return search(tail.content) ?? (tail.isComplete ? null : search(await readFile(filePath, 'utf8')));
 }

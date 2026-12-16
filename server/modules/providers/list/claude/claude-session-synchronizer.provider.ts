@@ -1,5 +1,4 @@
 import path from 'node:path';
-import { readFile } from 'node:fs/promises';
 
 import { sessionsDb } from '@/modules/database/index.js';
 import { claudeAccountService } from '@/modules/providers/services/claude-account.service.js';
@@ -7,6 +6,7 @@ import {
   buildLookupMap,
   extractFirstValidJsonlData,
   findFilesRecursivelyCreatedAfter,
+  findLastJsonlValue,
   getClaudeHomeDirectory,
   isPathInsideDirectory,
   normalizeSessionName,
@@ -219,37 +219,17 @@ export class ClaudeSessionSynchronizer implements IProviderSessionSynchronizer {
     sessionId: string
   ): Promise<string | undefined> {
     try {
-      const content = await readFile(filePath, 'utf8');
-      const lines = content.split(/\r?\n/);
-
-      for (let index = lines.length - 1; index >= 0; index -= 1) {
-        const line = lines[index]?.trim();
-        if (!line) {
-          continue;
+      const title = await findLastJsonlValue(filePath, (entry) => {
+        const data = entry as Record<string, unknown> | null;
+        if (data?.sessionId !== sessionId) {
+          return null;
         }
-
-        let parsed: unknown;
-        try {
-          parsed = JSON.parse(line);
-        } catch {
-          continue;
-        }
-
-        const data = parsed as Record<string, unknown>;
-        const eventType = typeof data.type === 'string' ? data.type : undefined;
-        const eventSessionId = typeof data.sessionId === 'string' ? data.sessionId : undefined;
-        const aiTitle = typeof data.aiTitle === 'string' ? data.aiTitle : undefined;
-        const lastPrompt = typeof data.lastPrompt === 'string' ? data.lastPrompt : undefined;
-        const claudeRenamedTitle = typeof data.customTitle === 'string' ? data.customTitle : undefined;
-
-        if (
-          (eventType === 'ai-title' && eventSessionId === sessionId && aiTitle?.trim()) ||
-          (eventType === 'last-prompt' && eventSessionId === sessionId && lastPrompt?.trim()) ||
-          (eventType === "custom-title" && eventSessionId === sessionId && claudeRenamedTitle?.trim())
-        ) {
-          return aiTitle || lastPrompt || claudeRenamedTitle;
-        }
-      }
+        const candidate = data.type === 'ai-title' ? data.aiTitle
+          : data.type === 'last-prompt' ? data.lastPrompt
+            : data.type === 'custom-title' ? data.customTitle : null;
+        return typeof candidate === 'string' && candidate.trim() ? candidate : null;
+      });
+      return title ?? undefined;
     } catch {
       // Ignore missing/unreadable files so sync can continue.
     }
