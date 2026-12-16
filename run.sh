@@ -128,8 +128,8 @@ cmd_start() {
       return 0
     fi
     printf "."
-    sleep 2
-    waited=$((waited + 2))
+    sleep 1
+    waited=$((waited + 1))
   done
 
   printf "\n"
@@ -264,7 +264,7 @@ case "${1:-start}" in
       -n|--no-build) ;;
       *) cmd_build || exit 1 ;;
     esac
-    cmd_stop; sleep 2; cmd_start ;;
+    cmd_stop; cmd_start ;;
   build)      cmd_build ;;
   status)     cmd_status ;;
   logs)       cmd_logs "${2:-all}" ;;

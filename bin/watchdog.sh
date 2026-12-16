@@ -58,8 +58,8 @@ start_server_process() {
       say "기동 중에 프로세스가 죽었습니다. logs/server.log 를 보세요"
       return 1
     fi
-    sleep 2
-    waited=$((waited + 2))
+    sleep 1
+    waited=$((waited + 1))
   done
 
   say "기동 후 ${START_GRACE}초 안에 /health 응답이 없습니다"
@@ -74,8 +74,19 @@ restart_server() {
   start_server_process
 }
 
+# bash 는 앞에서 도는 sleep 이 끝나야 신호를 처리한다. 그대로 재우면 stop 이 확인
+# 주기만큼 기다리게 되므로, 뒤에서 재우고 wait 로 기다려 바로 깨어나게 한다.
+SLEEP_PID=''
+pause() {
+  sleep "$1" &
+  SLEEP_PID=$!
+  wait "$SLEEP_PID"
+  SLEEP_PID=''
+}
+
 cleanup() {
   say "watchdog 을 종료합니다"
+  [ -n "$SLEEP_PID" ] && kill "$SLEEP_PID" 2>/dev/null
   rm -f "$WATCHDOG_PID_FILE"
   exit 0
 }
@@ -91,16 +102,22 @@ window_started="$(date +%s)"
 # 첫 확인은 기동이 가라앉은 뒤에 한다.
 next_sdk_check=$(( $(date +%s) + SDK_CHECK_DELAY ))
 
+# 처음에는 바로 띄운다. 아래 '연속 실패' 규칙은 돌던 서버가 잠깐 막힌 것을 죽은
+# 것으로 오해하지 않으려는 것이라, 기동에까지 적용하면 매번 45초를 그냥 기다린다.
+if ! process_running "$SERVER_PID_FILE"; then
+  start_server_process || say "기동에 실패했습니다. 확인 주기마다 다시 살핍니다"
+fi
+
 while true; do
-  sleep "$CHECK_INTERVAL"
+  pause "$CHECK_INTERVAL"
 
   # 로그가 무한정 커지지 않게 매 주기에 크기를 확인한다.
   rotate_all_logs
 
   now="$(date +%s)"
 
-  # 에이전트 SDK 새 버전 확인. 설치는 하지 않는다 — 돌고 있는 턴을 깨지 않도록
-  # 설치는 재시작 때 run.sh 가 한다. 화면은 결과 파일을 보고 재시작을 권한다.
+  # 에이전트 SDK 새 버전 확인. 설치는 하지 않는다 — 화면이 결과 파일을 보고
+  # 알리면, 사용자가 거기서 설치하거나 그 버전을 건너뛴다.
   if [ "$now" -ge "$next_sdk_check" ]; then
     next_sdk_check=$((now + SDK_CHECK_INTERVAL))
     (cd "$PROJECT_ROOT" && node scripts/agent-sdk-update.mjs check) >> "$WATCHDOG_LOG" 2>&1 &
