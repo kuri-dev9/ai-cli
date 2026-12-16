@@ -2,7 +2,7 @@
 #
 # 운영 스크립트 공통 유틸.
 #
-#   run.sh 와 bin/watchdog.sh 가 source 해서 쓴다. 단독 실행용이 아니다.
+#   ac.sh 와 bin/watchdog.sh 가 source 해서 쓴다. 단독 실행용이 아니다.
 #
 # macOS 기본 bash 3.2 에서도 돌아야 하므로 연관배열(declare -A)이나
 # ${var^^} 같은 4.x 문법은 쓰지 않는다.
@@ -15,9 +15,7 @@ COMMON_SH_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_ROOT="$(cd "$COMMON_SH_DIR/../.." && pwd)"
 
 LOG_DIR="$PROJECT_ROOT/logs"
-# 숨김 폴더인 이유: 예전 이름은 `run` 이었는데, 쉘에서 `run` 까지 치고 탭을
-# 누르면 `run.sh` 와 붙어서 매번 한 글자를 더 쳐야 했다. 사람이 부르는 이름은
-# `run.sh` 하나여야 한다.
+# 사람이 열어 볼 일이 없는 폴더라 숨김 이름을 쓴다.
 RUN_DIR="$PROJECT_ROOT/.run"
 
 SERVER_LOG="$LOG_DIR/server.log"

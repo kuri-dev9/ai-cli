@@ -109,7 +109,7 @@ function runAgentSdkScript(appRoot: string, args: string[]): Promise<void> {
   });
 }
 
-/** `run.sh` 는 서버를 띄우고 그 프로세스 번호를 적어 둔다. 그 번호가 자기 것인지 본다. */
+/** `ac.sh` 는 서버를 띄우고 그 프로세스 번호를 적어 둔다. 그 번호가 자기 것인지 본다. */
 function isManagedByRunScript(appRoot: string): boolean {
   try {
     return Number(fs.readFileSync(path.join(appRoot, '.run', 'server.pid'), 'utf8').trim()) === process.pid;
@@ -145,7 +145,7 @@ export function createSystemModule({ readAgentSdkUpdates, ...options }: SystemMo
   const serverRestartService = createServerRestartService({
     isManagedByRunScript: () => isManagedByRunScript(options.appRoot),
     readAgentSdkUpdates,
-    runRestart: () => runDetached(options.appRoot, path.join(options.appRoot, 'run.sh'), ['restart'], {
+    runRestart: () => runDetached(options.appRoot, path.join(options.appRoot, 'ac.sh'), ['restart'], {
       logName: 'restart.log',
       environment: buildChildEnvironment(options.appRoot),
     }),

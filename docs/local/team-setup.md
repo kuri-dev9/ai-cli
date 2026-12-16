@@ -73,7 +73,7 @@ Node 확인 → 의존성 설치 → 네이티브 모듈 빌드 승인 → 검�
 `.env`는 `.env.example`을 복사해서 만들어지며, **`HOST=127.0.0.1`로 잠깁니다.**
 이 컴퓨터에서만 접속된다는 뜻입니다.
 
-> `install.sh`가 마지막에 `npm run server`로 실행하라고 안내하지만, **`./run.sh`를
+> `install.sh`가 마지막에 `npm run server`로 실행하라고 안내하지만, **`./ac.sh`를
 > 쓰세요.** watchdog이 같이 떠서 서버가 죽으면 자동으로 되살려 줍니다.
 
 ---
@@ -81,18 +81,18 @@ Node 확인 → 의존성 설치 → 네이티브 모듈 빌드 승인 → 검�
 ## 3. 실행
 
 ```bash
-./run.sh start
+./ac.sh start
 ```
 
 브라우저에서 **http://localhost:18200** 으로 접속합니다.
 
 | 명령 | 하는 일 |
 |---|---|
-| `./run.sh start` | 켠다 (watchdog 포함, 터미널을 닫아도 계속 돈다) |
-| `./run.sh stop` | 끈다 |
-| `./run.sh restart` | 빌드하고 껐다 켠다 |
-| `./run.sh status` | 서버·watchdog·응답 상태 |
-| `./run.sh logs` | 로그를 따라 본다 (Ctrl+C로 빠져나옴) |
+| `./ac.sh start` | 켠다 (watchdog 포함, 터미널을 닫아도 계속 돈다) |
+| `./ac.sh stop` | 끈다 |
+| `./ac.sh restart` | 빌드하고 껐다 켠다 |
+| `./ac.sh status` | 서버·watchdog·응답 상태 |
+| `./ac.sh logs` | 로그를 따라 본다 (Ctrl+C로 빠져나옴) |
 
 ---
 
@@ -126,7 +126,7 @@ macOS의 Claude Code는 로그인 자격증명을 **키체인**에 저장합니�
 파일은 만들어지지 않습니다). 그런데 login 키체인은 **맥 화면에서 직접 로그인할 때만
 열리고, ssh 세션은 그 잠금 해제를 물려받지 못합니다.**
 
-그래서 ssh로 붙어 `./run.sh restart`를 하면, 그때부터 서버가 자격증명을 못 읽습니다.
+그래서 ssh로 붙어 `./ac.sh restart`를 하면, 그때부터 서버가 자격증명을 못 읽습니다.
 
 ```
 Claude Code returned an error result: Not logged in · Please run /login
@@ -160,7 +160,7 @@ CLAUDE_CODE_OAUTH_TOKEN=sk-ant-oat01-...
 
 ```bash
 chmod 600 .env          # 토큰이 평문으로 들어가므로 권한을 좁힙니다
-./run.sh restart
+./ac.sh restart
 ```
 
 설정(⚙) > 에이전트의 연결 상태가 **`OAuth Token (long-lived)(으)로 로그인됨`**으로
@@ -212,9 +212,9 @@ git pull
 ```
 
 의존성이 바뀌었을 수 있으므로 `install.sh`를 다시 돌리는 편이 안전합니다.
-소스만 바뀐 게 확실하면 `./run.sh restart`로도 됩니다.
+소스만 바뀐 게 확실하면 `./ac.sh restart`로도 됩니다.
 
-> `./run.sh restart -n`은 **빌드를 건너뜁니다.** 고친 내용이 반영되지 않은 채 예전
+> `./ac.sh restart -n`은 **빌드를 건너뜁니다.** 고친 내용이 반영되지 않은 채 예전
 > 빌드가 뜨므로, 이유가 없으면 쓰지 마세요.
 
 ---
@@ -253,8 +253,8 @@ npm rebuild
 ### 그 밖에
 
 ```bash
-./run.sh status       # 서버·watchdog·응답 상태
-./run.sh logs server  # 서버 로그
+./ac.sh status       # 서버·watchdog·응답 상태
+./ac.sh logs server  # 서버 로그
 ```
 
 로그는 `logs/`에 쌓이고 10MB를 넘으면 회전합니다.

@@ -36,7 +36,7 @@ test('빌드가 깨지면 실패로 남고 다시 시도할 수 있다', async (
   assert.equal(countRuns(), 2);
 });
 
-test('run.sh 로 켠 서버가 아니거나 SDK 설치 중이면 재시작하지 않는다', () => {
+test('ac.sh 로 켠 서버가 아니거나 SDK 설치 중이면 재시작하지 않는다', () => {
   const unmanaged = createService({ managed: false });
   assert.throws(() => unmanaged.service.restart(), { code: 'RESTART_UNAVAILABLE' });
   const installing = createService({ updates: [{ name: '@openai/codex', installed: '1', latest: '2', status: 'running' }] });

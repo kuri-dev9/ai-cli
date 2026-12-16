@@ -1,17 +1,6 @@
 #!/usr/bin/env bash
 #
-# AI-CLI 실행기. 평소에는 이것만 쓰면 된다.
-#
-#   ./run.sh              서버를 켠다 (watchdog 포함)
-#   ./run.sh stop         끈다
-#   ./run.sh restart      빌드하고 껐다 켠다
-#   ./run.sh restart -n   빌드 없이 껐다 켠다
-#   ./run.sh build        빌드만 한다
-#   ./run.sh status       상태를 본다
-#   ./run.sh logs         로그를 따라 본다 (Ctrl+C 로 빠져나옴)
-#   ./run.sh logs server  서버 로그만
-#   ./run.sh logs watchdog watchdog 로그만
-#   ./run.sh foreground   터미널을 잡고 실행 (watchdog 없음, 디버깅용)
+# AI-CLI 관리 스크립트. 평소에는 이것만 쓰면 된다.
 #
 # 처음 설치는 ./install.sh 를 먼저 한 번 돌린다.
 
@@ -21,7 +10,21 @@ set -uo pipefail
 . "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/bin/lib/common.sh"
 
 usage() {
-  sed -n '3,16p' "$0" | sed 's/^# \{0,1\}//'
+  cat <<USAGE
+쓰는 법: ./ac.sh <명령> [인자]
+
+운영
+  start                켠다 (watchdog 포함, 터미널을 닫아도 계속 돈다)
+  stop                 끈다
+  restart [-n]         빌드하고 껐다 켠다 (-n: 빌드 없이)
+  status               서버·watchdog·응답·빌드 상태와 로그 크기
+  logs [server|watchdog]  로그를 따라 본다 (Ctrl+C 로 빠져나옴)
+  build                빌드만 한다
+  fg                   터미널을 잡고 실행 (watchdog 없음, 디버깅용)
+
+설정  .env — SERVER_PORT / HOST / HTTPS_ENABLED
+      현재: $(health_url)
+USAGE
 }
 
 access_urls() {
@@ -49,7 +52,7 @@ access_urls() {
 
 # 빌드 산출물을 다시 만든다.
 #
-# `restart` 가 이걸 먼저 부르는 이유: run.sh 는 dist-server/ 를 실행하는데,
+# `restart` 가 이걸 먼저 부르는 이유: ac.sh 는 dist-server/ 를 실행하는데,
 # 소스를 고치고 재시작만 하면 예전 빌드가 그대로 뜬다. 고친 것이 반영된 줄
 # 알고 한참을 헤매게 되는 종류의 함정이라, 기본값을 안전한 쪽에 둔다.
 #
@@ -123,7 +126,7 @@ cmd_start() {
       access_urls
       printf "\n  %s열어 둔 탭은 새 빌드를 감지하면 스스로 새로고침합니다.%s\n" \
         "$C_DIM" "$C_OFF"
-      printf "\n  %s로그: ./run.sh logs   ·   상태: ./run.sh status   ·   중지: ./run.sh stop%s\n\n" \
+      printf "\n  %s로그: ./ac.sh logs   ·   상태: ./ac.sh status   ·   중지: ./ac.sh stop%s\n\n" \
         "$C_DIM" "$C_OFF"
       return 0
     fi
@@ -134,7 +137,7 @@ cmd_start() {
 
   printf "\n"
   fail "60초 안에 응답이 없습니다. 로그를 확인하세요."
-  printf "  %s./run.sh logs server%s\n" "$C_BLUE" "$C_OFF"
+  printf "  %s./ac.sh logs server%s\n" "$C_BLUE" "$C_OFF"
   return 1
 }
 
@@ -195,7 +198,7 @@ cmd_status() {
   if ! build_exists; then
     printf "%s없음%s\n" "$C_RED" "$C_OFF"
   elif build_is_stale; then
-    printf "%s소스보다 오래됨%s  %s(./run.sh restart)%s\n" "$C_YELLOW" "$C_OFF" "$C_DIM" "$C_OFF"
+    printf "%s소스보다 오래됨%s  %s(./ac.sh restart)%s\n" "$C_YELLOW" "$C_OFF" "$C_DIM" "$C_OFF"
   else
     printf "%s최신%s\n" "$C_GREEN" "$C_OFF"
   fi
@@ -252,7 +255,7 @@ cmd_foreground() {
   cd "$PROJECT_ROOT" && exec node "$PROJECT_ROOT/dist-server/server/index.js"
 }
 
-case "${1:-start}" in
+case "${1:-help}" in
   start)      cmd_start ;;
   stop)       cmd_stop ;;
   # 빌드를 끄기 전에 한다. 먼저 껐다가 빌드가 깨지면 서버가 내려간 채로
@@ -270,5 +273,5 @@ case "${1:-start}" in
   logs)       cmd_logs "${2:-all}" ;;
   foreground|fg) cmd_foreground ;;
   -h|--help|help) usage ;;
-  *)          fail "모르는 명령: $1"; printf "\n"; usage; exit 1 ;;
+  *)          fail "모르는 명령: $1"; printf "\n"; usage; exit 2 ;;
 esac

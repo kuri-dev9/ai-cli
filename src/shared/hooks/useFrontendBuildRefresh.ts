@@ -5,7 +5,7 @@ import { useWebSocket } from '@/shared/context/WebSocketContext';
 /**
  * 서버가 새 번들을 내보내기 시작하면 이 탭을 새로고침한다.
  *
- * `./run.sh restart` 는 빌드를 먼저 하고 서버를 올리지만, 그것으로 끝나지
+ * `./ac.sh restart` 는 빌드를 먼저 하고 서버를 올리지만, 그것으로 끝나지
  * 않는다. 이미 열려 있는 탭은 자기가 받아 둔 예전 번들을 계속 돌린다. 이 앱은
  * 소켓으로 붙어 있어 화면이 멀쩡히 살아 있으므로 새로고침할 까닭을 느끼지
  * 못하고, "분명 고쳤는데 그대로네"가 반복된다. 고친 사람과 쓰는 사람이 같을
@@ -80,7 +80,7 @@ export function useFrontendBuildRefresh(): void {
       }
     });
 
-    // 소켓이 끊긴 적 없이 빌드만 바뀐 경우(`./run.sh build`)를 위한 보조
+    // 소켓이 끊긴 적 없이 빌드만 바뀐 경우(`./ac.sh build`)를 위한 보조
     // 경로다. 탭으로 돌아오는 순간은 새로고침해도 가장 덜 거슬린다.
     const handleVisibilityChange = () => {
       if (document.visibilityState === 'visible') {

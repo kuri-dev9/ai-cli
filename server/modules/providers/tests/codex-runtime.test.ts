@@ -13,7 +13,7 @@ import { createNormalizedMessage } from '@/shared/index.js';
 import type { ProviderRuntimeContext } from '@/shared/index.js';
 
 // 이어 가는 실행은 세션이 룸 참가자인지 DB 에서 본다. 임시 DB 를 쓴다 — 서버가 띄운 셸은
-// DATABASE_PATH 로 실제 앱 DB 를 가리키고, 그 값이 없는 셸(run.sh 의 SDK 업데이트 검사)은
+// DATABASE_PATH 로 실제 앱 DB 를 가리키고, 그 값이 없는 셸(ac.sh 의 SDK 업데이트 검사)은
 // 표가 없는 옛 DB 파일을 열어 SQLITE_ERROR 로 실패했다.
 const previousDatabasePath = process.env.DATABASE_PATH;
 let databaseDirectory = '';
