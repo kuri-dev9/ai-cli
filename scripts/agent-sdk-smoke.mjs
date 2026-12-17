@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// 설치된 에이전트 SDK 로 Claude 와 Codex 에 짧은 질문을 하나씩 실제로 보내 본다.
+// 설치된 에이전트 SDK 로, 이 컴퓨터에 연결된 Claude 와 Codex 에 짧은 질문을 하나씩 실제로 보내 본다.
 //
 //   node scripts/agent-sdk-smoke.mjs
 //
@@ -13,26 +13,14 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 
-const PROJECT_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+import { buildClaudeEnvironment, findConnectedAgents, readEnvValue } from './agent-connections.mjs';
+
 const TIMEOUT_MS = 120_000;
 const PROMPT = 'Reply with exactly the word: ok';
 
 function log(message) {
   console.log(`[agent-sdk-smoke] ${message}`);
-}
-
-/** 서버처럼 .env 를 읽되, 이미 있는 환경 변수가 이긴다. */
-function readEnvValue(name) {
-  if (process.env[name]?.trim()) return process.env[name].trim();
-  try {
-    const content = fs.readFileSync(path.join(PROJECT_ROOT, '.env'), 'utf8');
-    const line = content.split('\n').find((entry) => entry.trim().startsWith(`${name}=`));
-    return line ? line.slice(line.indexOf('=') + 1).trim().replace(/^['"]|['"]$/g, '') || undefined : undefined;
-  } catch {
-    return undefined;
-  }
 }
 
 async function withTimeout(label, work) {
@@ -48,7 +36,7 @@ async function withTimeout(label, work) {
   }
 }
 
-async function smokeClaude(workingDirectory) {
+async function smokeClaude(workingDirectory, { home }) {
   const { query } = await import('@anthropic-ai/claude-agent-sdk');
   const cliPath = readEnvValue('CLAUDE_CLI_PATH');
   return withTimeout('Claude', async (abortController) => {
@@ -58,6 +46,7 @@ async function smokeClaude(workingDirectory) {
       options: {
         abortController,
         cwd: workingDirectory,
+        env: buildClaudeEnvironment(home),
         maxTurns: 1,
         allowedTools: [],
         ...(cliPath ? { pathToClaudeCodeExecutable: cliPath } : {}),
@@ -86,11 +75,17 @@ async function smokeCodex(workingDirectory) {
 }
 
 const workingDirectory = fs.mkdtempSync(path.join(os.tmpdir(), 'agent-sdk-smoke-'));
+const connected = await findConnectedAgents();
 let failed = false;
 try {
-  for (const smoke of [smokeClaude, smokeCodex]) {
+  for (const [name, smoke, connection] of [['Claude', smokeClaude, connected.claude], ['Codex', smokeCodex, connected.codex]]) {
+    // 로그인하지 않은 곳은 늘 실패한다. 그것을 실패로 치면 멀쩡한 업데이트가 매번 되돌려진다.
+    if (!connection) {
+      log(`건너뜀 — ${name} 이(가) 이 컴퓨터에 연결되어 있지 않습니다`);
+      continue;
+    }
     try {
-      log(`통과 — ${await smoke(workingDirectory)}`);
+      log(`통과 — ${await smoke(workingDirectory, connection)}`);
     } catch (error) {
       failed = true;
       log(`실패 — ${error instanceof Error ? error.message.split('\n')[0] : String(error)}`);

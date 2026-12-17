@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// 에이전트 SDK(Codex·Claude)를 최신으로 따라가게 한다.
+// 에이전트 SDK(Codex·Claude)를 최신으로 따라가게 한다. 이 컴퓨터에 연결된 것만 본다.
 //
 //   node scripts/agent-sdk-update.mjs check               새 버전이 있는지 보고 .run/agent-sdk-update.json 에 적는다
 //   node scripts/agent-sdk-update.mjs apply [패키지...]    새 버전을 설치하고 검사한다. 실패하면 원래대로 되돌린다
@@ -21,6 +21,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { findConnectedAgents } from './agent-connections.mjs';
+
 const PROJECT_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const STATE_FILE = path.join(PROJECT_ROOT, '.run', 'agent-sdk-update.json');
 const MANIFEST_FILES = ['package.json', 'package-lock.json'];
@@ -38,6 +40,11 @@ const PACKAGE_GROUPS = [
   ['@openai/codex', '@openai/codex-sdk'],
   ['@anthropic-ai/claude-agent-sdk'],
 ];
+/** 연결된 에이전트의 패키지만 고른다. `connected` 는 `findConnectedAgents` 의 결과다. */
+export function listConnectedPackages(connected) {
+  return PACKAGE_GROUPS.filter(([name]) => (name.startsWith('@openai/') ? connected.codex : connected.claude)).flat();
+}
+
 /** 설치 기록이 남아 있어도 이보다 오래됐으면 끊긴 것으로 본다. 프로세스 번호는 다시 쓰인다. */
 const RUNNING_LIMIT_MS = 60 * 60 * 1000;
 
@@ -252,13 +259,14 @@ function runVerification({ command, args }) {
   }
 }
 
-function check() {
+async function check() {
   // 설치 중에는 node_modules 의 버전이 확정되지 않았다. 끝나면 apply 가 결과를 적는다.
   if (isRunning()) {
     log('설치가 돌고 있어 확인을 건너뜁니다');
     return;
   }
-  const updates = findUpdates();
+  // 쓰지 않는 에이전트는 확인하지 않는다. 전에 적어 둔 새 버전도 여기서 지워져 화면에서 사라진다.
+  const updates = findUpdates(listConnectedPackages(await findConnectedAgents()));
   patchState({ checkedAt: new Date().toISOString(), updates: toStateUpdates(updates) });
   log(updates.length === 0
     ? '설치할 새 버전이 없습니다'
@@ -276,14 +284,14 @@ function skip(specs) {
   log(`건너뜁니다: ${specs.join(', ')}`);
 }
 
-function apply(requestedNames) {
+async function apply(requestedNames) {
   if (isRunning()) {
     log('이미 설치가 돌고 있습니다');
     return;
   }
   const initial = readState();
   const known = Array.isArray(initial.updates) ? initial.updates : [];
-  const names = requestedNames.length > 0 ? requestedNames : PACKAGE_GROUPS.flat();
+  const names = requestedNames.length > 0 ? requestedNames : listConnectedPackages(await findConnectedAgents());
   const running = { at: new Date().toISOString(), pid: process.pid, names };
   const setStep = (step) => patchState({ running: { ...running, step } });
   const failWith = (updates, reason) => {
@@ -370,8 +378,8 @@ function apply(requestedNames) {
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const mode = process.argv[2] ?? 'check';
   try {
-    if (mode === 'check') check();
-    else if (mode === 'apply') apply(process.argv.slice(3));
+    if (mode === 'check') await check();
+    else if (mode === 'apply') await apply(process.argv.slice(3));
     else if (mode === 'skip') skip(process.argv.slice(3));
     else if (mode === 'running') process.exit(isRunning() ? 0 : 1);
     else {
