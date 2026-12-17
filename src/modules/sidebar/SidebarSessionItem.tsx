@@ -76,8 +76,8 @@ function SidebarSessionItem({
   const [isMobileOptionsOpen, setIsMobileOptionsOpen] = useState(false);
   const showAttentionIndicator = needsAttention && !isSelected;
   const showRecentIndicator = !showAttentionIndicator && !isProcessing && sessionView.isActive;
-  const agentMark = getAgentMark(session.__provider, session.isLocalModel);
-  const providerLabel = PROVIDER_LABELS[agentMark];
+  const agentMark = getAgentMark(session.__provider, session.localModel);
+  const providerLabel = session.localModel?.name ?? PROVIDER_LABELS[session.__provider];
 
   // The desktop controls live in SessionOptions; the bottom sheet below has its own.
   const { copyState, copyLabel, setOptionsOpen, handleCopyAction, isCopyPending, CopyStateIcon } =
@@ -402,7 +402,7 @@ function SidebarSessionItem({
           sessionId={session.id}
           sessionName={sessionView.sessionName}
           provider={session.__provider}
-          isLocalModel={session.isLocalModel}
+          localModel={session.localModel}
           projectId={project.projectId}
           isProcessing={isProcessing}
           isEditing={isEditing}

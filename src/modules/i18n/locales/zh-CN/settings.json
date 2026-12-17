@@ -431,7 +431,12 @@
       "connect": "连接",
       "connectFailed": "连接失败：{{error}}",
       "removeConfirm": "与该模型的对话也会从列表中移除。重新连接后会恢复。",
-      "cancel": "取消"
+      "cancel": "取消",
+      "rename": "重命名",
+      "name": "对话中显示的名称",
+      "saveName": "保存",
+      "renameFailed": "无法更改名称。",
+      "nameHint": "留空则显示模型名称。"
     }
   },
   "permissions": {

@@ -6,7 +6,8 @@ import { spawn } from 'cross-spawn';
 import { rgPath } from '@vscode/ripgrep';
 
 import { projectsDb, sessionsDb } from '@/modules/database/index.js';
-import { isLocalClaudeAccount } from '@/modules/providers/services/claude-local-endpoint.service.js';
+import { localModelField } from '@/modules/providers/services/claude-local-endpoint.service.js';
+import type { SessionLocalModel } from '@/shared/types.js';
 import { isClaudeConversationRow } from '@/shared/utils.js';
 
 type AnyRecord = Record<string, any>;
@@ -44,7 +45,7 @@ type SessionTitleSearchResult = {
   sessionId: string;
   provider: string;
   /** 로컬 모델과의 대화. provider 는 `claude` 라 화면이 이것으로 이름과 아이콘을 고른다. */
-  isLocalModel?: true;
+  localModel?: SessionLocalModel;
   projectId: string | null;
   projectDisplayName: string;
   sessionTitle: string;
@@ -211,7 +212,7 @@ function findSessionTitleResults(
       return [{
         sessionId: session.session_id,
         provider: session.provider,
-        ...(isLocalClaudeAccount(session.claude_account_id) ? { isLocalModel: true as const } : {}),
+        ...localModelField(session.claude_account_id),
         projectId: project?.project_id ?? null,
         projectDisplayName: projectPath
           ? (project?.custom_project_name?.trim() || path.basename(projectPath) || projectPath)

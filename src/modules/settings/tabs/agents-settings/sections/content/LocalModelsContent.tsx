@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
-import { Loader2, Unplug } from 'lucide-react';
+import { Loader2, Pencil, Unplug } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
 import { api } from '@/shared/api';
 import { useEnabledProviders } from '@/shared/hooks/useEnabledProviders';
 import { announceClaudeAccountsChanged } from '@/shared/sessionEvents';
 import type { ClaudeAccount, LocalServerKind } from '@/shared/types';
+import { getAgentMark } from '@/shared/utils';
 import { Button, Input, LLMProviderLogo, Pill, PillBar } from '@/shared/ui';
 
 type LocalModelOption = { id: string; contextWindow: number | null };
@@ -204,6 +205,9 @@ export default function LocalModelsContent() {
   // 끊기를 한 번 눌러 확인을 기다리는 계정. 대화가 목록에서 빠지므로 바로 끊지 않는다.
   const [confirmingId, setConfirmingId] = useState<string | null>(null);
 
+  // 이름을 고치는 중인 계정과 쓰던 글. 한 번에 하나만 고친다.
+  const [renaming, setRenaming] = useState<{ id: string; draft: string } | null>(null);
+
   const load = useCallback(async () => {
     try {
       const data = await readData(await api.providers.claudeAccounts());
@@ -233,6 +237,21 @@ export default function LocalModelsContent() {
     }
   };
 
+  const rename = async (event: FormEvent, { id, local }: ClaudeAccount) => {
+    event.preventDefault();
+    if (!renaming || !local) return;
+    // 처음 연결할 때 붙는 이름으로 되돌리면 서버가 다시 모델 이름을 줄여 보여준다.
+    const defaultLabel = `${LOCAL_SERVERS.find((server) => server.kind === local.server)?.name} · ${local.model}`;
+    try {
+      await readData(await api.providers.updateClaudeAccount(id, { label: renaming.draft.trim() || defaultLabel }));
+      setRenaming(null);
+      refresh();
+    } catch (reason) {
+      console.error('Failed to rename the local model:', reason);
+      setError(t('agents.localModels.renameFailed'));
+    }
+  };
+
   return (
     <div className="space-y-6">
       <div className="flex items-start gap-3">
@@ -252,10 +271,14 @@ export default function LocalModelsContent() {
         {accounts?.length === 0 && (
           <p className="text-xs text-muted-foreground">{t('agents.localModels.empty')}</p>
         )}
-        {accounts?.map(({ id, local }) => local && (
+        {accounts?.map((account) => {
+          const { id, local } = account;
+          return local && (
           <div key={id} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 rounded-md border border-border px-3 py-2">
+            <LLMProviderLogo provider={getAgentMark('claude', local)} className="h-5 w-5 shrink-0" />
             <div className="min-w-0 flex-1">
-              <p className="truncate text-sm font-medium text-foreground">{local.model}</p>
+              <p className="truncate text-sm font-medium text-foreground">{local.name}</p>
+              <p className="truncate text-xs text-muted-foreground">{local.model}</p>
               <p className="truncate text-xs text-muted-foreground">
                 {[
                   LOCAL_SERVERS.find((server) => server.kind === local.server)?.name,
@@ -267,12 +290,38 @@ export default function LocalModelsContent() {
             <Button
               variant="ghost"
               size="sm"
+              onClick={() => setRenaming(renaming?.id === id ? null : { id, draft: local.name })}
+              aria-label={`${t('agents.localModels.rename')}: ${local.model}`}
+              title={t('agents.localModels.rename')}
+            >
+              <Pencil className="h-4 w-4" />
+            </Button>
+            <Button
+              variant="ghost"
+              size="sm"
               onClick={() => setConfirmingId(id)}
               aria-label={`${t('agents.localModels.remove')}: ${local.model}`}
               title={t('agents.localModels.remove')}
             >
               <Unplug className="h-4 w-4" />
             </Button>
+            {renaming?.id === id && (
+              <form onSubmit={(event) => void rename(event, account)} className="w-full space-y-1 border-t border-border/60 pt-2">
+                <div className="flex gap-2">
+                  <Input
+                    autoFocus
+                    value={renaming.draft}
+                    maxLength={40}
+                    onChange={(event) => setRenaming({ id, draft: event.target.value })}
+                    aria-label={t('agents.localModels.name')}
+                    className="h-8 min-w-0 flex-1 text-sm"
+                  />
+                  <Button type="button" variant="ghost" size="sm" onClick={() => setRenaming(null)}>{t('agents.localModels.cancel')}</Button>
+                  <Button type="submit" variant="outline" size="sm">{t('agents.localModels.saveName')}</Button>
+                </div>
+                <p className="text-xs text-muted-foreground">{t('agents.localModels.nameHint')}</p>
+              </form>
+            )}
             {confirmingId === id && (
               <div className="flex w-full flex-wrap items-center justify-between gap-2 border-t border-border/60 pt-2">
                 <p className="min-w-0 flex-1 basis-52 text-xs text-muted-foreground">{t('agents.localModels.removeConfirm')}</p>
@@ -283,7 +332,8 @@ export default function LocalModelsContent() {
               </div>
             )}
           </div>
-        ))}
+          );
+        })}
       </div>
 
       <LocalModelConnectForm onConnected={refresh} />

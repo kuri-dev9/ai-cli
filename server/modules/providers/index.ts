@@ -24,8 +24,8 @@ export { sessionsService } from './services/sessions.service.js';
 // agents that are installed and signed in on this machine.
 export { providerAuthService } from './services/provider-auth.service.js';
 
-// isLocalClaudeAccount: Projects·Rooms·Websocket 이 로컬 모델 대화를 Claude 와 구별해 화면에 알릴 때 쓴다.
-export { isLocalClaudeAccount } from './services/claude-local-endpoint.service.js';
+// localModelField: Projects·Rooms·Websocket 이 로컬 모델 대화를 Claude 와 구별해 화면에 알릴 때 쓴다.
+export { localModelField } from './services/claude-local-endpoint.service.js';
 
 export { initializeSessionsWatcher } from './services/sessions-watcher.service.js';
 export { closeSessionsWatcher } from './services/sessions-watcher.service.js';

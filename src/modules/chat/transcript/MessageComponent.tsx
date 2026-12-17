@@ -28,8 +28,10 @@ type MessageComponentProps = {
   showRawParameters?: boolean;
   showThinking?: boolean;
   selectedProject?: Project | null;
-  /** Whose name and logo head the replies. `local` when a local model answers. */
-  provider: LLMProvider | 'local' | string;
+  /** Whose logo heads the replies: a provider, or `getAgentMark`'s value for a local model. */
+  provider: LLMProvider | string;
+  /** Heads the replies instead of the provider's name. Set when a local model answers. */
+  agentName?: string;
   /**
    * Loads this message back into the composer to be replaced. Absent when the
    * provider cannot re-run a conversation from a chosen point, which is what
@@ -51,7 +53,7 @@ const COPY_HIDDEN_TOOL_NAMES = new Set(['Bash', 'Edit', 'Write', 'ApplyPatch']);
  * The rooms module renders it (via the chat barrel) for room timeline entries
  * and the running participant's live turn.
  */
-const MessageComponent = memo(({ message, prevMessage, createDiff, onFileOpen, showRawParameters, showThinking, selectedProject, provider, onEditMessage, onForkFromMessage }: MessageComponentProps) => {
+const MessageComponent = memo(({ message, prevMessage, createDiff, onFileOpen, showRawParameters, showThinking, selectedProject, provider, agentName, onEditMessage, onForkFromMessage }: MessageComponentProps) => {
   const { t } = useTranslation('chat');
   const received = useMemo(
     () => (message.type === 'user' ? parseReceivedMessage(String(message.content || '')) : null),
@@ -250,15 +252,13 @@ const MessageComponent = memo(({ message, prevMessage, createDiff, onFileOpen, s
                   ? t('messageTypes.error')
                   : message.type === 'tool'
                     ? t('messageTypes.tool')
-                    : (provider === 'cursor'
+                    : agentName ?? (provider === 'cursor'
                         ? t('messageTypes.cursor')
                         : provider === 'codex'
                           ? t('messageTypes.codex')
                           : provider === 'opencode'
                               ? t('messageTypes.opencode', { defaultValue: 'OpenCode' })
-                              : provider === 'local'
-                                ? t('messageTypes.local')
-                                : t('messageTypes.claude'))}
+                              : t('messageTypes.claude'))}
               </div>
               <span className="text-[11px] text-muted-foreground">{formattedTime}</span>
             </div>

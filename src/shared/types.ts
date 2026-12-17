@@ -83,6 +83,9 @@ export type SignalTarget = {
   updatedAt?: string;
 };
 
+/** The local model answering in a session or for a room participant; `model` is the server's own id and decides the logo. */
+export type SessionLocalModel = { accountId: string; name: string; model: string };
+
 /** A single conversation inside a project, as returned by the sessions API and rendered in the sidebar and chat. */
 export type ProjectSession = {
   id: string;
@@ -96,8 +99,8 @@ export type ProjectSession = {
   messageCount?: number;
   provider?: LLMProvider;
   __provider?: LLMProvider;
-  /** Set when a local model answers; `provider` is still `claude`, so pick names and logos with `getAgentMark`. */
-  isLocalModel?: boolean;
+  /** Set when a local model answers; `provider` is still `claude`, so show `localModel.name` and pick the logo with `getAgentMark`. */
+  localModel?: SessionLocalModel;
   // Tags the session with the owning project's DB `projectId` so UI handlers
   // (session switching, sidebar focus, etc.) can match against selectedProject.
   __projectId?: string;
@@ -1339,6 +1342,8 @@ export type LocalServerKind = 'omlx' | 'ollama';
 
 /** A model on a local server that was connected as a Claude account; `contextWindow` is null when the server does not report it. */
 export type ClaudeLocalModel = {
+  /** What replies are headed with: the name the user gave it, or a shortened model id. */
+  name: string;
   server: LocalServerKind;
   baseUrl: string;
   model: string;
@@ -1501,8 +1506,8 @@ export type RoomParticipant = {
   effort: string | null;
   /** 세션이 생기기 전에 고른 등록된 Claude 계정 id. 세션이 생긴 뒤에는 바뀌지 않는다. */
   claudeAccountId: string | null;
-  /** Set when a local model answers; `provider` is still `claude`, so pick names and logos with `getAgentMark`. */
-  isLocalModel?: boolean;
+  /** Set when a local model answers; `provider` is still `claude`, so show `localModel.name` and pick the logo with `getAgentMark`. */
+  localModel?: SessionLocalModel;
   displayName: string;
   roleName: string;
   /** 이 참가자가 무엇을 하는지. */
@@ -1631,7 +1636,7 @@ export type RoomDetail = {
 export type RoomIndexEntry = {
   roomId: string;
   hostSessionId: string;
-  participants: Array<Pick<RoomParticipant, 'participantId' | 'sessionId' | 'provider' | 'isLocalModel' | 'displayName' | 'roleName' | 'isHost'>>;
+  participants: Array<Pick<RoomParticipant, 'participantId' | 'sessionId' | 'provider' | 'localModel' | 'displayName' | 'roleName' | 'isHost'>>;
 };
 
 /** The identity a new participant is invited with, sent when creating a room or adding a member. */
@@ -1790,8 +1795,8 @@ export type SessionWithProvider = ProjectSession & {
 export type ArchivedSessionListItem = {
   sessionId: string;
   provider: LLMProvider;
-  /** Set when a local model answers; `provider` is still `claude`, so pick names and logos with `getAgentMark`. */
-  isLocalModel?: boolean;
+  /** Set when a local model answers; `provider` is still `claude`, so show `localModel.name` and pick the logo with `getAgentMark`. */
+  localModel?: SessionLocalModel;
   projectId: string | null;
   projectPath: string | null;
   projectDisplayName: string;
@@ -1805,7 +1810,7 @@ export type ArchivedSessionListItem = {
 /** The subset of archived-session fields needed to render a recent-conversations row and reopen the session it points at. */
 export type RecentConversationListItem = Pick<
   ArchivedSessionListItem,
-  'sessionId' | 'provider' | 'isLocalModel' | 'projectId' | 'projectDisplayName' | 'sessionTitle' | 'lastActivity'
+  'sessionId' | 'provider' | 'localModel' | 'projectId' | 'projectDisplayName' | 'sessionTitle' | 'lastActivity'
 >;
 
 /**
@@ -1878,8 +1883,8 @@ export type SearchProgress = {
 export type SessionTitleSearchResult = {
   sessionId: string;
   provider: string;
-  /** Set when a local model answers; `provider` is still `claude`, so pick names and logos with `getAgentMark`. */
-  isLocalModel?: boolean;
+  /** Set when a local model answers; `provider` is still `claude`, so show `localModel.name` and pick the logo with `getAgentMark`. */
+  localModel?: SessionLocalModel;
   projectId: string | null;
   projectDisplayName: string;
   sessionTitle: string;

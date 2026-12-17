@@ -402,7 +402,12 @@
       "connect": "Collega",
       "connectFailed": "Collegamento non riuscito: {{error}}",
       "removeConfirm": "Anche le chat con questo modello escono dall’elenco. Tornano quando lo ricolleghi.",
-      "cancel": "Annulla"
+      "cancel": "Annulla",
+      "rename": "Rinomina",
+      "name": "Nome mostrato nelle chat",
+      "saveName": "Salva",
+      "renameFailed": "Impossibile cambiare il nome.",
+      "nameHint": "Lascia vuoto per mostrare il nome del modello."
     }
   },
   "permissions": {

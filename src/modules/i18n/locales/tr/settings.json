@@ -403,7 +403,12 @@
       "connect": "Bağla",
       "connectFailed": "Bağlanamadı: {{error}}",
       "removeConfirm": "Bu modelle yapılan sohbetler de listeden çıkar. Yeniden bağladığınızda geri gelir.",
-      "cancel": "İptal"
+      "cancel": "İptal",
+      "rename": "Yeniden adlandır",
+      "name": "Sohbetlerde görünen ad",
+      "saveName": "Kaydet",
+      "renameFailed": "Ad değiştirilemedi.",
+      "nameHint": "Model adını göstermek için boş bırakın."
     }
   },
   "permissions": {

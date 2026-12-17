@@ -27,8 +27,7 @@
     "tool": "Инструмент",
     "claude": "Claude",
     "cursor": "Cursor",
-    "codex": "Codex",
-    "local": "Локальная модель"
+    "codex": "Codex"
   },
   "tools": {
     "settings": "Настройки инструмента",

@@ -1,7 +1,7 @@
 import { clsx, type ClassValue } from 'clsx';
 import { twMerge } from 'tailwind-merge';
 
-import type { ChatAttachment, Project, ProjectSession, ProviderAuthStatus, ProviderConnectionTone } from '@/shared/types';
+import type { ChatAttachment, Project, ProjectSession, ProviderAuthStatus, ProviderConnectionTone, SessionLocalModel } from '@/shared/types';
 
 //----------------- DEPLOYMENT MODE ------------
 
@@ -197,11 +197,11 @@ export const playChatCompletionSound = (options = {}): Promise<void> => playNoti
 const DEFAULT_PAGE_TITLE = 'AI-CLI UI';
 
 /**
- * Which name and logo stand for the agent in a conversation: the provider, or `local` when a
+ * Which logo `LLMProviderLogo` should draw for a conversation: the provider, or `local:<model>` when a
  * local model answers through Claude Code. Only for display — capabilities still go by provider.
  */
-export const getAgentMark = <T extends string>(provider: T, isLocalModel?: boolean): T | 'local' => (
-  isLocalModel ? 'local' : provider
+export const getAgentMark = <T extends string>(provider: T, localModel?: Pick<SessionLocalModel, 'model'>): T | `local:${string}` => (
+  localModel ? `local:${localModel.model}` : provider
 );
 
 /**

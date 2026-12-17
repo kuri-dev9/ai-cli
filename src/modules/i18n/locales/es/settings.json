@@ -431,7 +431,12 @@
       "connect": "Conectar",
       "connectFailed": "No se pudo conectar: {{error}}",
       "removeConfirm": "Los chats con este modelo también salen de la lista. Vuelven al conectarlo de nuevo.",
-      "cancel": "Cancelar"
+      "cancel": "Cancelar",
+      "rename": "Cambiar nombre",
+      "name": "Nombre en los chats",
+      "saveName": "Guardar",
+      "renameFailed": "No se pudo cambiar el nombre.",
+      "nameHint": "Déjalo vacío para mostrar el nombre del modelo."
     }
   },
   "permissions": {

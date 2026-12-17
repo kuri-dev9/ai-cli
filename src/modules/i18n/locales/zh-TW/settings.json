@@ -403,7 +403,12 @@
       "connect": "連線",
       "connectFailed": "連線失敗：{{error}}",
       "removeConfirm": "與此模型的對話也會從清單中移除。重新連線後會恢復。",
-      "cancel": "取消"
+      "cancel": "取消",
+      "rename": "重新命名",
+      "name": "對話中顯示的名稱",
+      "saveName": "儲存",
+      "renameFailed": "無法變更名稱。",
+      "nameHint": "留空則顯示模型名稱。"
     }
   },
   "permissions": {

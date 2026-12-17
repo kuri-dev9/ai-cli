@@ -28,8 +28,7 @@
     "claude": "Claude",
     "cursor": "Cursor",
     "codex": "Codex",
-    "opencode": "OpenCode",
-    "local": "Local model"
+    "opencode": "OpenCode"
   },
   "tools": {
     "settings": "Tool Settings",

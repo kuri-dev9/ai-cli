@@ -35,7 +35,7 @@ export function ParticipantBadge({
   return (
     <span className="inline-flex min-w-0 items-center gap-1.5">
       <span className={cn('h-2 w-2 flex-shrink-0 rounded-full', color.dot)} aria-hidden />
-      <LLMProviderLogo provider={getAgentMark(participant?.provider ?? 'claude', participant?.isLocalModel)} className="h-3.5 w-3.5 flex-shrink-0" />
+      <LLMProviderLogo provider={getAgentMark(participant?.provider ?? 'claude', participant?.localModel)} className="h-3.5 w-3.5 flex-shrink-0" />
       <span className={cn('truncate font-semibold', compact ? 'text-xs' : 'text-sm', color.text)}>
         {participant?.displayName ?? '?'}
       </span>

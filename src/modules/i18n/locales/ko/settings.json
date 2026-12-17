@@ -597,7 +597,12 @@
       "connect": "연결",
       "connectFailed": "연결하지 못했습니다: {{error}}",
       "removeConfirm": "이 모델과 나눈 대화도 목록에서 빠집니다. 다시 연결하면 돌아옵니다.",
-      "cancel": "취소"
+      "cancel": "취소",
+      "rename": "이름 바꾸기",
+      "name": "대화에 보일 이름",
+      "saveName": "저장",
+      "renameFailed": "이름을 바꾸지 못했습니다.",
+      "nameHint": "비워 두면 모델 이름으로 보입니다."
     }
   },
   "permissions": {

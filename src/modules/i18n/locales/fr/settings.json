@@ -405,7 +405,12 @@
       "connect": "Connecter",
       "connectFailed": "Échec de la connexion : {{error}}",
       "removeConfirm": "Les discussions avec ce modèle quittent aussi la liste. Elles reviennent si vous le reconnectez.",
-      "cancel": "Annuler"
+      "cancel": "Annuler",
+      "rename": "Renommer",
+      "name": "Nom affiché dans les discussions",
+      "saveName": "Enregistrer",
+      "renameFailed": "Impossible de changer le nom.",
+      "nameHint": "Laissez vide pour afficher le nom du modèle."
     }
   },
   "permissions": {

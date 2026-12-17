@@ -16,6 +16,7 @@ import os from 'node:os';
 import path from 'node:path';
 
 import { claudeAccountService, type ClaudeAccount } from '@/modules/providers/services/claude-account.service.js';
+import type { SessionLocalModel } from '@/shared/types.js';
 import { AppError } from '@/shared/utils.js';
 
 export type LocalServerKind = 'omlx' | 'ollama';
@@ -171,14 +172,48 @@ export function readClaudeLocalModel(
   }
 }
 
+const defaultLabelOf = (server: LocalServerKind, model: string): string => `${LOCAL_SERVERS[server].name} · ${model}`;
+
+/** 크기(`35B`, `E4B`, `8x7B`). 이름은 여기까지면 알아볼 수 있다. */
+const MODEL_SIZE = /^(?:e|\d+x)?\d+(?:\.\d+)?[bm]$/i;
+/** 크기가 이름에 없을 때, 여기서부터는 변환·압축 방식이라 이름이 아니다. */
+const MODEL_BUILD_DETAIL = /^(?:latest|instruct|chat|it|mlx|gguf|dwq|mtp|\d+bit|[a-z]?q\d\w*|b?f\d+|fp\d+)$/i;
+
+/** 긴 모델 이름을 대화 상대 이름으로 줄인다 (`Qwen4-35B-A3B-oQ4e-mtp` → `Qwen4 35B`, `gemma4:12b` → `Gemma4 12B`). */
+export function shortenModelName(model: string): string {
+  const words: string[] = [];
+  for (const word of (model.split('/').pop() ?? model).split(/[-_:\s]+/).filter(Boolean)) {
+    if (MODEL_SIZE.test(word)) {
+      words.push(word.replace(/[a-wyz]/gi, (letter) => letter.toUpperCase()));
+      break;
+    }
+    if (words.length > 0 && MODEL_BUILD_DETAIL.test(word)) break;
+    words.push(word);
+  }
+  const name = words.join(' ').replace(/^gpt oss\b/i, 'GPT-OSS').replace(/^deepseek\b/i, 'DeepSeek');
+  return name ? name[0].toUpperCase() + name.slice(1) : model;
+}
+
+/** 화면에 보일 이름. 사용자가 계정 이름을 바꿨으면 그것, 아니면 줄인 모델 이름. */
+export function nameLocalModel(account: ClaudeAccount, local: ClaudeLocalModel): string {
+  return account.label === defaultLabelOf(local.server, local.model) ? shortenModelName(local.model) : account.label;
+}
+
 /**
- * 이 계정으로 도는 대화가 로컬 모델과의 대화인지. 로컬 모델도 provider 는 `claude` 라,
- * projects·rooms·websocket 모듈이 세션과 참가자를 화면에 내줄 때 이것으로 구별해 준다.
- * 목록의 줄마다 부르므로 설정 파일은 읽지 않고 집의 위치만 본다.
+ * 이 계정으로 도는 대화의 상대가 로컬 모델이면 그 이름. 로그인 계정이면 null. 로컬 모델도
+ * provider 는 `claude` 라, projects·rooms·websocket 모듈이 세션과 참가자를 화면에 내줄 때
+ * 이것으로 구별해 준다.
  */
-export function isLocalClaudeAccount(accountId: string | null | undefined): boolean {
-  const configDir = claudeAccountService.resolveAccount(accountId)?.configDir;
-  return Boolean(configDir) && path.dirname(configDir as string) === LOCAL_HOMES_DIR;
+function describeLocalModel(accountId: string | null | undefined): SessionLocalModel | null {
+  const account = claudeAccountService.resolveAccount(accountId);
+  const local = readClaudeLocalModel(account?.configDir);
+  return account && local ? { accountId: account.id, name: nameLocalModel(account, local), model: local.model } : null;
+}
+
+/** 세션·참가자 응답에 펼쳐 넣는 칸. 로컬 모델이 아니면 칸 자체가 없다. */
+export function localModelField(accountId: string | null | undefined): { localModel?: SessionLocalModel } {
+  const localModel = describeLocalModel(accountId);
+  return localModel ? { localModel } : {};
 }
 
 export function createClaudeLocalEndpointService(
@@ -247,7 +282,7 @@ export function createClaudeLocalEndpointService(
         return existing;
       }
 
-      const label = typeof input.label === 'string' && input.label.trim() ? input.label.trim() : `${LOCAL_SERVERS[server].name} · ${model}`;
+      const label = typeof input.label === 'string' && input.label.trim() ? input.label.trim() : defaultLabelOf(server, model);
       return addAccount({ label, configDir });
     },
   };

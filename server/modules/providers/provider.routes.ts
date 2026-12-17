@@ -1,7 +1,7 @@
 import express, { type Request, type Response } from 'express';
 
 import { claudeAccountService } from '@/modules/providers/services/claude-account.service.js';
-import { claudeLocalEndpointService, readClaudeLocalModel } from '@/modules/providers/services/claude-local-endpoint.service.js';
+import { claudeLocalEndpointService, nameLocalModel, readClaudeLocalModel } from '@/modules/providers/services/claude-local-endpoint.service.js';
 import { claudeRateLimitService } from '@/modules/providers/services/claude-rate-limit.service.js';
 import { codexRateLimitService } from '@/modules/providers/services/codex-rate-limit.service.js';
 import { claudeUsageService } from '@/modules/providers/services/claude-usage.service.js';
@@ -1047,10 +1047,10 @@ const parseClaudeAccountUpdatePayload = (payload: unknown): { label?: string; co
 router.get(
   '/claude/accounts',
   asyncHandler(async (_req: Request, res: Response) => {
-    res.json(createApiSuccessResponse(claudeAccountService.listAccounts().map((account) => ({
-      ...account,
-      local: readClaudeLocalModel(account.configDir),
-    }))));
+    res.json(createApiSuccessResponse(claudeAccountService.listAccounts().map((account) => {
+      const local = readClaudeLocalModel(account.configDir);
+      return { ...account, local: local && { ...local, name: nameLocalModel(account, local) } };
+    })));
   }),
 );
 

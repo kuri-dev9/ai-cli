@@ -2,8 +2,8 @@ import { FolderInput, GitBranch, MoreHorizontal, Settings2, Trash2 } from 'lucid
 import type { TFunction } from 'i18next';
 
 import { ActionMenu } from '@/shared/ui';
-import { cn, getAgentMark } from '@/shared/utils';
-import type { LLMProvider } from '@/shared/types';
+import { cn } from '@/shared/utils';
+import type { LLMProvider, SessionLocalModel } from '@/shared/types';
 import { useSessionForkingProviders } from '@/shared/hooks/useProviderCapabilities';
 import { useProviderSessionIdCopy } from '@/modules/sidebar/hooks/useProviderSessionIdCopy';
 import SidebarSessionSettingsDialog from '@/modules/sidebar/modals/SidebarSessionSettingsDialog';
@@ -14,7 +14,7 @@ type SessionOptionsProps = {
   sessionName: string;
   provider: LLMProvider;
   /** A local model answers in this session; only changes the name shown. */
-  isLocalModel?: boolean;
+  localModel?: SessionLocalModel;
   /**
    * The project that owns the session. Null where the row does not know it, in
    * which case the settings are withheld rather than guessed — a rename is keyed by project.
@@ -52,7 +52,7 @@ export default function SessionOptions({
   sessionId,
   sessionName,
   provider,
-  isLocalModel,
+  localModel,
   projectId,
   isProcessing,
   isEditing,
@@ -68,7 +68,7 @@ export default function SessionOptions({
   className,
   t,
 }: SessionOptionsProps) {
-  const providerLabel = PROVIDER_LABELS[getAgentMark(provider, isLocalModel)];
+  const providerLabel = localModel?.name ?? PROVIDER_LABELS[provider];
   const { copyState, copyLabel, setOptionsOpen, handleCopyAction, isCopyPending, CopyStateIcon } =
     useProviderSessionIdCopy(sessionId, providerLabel);
 

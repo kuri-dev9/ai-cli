@@ -177,7 +177,7 @@ export default function SidebarRecentConversations({
                   'flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-md',
                   isSelected ? 'bg-primary/10' : 'bg-muted/60',
                 )}>
-                  <LLMProviderLogo provider={getAgentMark(conversation.provider, conversation.isLocalModel)} className="h-3.5 w-3.5" />
+                  <LLMProviderLogo provider={getAgentMark(conversation.provider, conversation.localModel)} className="h-3.5 w-3.5" />
                 </span>
 
                 <span className="min-w-0 flex-1">
@@ -210,7 +210,7 @@ export default function SidebarRecentConversations({
                 sessionId={conversation.sessionId}
                 sessionName={conversation.sessionTitle}
                 provider={conversation.provider}
-                isLocalModel={conversation.isLocalModel}
+                localModel={conversation.localModel}
                 projectId={conversation.projectId}
                 isProcessing={isProcessing}
                 isEditing={sessionRename !== null}

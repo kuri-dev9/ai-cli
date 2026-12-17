@@ -402,7 +402,12 @@
       "connect": "接続",
       "connectFailed": "接続できませんでした: {{error}}",
       "removeConfirm": "このモデルとのチャットも一覧から外れます。もう一度接続すると戻ります。",
-      "cancel": "キャンセル"
+      "cancel": "キャンセル",
+      "rename": "名前を変更",
+      "name": "会話に表示する名前",
+      "saveName": "保存",
+      "renameFailed": "名前を変更できませんでした。",
+      "nameHint": "空にするとモデル名を表示します。"
     }
   },
   "permissions": {

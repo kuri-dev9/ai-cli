@@ -9,6 +9,7 @@ import type {
   ProviderModelActions,
   ProviderModelsDefinition,
 } from "@/shared/types";
+import { getAgentMark } from "@/shared/utils";
 import { NextTaskBanner } from "@/modules/task-master";
 import {
   Dialog,
@@ -185,7 +186,7 @@ export default function ProviderSelectionEmptyState({
     : providerModels[provider];
 
   const currentModelLabel = useMemo(() => {
-    if (selectedLocal) return selectedLocal.model;
+    if (selectedLocal) return selectedLocal.name;
     const config = getModelConfig(provider, providerModelCatalog);
     const found = config.OPTIONS.find(
       (o: { value: string; label: string }) => o.value === currentModel,
@@ -243,7 +244,7 @@ export default function ProviderSelectionEmptyState({
               >
                 <div className="flex items-center gap-2 p-3">
                   <LLMProviderLogo
-                    provider={selectedLocal ? "local" : provider}
+                    provider={getAgentMark(provider, selectedLocal ?? undefined)}
                     className="h-5 w-5 shrink-0"
                   />
                   <div className="min-w-0 flex-1">

@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { roomsDb, sessionsDb } from '@/modules/database/index.js';
 import type { RoomParticipantRow, RoomRow } from '@/modules/database/index.js';
 import {
-  isLocalClaudeAccount,
+  localModelField,
   providerAuthService,
   providerModelsService,
   sessionsService,
@@ -26,6 +26,7 @@ import type {
   RoomParticipant,
   RoomPermissionMode,
   RoomRuntimeState,
+  SessionLocalModel,
 } from '@/shared/types.js';
 import { AUTO_COMPACT_MAX_EVERY_TURNS, AUTO_COMPACT_MAX_TOKENS, parseAutoCompactSetting } from '@/shared/auto-compact.js';
 import { AppError } from '@/shared/utils.js';
@@ -94,7 +95,7 @@ type RoomIndexEntry = {
     /** 아직 불린 적 없는 명단 멤버는 null 이다. */
     sessionId: string | null;
     provider: string;
-    isLocalModel?: true;
+    localModel?: SessionLocalModel;
     displayName: string;
     roleName: string;
     isHost: boolean;
@@ -266,7 +267,7 @@ export const roomsService = {
         participantId: row.participant_id,
         sessionId: row.session_id,
         provider: row.provider,
-        ...(isLocalClaudeAccount(row.claude_account_id) ? { isLocalModel: true as const } : {}),
+        ...localModelField(row.claude_account_id),
         displayName: row.display_name,
         roleName: row.role_name,
         isHost: row.session_id !== null && row.session_id === hostByRoom.get(row.room_id),

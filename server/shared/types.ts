@@ -228,6 +228,12 @@ export type SessionUpsertedProject = {
 };
 
 /**
+ * 대화 상대가 로컬 모델일 때 세션·룸 참가자에 붙는 정보. `name` 은 화면에 보일 이름,
+ * `model` 은 로컬 서버가 쓰는 이름 그대로라 아이콘을 고르는 데 쓴다.
+ */
+export type SessionLocalModel = { accountId: string; name: string; model: string };
+
+/**
  * The `session_upserted` sidebar delta, built only by
  * `modules/websocket/services/session-upsert-broadcast.service.ts`.
  *
@@ -247,7 +253,7 @@ export type SessionUpsertedEvent = {
   session: {
     id: string;
     /** 로컬 모델과의 대화. provider 는 `claude` 다. */
-    isLocalModel?: true;
+    localModel?: SessionLocalModel;
     summary: string;
     messageCount: number;
     lastActivity: string;
@@ -1562,7 +1568,7 @@ export type RoomParticipant = {
    */
   claudeAccountId: string | null;
   /** 위 계정이 로컬 모델이다. provider 는 `claude` 라 화면이 이것으로 아이콘을 고른다. */
-  isLocalModel?: true;
+  localModel?: SessionLocalModel;
   /** `@이름` 으로 부르는 이름. 공백과 `@` 없이, 룸 안에서 겹치지 않는다. */
   displayName: string;
   roleName: string;

@@ -7,7 +7,9 @@ import type { ServerEvent,
   LLMProvider,
   LoadingProgress,
   Project,
-  ProjectSession,IsSessionProcessing } from '@/shared/types';
+  ProjectSession,IsSessionProcessing,
+  SessionLocalModel,
+} from '@/shared/types';
 import { mergeProjectSelectionMetadata } from '@/modules/project-workspace/utils/projectSelectionMetadata';
 import { readSelectedProvider } from '@/shared/selectedProvider';
 import { SESSION_ARCHIVED_EVENT } from '@/shared/sessionEvents';
@@ -73,7 +75,7 @@ type SessionDetailsApiPayload = {
   data?: {
     sessionId?: string;
     provider?: string;
-    isLocalModel?: boolean;
+    localModel?: SessionLocalModel;
     summary?: string;
     createdAt?: string | null;
     lastActivity?: string | null;
@@ -932,10 +934,11 @@ export function useProjectsState({
       }
 
       // 새 대화는 첫 질문을 보낸 뒤에야 로컬 모델 대화인지 정해진다. 열려 있는 화면도 따라가게 한다.
-      if (upsert.session.isLocalModel) {
+      const upsertedLocalModel = upsert.session.localModel;
+      if (upsertedLocalModel) {
         setSelectedSession((previousSession) => (
-          previousSession?.id === upsert.sessionId && !previousSession.isLocalModel
-            ? { ...previousSession, isLocalModel: true }
+          previousSession?.id === upsert.sessionId && !previousSession.localModel
+            ? { ...previousSession, localModel: upsertedLocalModel }
             : previousSession
         ));
       }
@@ -1176,7 +1179,7 @@ export function useProjectsState({
           typeof details.provider === 'string' && details.provider.trim()
             ? (details.provider as LLMProvider)
             : readSelectedProvider(),
-        isLocalModel: details.isLocalModel,
+        localModel: details.localModel,
         __projectId: resolvedProjectId,
       };
 

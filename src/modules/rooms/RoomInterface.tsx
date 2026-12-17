@@ -692,7 +692,7 @@ export function RoomInterface({
 
   // 룸이 되기 전 대화를 한 쪽의 이름과 아이콘.
   const originParticipant = participants.find((participant) => participant.isOrigin);
-  const originAgentMark = getAgentMark(originParticipant?.provider ?? 'claude', originParticipant?.isLocalModel);
+  const originAgentMark = getAgentMark(originParticipant?.provider ?? 'claude', originParticipant?.localModel);
 
   // 룸 설정 단추는 워크스페이스 헤더의 세션 설정 자리에 그린다.
   const [roomSettingsOpen, setRoomSettingsOpen] = useState(false);
@@ -747,7 +747,7 @@ export function RoomInterface({
         message={{ type: 'assistant', content, timestamp: message.createdAt }}
         prevMessage={GROUPED_ASSISTANT_ANCHOR}
         createDiff={createDiff}
-        provider={getAgentMark(participant?.provider ?? 'claude', participant?.isLocalModel)}
+        provider={getAgentMark(participant?.provider ?? 'claude', participant?.localModel)}
         selectedProject={selectedProject}
         onFileOpen={onFileOpen}
         showRawParameters={showRawParameters}
@@ -1292,6 +1292,7 @@ export function RoomInterface({
                     prevMessage={index === 0 ? null : historyMessages[index - 1]}
                     createDiff={createDiff}
                     provider={originAgentMark}
+                    agentName={originParticipant?.localModel?.name}
                     selectedProject={selectedProject}
                     onFileOpen={onFileOpen}
                     showRawParameters={showRawParameters}
@@ -1374,7 +1375,7 @@ export function RoomInterface({
                           message={message}
                           prevMessage={index === 0 ? GROUPED_ASSISTANT_ANCHOR : folded.rows[index - 1]}
                           createDiff={createDiff}
-                          provider={getAgentMark(participant?.provider ?? 'claude', participant?.isLocalModel)}
+                          provider={getAgentMark(participant?.provider ?? 'claude', participant?.localModel)}
                           selectedProject={selectedProject}
                           onFileOpen={onFileOpen}
                           showRawParameters={showRawParameters}

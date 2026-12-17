@@ -8,16 +8,16 @@ import { CLAUDE_ACCOUNTS_CHANGED_EVENT } from '@/shared/sessionEvents';
 const ok = (data: unknown) => new Response(JSON.stringify({ success: true, data }));
 const fail = (code: string) => new Response(JSON.stringify({ success: false, error: { code, message: code } }), { status: 400 });
 
-const { findModels, connect, accounts } = vi.hoisted(() => ({ findModels: vi.fn(), connect: vi.fn(), accounts: vi.fn() }));
+const { findModels, connect, accounts, update } = vi.hoisted(() => ({ findModels: vi.fn(), connect: vi.fn(), accounts: vi.fn(), update: vi.fn() }));
 vi.mock('@/shared/api', async (load) => ({
   ...await load<object>(),
-  api: { providers: { claudeLocalModels: findModels, connectClaudeLocalModel: connect, claudeAccounts: accounts } },
+  api: { providers: { claudeLocalModels: findModels, connectClaudeLocalModel: connect, claudeAccounts: accounts, updateClaudeAccount: update } },
 }));
 
 beforeEach(() => {
   accounts.mockImplementation(async () => ok([
     { id: 'me', label: '내 계정', configDir: null, local: null },
-    { id: 'l1', label: 'oMLX · qwen', configDir: '/h/omlx-qwen', local: { server: 'omlx', baseUrl: 'http://127.0.0.1:8000', model: 'qwen', contextWindow: 131072 } },
+    { id: 'l1', label: 'oMLX · qwen', configDir: '/h/omlx-qwen', local: { name: 'Qwen', server: 'omlx', baseUrl: 'http://127.0.0.1:8000', model: 'qwen', contextWindow: 131072 } },
   ]));
 });
 afterEach(() => { cleanup(); vi.clearAllMocks(); });
@@ -58,4 +58,18 @@ test('컨텍스트가 48K 보다 작은 모델은 연결하지 못하게 하고 
   render(<LocalModelsContent />);
   expect(await screen.findByText(/이 모델의 컨텍스트는 32K입니다/)).toBeTruthy();
   expect((screen.getByRole('button', { name: '연결' }) as HTMLButtonElement).disabled).toBe(true);
+});
+
+test('대화에 보일 이름을 바꾸고, 비우면 처음 이름으로 되돌린다', async () => {
+  findModels.mockImplementation(async () => ok({ models: [] }));
+  update.mockImplementation(async () => ok({ id: 'l1' }));
+  render(<LocalModelsContent />);
+
+  for (const [typed, label] of [['  코딩 담당 ', '코딩 담당'], ['', 'oMLX · qwen']]) {
+    fireEvent.click(await screen.findByRole('button', { name: '이름 바꾸기: qwen' }));
+    fireEvent.change(screen.getByLabelText('대화에 보일 이름'), { target: { value: typed } });
+    fireEvent.click(screen.getByRole('button', { name: '저장' }));
+    await waitFor(() => expect(update).toHaveBeenLastCalledWith('l1', { label }));
+    await waitFor(() => expect(screen.queryByLabelText('대화에 보일 이름')).toBeNull());
+  }
 });

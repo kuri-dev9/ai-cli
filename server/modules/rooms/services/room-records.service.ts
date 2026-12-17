@@ -1,5 +1,5 @@
 import type { RoomMessageRow, RoomParticipantRow, RoomRow } from '@/modules/database/index.js';
-import { isLocalClaudeAccount } from '@/modules/providers/index.js';
+import { localModelField } from '@/modules/providers/index.js';
 import { normalizeAttachmentDescriptors } from '@/shared/image-attachments.js';
 import type {
   RoomAttachment,
@@ -51,7 +51,7 @@ export function toRoomParticipant(row: RoomParticipantRow, room: RoomRow): RoomP
     model: row.model,
     effort: row.effort ?? null,
     claudeAccountId: row.claude_account_id ?? null,
-    ...(isLocalClaudeAccount(row.claude_account_id) ? { isLocalModel: true as const } : {}),
+    ...localModelField(row.claude_account_id),
     displayName: row.display_name,
     roleName: row.role_name,
     rolePrompt: row.role_prompt,

@@ -21,6 +21,7 @@ type ToolGroupContainerProps = {
   showThinking?: boolean;
   selectedProject?: Project | null;
   provider: LLMProvider | string;
+  agentName?: string;
 };
 
 /**
@@ -84,6 +85,7 @@ function ToolGroupContainer({
   showThinking,
   selectedProject,
   provider,
+  agentName,
 }: ToolGroupContainerProps) {
   const { t } = useTranslation('chat');
   const isExporting = useIsExportingTranscript();
@@ -145,6 +147,7 @@ function ToolGroupContainer({
               showThinking={showThinking}
               selectedProject={selectedProject}
               provider={provider}
+              agentName={agentName}
             />
           ))}
         </div>

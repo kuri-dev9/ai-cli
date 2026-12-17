@@ -223,10 +223,13 @@ function ChatInterface({
     };
   }, []);
 
-  // 로컬 모델로 도는 대화에는 그 모델 하나뿐이다. 이름을 세션에 그대로 적어 두므로,
-  // 이미 시작한 대화는 모델 이름으로 알아본다.
+  // 로컬 모델로 도는 대화에는 그 모델 하나뿐이다. 이미 시작한 대화는 세션에 적힌 계정으로,
+  // 방금 시작해 아직 그것을 받지 못했으면 모델 이름으로 알아본다.
+  const sessionLocalAccountId = selectedSession?.localModel?.accountId;
   const localModel = provider !== 'claude' ? undefined : claudeAccounts.find((account) => account.local && (
-    isNewClaudeChat ? account.id === claudeAccountId : account.local.model === currentProviderModel
+    isNewClaudeChat
+      ? account.id === claudeAccountId
+      : sessionLocalAccountId ? account.id === sessionLocalAccountId : account.local.model === currentProviderModel
   ))?.local;
   const activeModel = localModel?.model ?? currentProviderModel;
   const activeModelOptions = useMemo(
@@ -518,11 +521,11 @@ function ChatInterface({
   const hasActivityIndicator = Boolean(composerActivity && pendingPermissionRequests.length === 0);
 
   // 로컬 모델도 Claude 실행기로 돌아 provider 는 `claude` 다. 이름과 아이콘만 따로 고른다.
-  const agentMark = getAgentMark(provider, Boolean(localModel ?? selectedSession?.isLocalModel));
-  const selectedProviderLabel =
-    agentMark === 'local'
-      ? t('messageTypes.local')
-      : provider === 'cursor'
+  const answeringLocalModel = localModel ?? selectedSession?.localModel;
+  const agentMark = getAgentMark(provider, answeringLocalModel);
+  const selectedProviderLabel = answeringLocalModel
+    ? answeringLocalModel.name
+    : provider === 'cursor'
       ? t('messageTypes.cursor')
       : provider === 'codex'
         ? t('messageTypes.codex')
@@ -609,6 +612,7 @@ function ChatInterface({
           currentSessionId={currentSessionId}
           provider={provider}
           agentMark={agentMark}
+          agentName={answeringLocalModel?.name}
           setProvider={setProvider}
           textareaRef={textareaRef}
           providerModels={providerModels}

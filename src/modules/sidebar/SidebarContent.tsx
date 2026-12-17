@@ -271,7 +271,7 @@ export default function SidebarContent({
                         )}
                       >
                         <span className="flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-md bg-muted/60">
-                          <LLMProviderLogo provider={getAgentMark(session.provider, session.isLocalModel)} className="h-3.5 w-3.5" />
+                          <LLMProviderLogo provider={getAgentMark(session.provider, session.localModel)} className="h-3.5 w-3.5" />
                         </span>
                         <span className="min-w-0 flex-1">
                           <span className="block truncate text-[13px] font-normal leading-4 text-foreground">
@@ -554,7 +554,7 @@ export default function SidebarContent({
                             onClick={() => onArchivedSessionClick({
                               sessionId: String(session.id),
                               provider: session.__provider,
-                              isLocalModel: session.isLocalModel,
+                              localModel: session.localModel,
                               projectId: project.projectId,
                               projectPath: project.fullPath,
                               projectDisplayName: project.displayName,
@@ -578,7 +578,7 @@ export default function SidebarContent({
                             })}
                           >
                             <span className="flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-md bg-background/70">
-                              <LLMProviderLogo provider={getAgentMark(session.__provider, session.isLocalModel)} className="h-3.5 w-3.5" />
+                              <LLMProviderLogo provider={getAgentMark(session.__provider, session.localModel)} className="h-3.5 w-3.5" />
                             </span>
                             <div className="min-w-0 flex-1">
                               <p className="truncate text-xs text-foreground">
@@ -589,7 +589,7 @@ export default function SidebarContent({
                                     : String(session.id))}
                               </p>
                               <div className="mt-0.5 flex items-center gap-1 text-[10px] text-muted-foreground/70">
-                                <span className="uppercase tracking-wide">{getAgentMark(session.__provider, session.isLocalModel)}</span>
+                                <span className="uppercase tracking-wide">{session.localModel?.name ?? session.__provider}</span>
                                 <span aria-hidden>·</span>
                                 <span className="tabular-nums">
                                   {formatCompactAge(
@@ -648,14 +648,14 @@ export default function SidebarContent({
                           onClick={() => onArchivedSessionClick(session)}
                         >
                           <span className="flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-md bg-background/70">
-                            <LLMProviderLogo provider={getAgentMark(session.provider, session.isLocalModel)} className="h-3.5 w-3.5" />
+                            <LLMProviderLogo provider={getAgentMark(session.provider, session.localModel)} className="h-3.5 w-3.5" />
                           </span>
                           <div className="min-w-0 flex-1">
                             <p className="truncate text-xs text-foreground">
                               {session.sessionTitle}
                             </p>
                             <div className="mt-0.5 flex items-center gap-1 text-[10px] text-muted-foreground/70">
-                              <span className="uppercase tracking-wide">{getAgentMark(session.provider, session.isLocalModel)}</span>
+                              <span className="uppercase tracking-wide">{session.localModel?.name ?? session.provider}</span>
                               {session.lastActivity && (
                                 <>
                                   <span aria-hidden>·</span>

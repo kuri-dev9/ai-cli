@@ -402,7 +402,12 @@
       "connect": "Verbinden",
       "connectFailed": "Verbindung fehlgeschlagen: {{error}}",
       "removeConfirm": "Chats mit diesem Modell verschwinden ebenfalls aus der Liste. Sie kehren zurück, wenn du es wieder verbindest.",
-      "cancel": "Abbrechen"
+      "cancel": "Abbrechen",
+      "rename": "Umbenennen",
+      "name": "Name in Chats",
+      "saveName": "Speichern",
+      "renameFailed": "Der Name konnte nicht geändert werden.",
+      "nameHint": "Leer lassen, um den Modellnamen anzuzeigen."
     }
   },
   "permissions": {

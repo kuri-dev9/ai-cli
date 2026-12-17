@@ -5,13 +5,14 @@ import path from 'node:path';
 import { messageSourcesDb, projectsDb, sessionsDb } from '@/modules/database/index.js';
 import { broadcastSessionUpserted, chatRunRegistry } from '@/modules/websocket/index.js';
 import { providerRegistry } from '@/modules/providers/provider.registry.js';
-import { isLocalClaudeAccount } from '@/modules/providers/services/claude-local-endpoint.service.js';
+import { localModelField } from '@/modules/providers/services/claude-local-endpoint.service.js';
 import { sessionHistoryCache } from '@/modules/providers/services/session-history-cache.service.js';
 import type {
   FetchHistoryOptions,
   FetchHistoryResult,
   LLMProvider,
   NormalizedMessage,
+  SessionLocalModel,
 } from '@/shared/types.js';
 import { AUTO_COMPACT_MAX_EVERY_TURNS, AUTO_COMPACT_MAX_TOKENS, parseAutoCompactSetting } from '@/shared/auto-compact.js';
 import { AppError, sliceTailPage } from '@/shared/utils.js';
@@ -27,7 +28,7 @@ type ArchivedSessionListItem = {
   sessionId: string;
   provider: LLMProvider;
   /** 로컬 모델과의 대화. provider 는 `claude` 라 화면이 이것으로 이름과 아이콘을 고른다. */
-  isLocalModel?: true;
+  localModel?: SessionLocalModel;
   projectId: string | null;
   projectPath: string | null;
   projectDisplayName: string;
@@ -40,7 +41,7 @@ type ArchivedSessionListItem = {
 
 type RecentSessionListItem = Pick<
   ArchivedSessionListItem,
-  'sessionId' | 'provider' | 'isLocalModel' | 'projectId' | 'projectDisplayName' | 'sessionTitle' | 'lastActivity'
+  'sessionId' | 'provider' | 'localModel' | 'projectId' | 'projectDisplayName' | 'sessionTitle' | 'lastActivity'
 >;
 
 type RecentSessionsPage = {
@@ -60,7 +61,7 @@ type SessionDetails = {
   sessionId: string;
   provider: LLMProvider;
   /** 로컬 모델과의 대화. provider 는 `claude` 라 화면이 이것으로 이름과 아이콘을 고른다. */
-  isLocalModel?: true;
+  localModel?: SessionLocalModel;
   summary: string;
   createdAt: string | null;
   updatedAt: string | null;
@@ -171,7 +172,7 @@ export const sessionsService = {
       return {
         sessionId: session.session_id,
         provider: session.provider as LLMProvider,
-        ...(isLocalClaudeAccount(session.claude_account_id) ? { isLocalModel: true as const } : {}),
+        ...localModelField(session.claude_account_id),
         projectId: project?.project_id ?? null,
         projectDisplayName: resolveProjectDisplayName(projectPath, project?.custom_project_name),
         sessionTitle: session.custom_name?.trim() || session.session_id,
@@ -724,7 +725,7 @@ export const sessionsService = {
     return {
       sessionId: session.session_id,
       provider: session.provider as LLMProvider,
-      ...(isLocalClaudeAccount(session.claude_account_id) ? { isLocalModel: true as const } : {}),
+      ...localModelField(session.claude_account_id),
       summary: session.custom_name?.trim() || '',
       createdAt: session.created_at ?? null,
       updatedAt: session.updated_at ?? null,
@@ -809,7 +810,7 @@ export const sessionsService = {
       return {
         sessionId: session.session_id,
         provider: session.provider as LLMProvider,
-        ...(isLocalClaudeAccount(session.claude_account_id) ? { isLocalModel: true as const } : {}),
+        ...localModelField(session.claude_account_id),
         projectId: project?.project_id ?? null,
         projectPath,
         projectDisplayName: resolveProjectDisplayName(projectPath, project?.custom_project_name),

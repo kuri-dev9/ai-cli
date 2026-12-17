@@ -2,16 +2,16 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 
 import { projectsDb, sessionsDb } from '@/modules/database/index.js';
-import { isLocalClaudeAccount, sessionSynchronizerService } from '@/modules/providers/index.js';
+import { localModelField, sessionSynchronizerService } from '@/modules/providers/index.js';
 import { WS_OPEN_STATE, connectedClients } from '@/modules/websocket/index.js';
-import type { RealtimeClientConnection } from '@/shared/types.js';
+import type { RealtimeClientConnection, SessionLocalModel } from '@/shared/types.js';
 import { AppError, normalizeProjectPath } from '@/shared/utils.js';
 
 type SessionSummary = {
   id: string;
   provider: string;
   /** 로컬 모델과의 대화. provider 는 `claude` 라 화면이 이것으로 이름과 아이콘을 고른다. */
-  isLocalModel?: true;
+  localModel?: SessionLocalModel;
   summary: string;
   messageCount: number;
   lastActivity: string;
@@ -135,7 +135,7 @@ function mapSessionRowToSummary(row: SessionRepositoryRow): SessionSummary {
   return {
     id: row.session_id,
     provider: row.provider,
-    ...(isLocalClaudeAccount(row.claude_account_id) ? { isLocalModel: true as const } : {}),
+    ...localModelField(row.claude_account_id),
     summary: row.custom_name || '',
     messageCount: 0,
     lastActivity: row.updated_at ?? row.created_at ?? new Date().toISOString(),
