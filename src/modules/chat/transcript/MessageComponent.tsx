@@ -28,7 +28,8 @@ type MessageComponentProps = {
   showRawParameters?: boolean;
   showThinking?: boolean;
   selectedProject?: Project | null;
-  provider: LLMProvider | string;
+  /** Whose name and logo head the replies. `local` when a local model answers. */
+  provider: LLMProvider | 'local' | string;
   /**
    * Loads this message back into the composer to be replaced. Absent when the
    * provider cannot re-run a conversation from a chosen point, which is what
@@ -255,7 +256,9 @@ const MessageComponent = memo(({ message, prevMessage, createDiff, onFileOpen, s
                           ? t('messageTypes.codex')
                           : provider === 'opencode'
                               ? t('messageTypes.opencode', { defaultValue: 'OpenCode' })
-                              : t('messageTypes.claude'))}
+                              : provider === 'local'
+                                ? t('messageTypes.local')
+                                : t('messageTypes.claude'))}
               </div>
               <span className="text-[11px] text-muted-foreground">{formattedTime}</span>
             </div>

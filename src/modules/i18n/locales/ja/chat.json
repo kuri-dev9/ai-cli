@@ -27,7 +27,8 @@
     "tool": "ツール",
     "claude": "Claude",
     "cursor": "Cursor",
-    "codex": "Codex"
+    "codex": "Codex",
+    "local": "ローカルモデル"
   },
   "tools": {
     "settings": "ツール設定",

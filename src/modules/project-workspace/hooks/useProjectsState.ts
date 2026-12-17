@@ -73,6 +73,7 @@ type SessionDetailsApiPayload = {
   data?: {
     sessionId?: string;
     provider?: string;
+    isLocalModel?: boolean;
     summary?: string;
     createdAt?: string | null;
     lastActivity?: string | null;
@@ -930,6 +931,15 @@ export function useProjectsState({
         ));
       }
 
+      // 새 대화는 첫 질문을 보낸 뒤에야 로컬 모델 대화인지 정해진다. 열려 있는 화면도 따라가게 한다.
+      if (upsert.session.isLocalModel) {
+        setSelectedSession((previousSession) => (
+          previousSession?.id === upsert.sessionId && !previousSession.isLocalModel
+            ? { ...previousSession, isLocalModel: true }
+            : previousSession
+        ));
+      }
+
       const aliasedSelectedSessionId =
         typeof upsert.providerSessionId === 'string' && upsert.providerSessionId !== upsert.sessionId
           ? upsert.providerSessionId
@@ -1166,6 +1176,7 @@ export function useProjectsState({
           typeof details.provider === 'string' && details.provider.trim()
             ? (details.provider as LLMProvider)
             : readSelectedProvider(),
+        isLocalModel: details.isLocalModel,
         __projectId: resolvedProjectId,
       };
 

@@ -27,7 +27,8 @@
     "tool": "Araç",
     "claude": "Claude",
     "cursor": "Cursor",
-    "codex": "Codex"
+    "codex": "Codex",
+    "local": "Yerel model"
   },
   "tools": {
     "settings": "Araç Ayarları",

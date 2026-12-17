@@ -39,6 +39,8 @@ type ChatMessagesPaneProps = {
   selectedSession: ProjectSession | null;
   currentSessionId: string | null;
   provider: LLMProvider;
+  /** Name and logo shown on the replies: the provider, or `local` for a local model. */
+  agentMark: LLMProvider | 'local';
   setProvider: (provider: LLMProvider) => void;
   textareaRef: RefObject<HTMLTextAreaElement>;
   providerModels: Record<LLMProvider, string>;
@@ -95,6 +97,7 @@ function ChatMessagesPane({
   selectedSession,
   currentSessionId,
   provider,
+  agentMark,
   setProvider,
   textareaRef,
   providerModels,
@@ -309,7 +312,7 @@ function ChatMessagesPane({
                       showRawParameters={showRawParameters}
                       showThinking={showThinking}
                       selectedProject={selectedProject}
-                      provider={provider}
+                      provider={agentMark}
                     />
                   </LazyMessageRow>
                 );
@@ -336,7 +339,7 @@ function ChatMessagesPane({
                     showRawParameters={showRawParameters}
                     showThinking={showThinking}
                     selectedProject={selectedProject}
-                    provider={provider}
+                    provider={agentMark}
                     onEditMessage={onEditMessage}
                     onForkFromMessage={onForkFromMessage}
                   />

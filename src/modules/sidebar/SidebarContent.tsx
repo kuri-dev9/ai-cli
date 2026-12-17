@@ -4,6 +4,7 @@ import type { TFunction } from 'i18next';
 
 import { LLMProviderLogo, ScrollArea } from '@/shared/ui';
 import type { AgentSdkUpdate, ArchivedProjectListItem, ArchivedSessionListItem, ConversationSearchResults, Project, RecentConversationListItem, ReleaseInfo, SearchProgress, ServerRestartState, SidebarProjectListProps, SidebarSearchMode } from '@/shared/types';
+import { getAgentMark } from '@/shared/utils';
 import { formatCompactAge } from '@/modules/sidebar/utils/sidebarProjectFormatting';
 import SidebarFooter from '@/modules/sidebar/SidebarFooter';
 import SidebarHeader from '@/modules/sidebar/SidebarHeader';
@@ -270,7 +271,7 @@ export default function SidebarContent({
                         )}
                       >
                         <span className="flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-md bg-muted/60">
-                          <LLMProviderLogo provider={session.provider} className="h-3.5 w-3.5" />
+                          <LLMProviderLogo provider={getAgentMark(session.provider, session.isLocalModel)} className="h-3.5 w-3.5" />
                         </span>
                         <span className="min-w-0 flex-1">
                           <span className="block truncate text-[13px] font-normal leading-4 text-foreground">
@@ -553,6 +554,7 @@ export default function SidebarContent({
                             onClick={() => onArchivedSessionClick({
                               sessionId: String(session.id),
                               provider: session.__provider,
+                              isLocalModel: session.isLocalModel,
                               projectId: project.projectId,
                               projectPath: project.fullPath,
                               projectDisplayName: project.displayName,
@@ -576,7 +578,7 @@ export default function SidebarContent({
                             })}
                           >
                             <span className="flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-md bg-background/70">
-                              <LLMProviderLogo provider={session.__provider} className="h-3.5 w-3.5" />
+                              <LLMProviderLogo provider={getAgentMark(session.__provider, session.isLocalModel)} className="h-3.5 w-3.5" />
                             </span>
                             <div className="min-w-0 flex-1">
                               <p className="truncate text-xs text-foreground">
@@ -587,7 +589,7 @@ export default function SidebarContent({
                                     : String(session.id))}
                               </p>
                               <div className="mt-0.5 flex items-center gap-1 text-[10px] text-muted-foreground/70">
-                                <span className="uppercase tracking-wide">{session.__provider}</span>
+                                <span className="uppercase tracking-wide">{getAgentMark(session.__provider, session.isLocalModel)}</span>
                                 <span aria-hidden>·</span>
                                 <span className="tabular-nums">
                                   {formatCompactAge(
@@ -646,14 +648,14 @@ export default function SidebarContent({
                           onClick={() => onArchivedSessionClick(session)}
                         >
                           <span className="flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-md bg-background/70">
-                            <LLMProviderLogo provider={session.provider} className="h-3.5 w-3.5" />
+                            <LLMProviderLogo provider={getAgentMark(session.provider, session.isLocalModel)} className="h-3.5 w-3.5" />
                           </span>
                           <div className="min-w-0 flex-1">
                             <p className="truncate text-xs text-foreground">
                               {session.sessionTitle}
                             </p>
                             <div className="mt-0.5 flex items-center gap-1 text-[10px] text-muted-foreground/70">
-                              <span className="uppercase tracking-wide">{session.provider}</span>
+                              <span className="uppercase tracking-wide">{getAgentMark(session.provider, session.isLocalModel)}</span>
                               {session.lastActivity && (
                                 <>
                                   <span aria-hidden>·</span>

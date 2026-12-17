@@ -246,6 +246,8 @@ export type SessionUpsertedEvent = {
   provider: LLMProvider;
   session: {
     id: string;
+    /** 로컬 모델과의 대화. provider 는 `claude` 다. */
+    isLocalModel?: true;
     summary: string;
     messageCount: number;
     lastActivity: string;
@@ -1559,6 +1561,8 @@ export type RoomParticipant = {
    * 세션이 생긴 뒤에는 세션 쪽이 기준이고, 다시 바꿀 수 없다.
    */
   claudeAccountId: string | null;
+  /** 위 계정이 로컬 모델이다. provider 는 `claude` 라 화면이 이것으로 아이콘을 고른다. */
+  isLocalModel?: true;
   /** `@이름` 으로 부르는 이름. 공백과 `@` 없이, 룸 안에서 겹치지 않는다. */
   displayName: string;
   roleName: string;

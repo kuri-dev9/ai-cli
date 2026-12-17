@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { roomsDb, sessionsDb } from '@/modules/database/index.js';
 import type { RoomParticipantRow, RoomRow } from '@/modules/database/index.js';
 import {
+  isLocalClaudeAccount,
   providerAuthService,
   providerModelsService,
   sessionsService,
@@ -93,6 +94,7 @@ type RoomIndexEntry = {
     /** 아직 불린 적 없는 명단 멤버는 null 이다. */
     sessionId: string | null;
     provider: string;
+    isLocalModel?: true;
     displayName: string;
     roleName: string;
     isHost: boolean;
@@ -264,6 +266,7 @@ export const roomsService = {
         participantId: row.participant_id,
         sessionId: row.session_id,
         provider: row.provider,
+        ...(isLocalClaudeAccount(row.claude_account_id) ? { isLocalModel: true as const } : {}),
         displayName: row.display_name,
         roleName: row.role_name,
         isHost: row.session_id !== null && row.session_id === hostByRoom.get(row.room_id),

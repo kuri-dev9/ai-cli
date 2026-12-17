@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict';
 import { mkdtemp, rm } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import os, { tmpdir } from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 
 import { closeConnection, initializeDatabase, projectsDb, sessionsDb } from '@/modules/database/index.js';
+import { claudeAccountService } from '@/modules/providers/services/claude-account.service.js';
 import { sessionsService } from '@/modules/providers/services/sessions.service.js';
 import { AppError, normalizeProjectPath } from '@/shared/utils.js';
 
@@ -69,5 +70,24 @@ test('getSessionDetailsById throws SESSION_NOT_FOUND for unknown ids', async () 
       () => sessionsService.getSessionDetailsById('does-not-exist'),
       (error: unknown) => error instanceof AppError && error.code === 'SESSION_NOT_FOUND',
     );
+  });
+});
+
+test('로컬 모델 계정으로 도는 대화만 isLocalModel 로 알린다', async () => {
+  await withIsolatedDatabase(() => {
+    const homesDir = path.join(os.homedir(), '.claude-code-ui', 'claude-homes');
+    const local = claudeAccountService.addAccount({ label: 'oMLX', configDir: path.join(homesDir, 'omlx-qwen') });
+    const signedIn = claudeAccountService.addAccount({ label: '회사', configDir: path.join(os.homedir(), '.claude-work') });
+    const readFlag = (id: string, accountId: string | null) => {
+      sessionsDb.createAppSession(id, 'claude', '/home/user/local-project');
+      if (accountId) sessionsDb.setSessionClaudeAccount(id, accountId);
+      return sessionsService.getSessionDetailsById(id).isLocalModel;
+    };
+
+    assert.equal(readFlag('local-chat', local.id), true);
+    assert.equal(readFlag('work-chat', signedIn.id), undefined);
+    assert.equal(readFlag('default-chat', null), undefined);
+    const recent = sessionsService.listRecentSessions(10, 0).conversations;
+    assert.deepEqual(recent.filter((row) => row.isLocalModel).map((row) => row.sessionId), ['local-chat']);
   });
 });

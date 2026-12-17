@@ -16,6 +16,7 @@ const PROVIDER_LABELS: Record<string, string> = {
   codex: 'Codex',
   cursor: 'Cursor',
   opencode: 'OpenCode',
+  local: 'Local model',
 };
 
 /** Fenced blocks need a longer fence than anything they contain. */

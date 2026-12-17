@@ -1069,6 +1069,7 @@ export function useSidebarController({
       id: session.sessionId,
       summary: session.sessionTitle,
       __provider: session.provider,
+      isLocalModel: session.isLocalModel,
       __projectId: matchingProject?.projectId ?? session.projectId ?? undefined,
     };
 

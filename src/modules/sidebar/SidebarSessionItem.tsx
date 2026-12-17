@@ -4,7 +4,7 @@ import { Loader2, MoreHorizontal, Settings2, Trash2 } from 'lucide-react';
 import type { TFunction } from 'i18next';
 
 import { Badge, Dialog, DialogContent, DialogTitle, LLMProviderLogo, Tooltip, buttonVariants } from '@/shared/ui';
-import { cn } from '@/shared/utils';
+import { cn, getAgentMark } from '@/shared/utils';
 import type { LLMProvider, Project, ProjectSession, SessionWithProvider } from '@/shared/types';
 import { PROVIDER_LABELS, createSessionViewModel, formatCompactAge } from '@/modules/sidebar/utils/sidebarProjectFormatting';
 import { useCompactSidebar } from '@/modules/sidebar/hooks/useCompactSidebar';
@@ -76,7 +76,8 @@ function SidebarSessionItem({
   const [isMobileOptionsOpen, setIsMobileOptionsOpen] = useState(false);
   const showAttentionIndicator = needsAttention && !isSelected;
   const showRecentIndicator = !showAttentionIndicator && !isProcessing && sessionView.isActive;
-  const providerLabel = PROVIDER_LABELS[session.__provider];
+  const agentMark = getAgentMark(session.__provider, session.isLocalModel);
+  const providerLabel = PROVIDER_LABELS[agentMark];
 
   // The desktop controls live in SessionOptions; the bottom sheet below has its own.
   const { copyState, copyLabel, setOptionsOpen, handleCopyAction, isCopyPending, CopyStateIcon } =
@@ -128,7 +129,7 @@ function SidebarSessionItem({
         isSelected ? 'bg-primary/10' : 'bg-muted/50',
       )}
     >
-      <LLMProviderLogo provider={session.__provider} className="h-3 w-3" />
+      <LLMProviderLogo provider={agentMark} className="h-3 w-3" />
     </div>
   ));
 
@@ -235,7 +236,7 @@ function SidebarSessionItem({
 
             <div className="mb-4 flex items-center gap-3 px-1">
               <div className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-xl bg-muted">
-                <LLMProviderLogo provider={session.__provider} className="h-5 w-5" />
+                <LLMProviderLogo provider={agentMark} className="h-5 w-5" />
               </div>
               <div className="min-w-0">
                 <p className="truncate text-sm font-medium text-foreground" title={sessionView.sessionName}>
@@ -401,6 +402,7 @@ function SidebarSessionItem({
           sessionId={session.id}
           sessionName={sessionView.sessionName}
           provider={session.__provider}
+          isLocalModel={session.isLocalModel}
           projectId={project.projectId}
           isProcessing={isProcessing}
           isEditing={isEditing}

@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { LLMProviderLogo } from '@/shared/ui';
 import type { AppTab, Project, ProjectSession } from '@/shared/types';
 import { usePlugins } from '@/modules/plugins';
-import { getSessionTitle } from '@/shared/utils';
+import { getAgentMark, getSessionTitle } from '@/shared/utils';
 
 type WorkspaceTitleProps = {
   activeTab: AppTab;
@@ -91,7 +91,7 @@ export default function WorkspaceTitle({
     <div className="scrollbar-hide flex min-w-0 flex-1 items-center gap-2 overflow-x-auto">
       {showSessionIcon && (
         <div className="flex h-5 w-5 flex-shrink-0 items-center justify-center">
-          <LLMProviderLogo provider={selectedSession?.__provider} className="h-4 w-4" />
+          <LLMProviderLogo provider={getAgentMark(selectedSession?.__provider ?? 'claude', selectedSession?.isLocalModel)} className="h-4 w-4" />
         </div>
       )}
 

@@ -2,6 +2,7 @@ import path from 'node:path';
 
 import { projectsDb, sessionsDb } from '@/modules/database/index.js';
 import { generateDisplayName } from '@/modules/projects/index.js';
+import { isLocalClaudeAccount } from '@/modules/providers/index.js';
 import { connectedClients, WS_OPEN_STATE } from '@/modules/websocket/services/websocket-state.service.js';
 import type { SessionUpsertedEvent } from '@/shared/types.js';
 
@@ -46,6 +47,7 @@ async function buildSessionUpsertedEvent(
     provider: row.provider as SessionUpsertedEvent['provider'],
     session: {
       id: row.session_id,
+      ...(isLocalClaudeAccount(row.claude_account_id) ? { isLocalModel: true as const } : {}),
       summary: row.custom_name || '',
       messageCount: 0,
       lastActivity: row.updated_at ?? row.created_at ?? new Date().toISOString(),

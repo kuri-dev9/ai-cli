@@ -96,6 +96,8 @@ export type ProjectSession = {
   messageCount?: number;
   provider?: LLMProvider;
   __provider?: LLMProvider;
+  /** Set when a local model answers; `provider` is still `claude`, so pick names and logos with `getAgentMark`. */
+  isLocalModel?: boolean;
   // Tags the session with the owning project's DB `projectId` so UI handlers
   // (session switching, sidebar focus, etc.) can match against selectedProject.
   __projectId?: string;
@@ -1499,6 +1501,8 @@ export type RoomParticipant = {
   effort: string | null;
   /** 세션이 생기기 전에 고른 등록된 Claude 계정 id. 세션이 생긴 뒤에는 바뀌지 않는다. */
   claudeAccountId: string | null;
+  /** Set when a local model answers; `provider` is still `claude`, so pick names and logos with `getAgentMark`. */
+  isLocalModel?: boolean;
   displayName: string;
   roleName: string;
   /** 이 참가자가 무엇을 하는지. */
@@ -1627,7 +1631,7 @@ export type RoomDetail = {
 export type RoomIndexEntry = {
   roomId: string;
   hostSessionId: string;
-  participants: Array<Pick<RoomParticipant, 'participantId' | 'sessionId' | 'provider' | 'displayName' | 'roleName' | 'isHost'>>;
+  participants: Array<Pick<RoomParticipant, 'participantId' | 'sessionId' | 'provider' | 'isLocalModel' | 'displayName' | 'roleName' | 'isHost'>>;
 };
 
 /** The identity a new participant is invited with, sent when creating a room or adding a member. */
@@ -1786,6 +1790,8 @@ export type SessionWithProvider = ProjectSession & {
 export type ArchivedSessionListItem = {
   sessionId: string;
   provider: LLMProvider;
+  /** Set when a local model answers; `provider` is still `claude`, so pick names and logos with `getAgentMark`. */
+  isLocalModel?: boolean;
   projectId: string | null;
   projectPath: string | null;
   projectDisplayName: string;
@@ -1799,7 +1805,7 @@ export type ArchivedSessionListItem = {
 /** The subset of archived-session fields needed to render a recent-conversations row and reopen the session it points at. */
 export type RecentConversationListItem = Pick<
   ArchivedSessionListItem,
-  'sessionId' | 'provider' | 'projectId' | 'projectDisplayName' | 'sessionTitle' | 'lastActivity'
+  'sessionId' | 'provider' | 'isLocalModel' | 'projectId' | 'projectDisplayName' | 'sessionTitle' | 'lastActivity'
 >;
 
 /**
@@ -1872,6 +1878,8 @@ export type SearchProgress = {
 export type SessionTitleSearchResult = {
   sessionId: string;
   provider: string;
+  /** Set when a local model answers; `provider` is still `claude`, so pick names and logos with `getAgentMark`. */
+  isLocalModel?: boolean;
   projectId: string | null;
   projectDisplayName: string;
   sessionTitle: string;

@@ -37,7 +37,7 @@ import type {
   SessionNavigationOptions,
 } from '@/shared/types';
 import { Button } from '@/shared/ui';
-import { cn, isImageAttachment } from '@/shared/utils';
+import { cn, getAgentMark, isImageAttachment } from '@/shared/utils';
 import { useHostHistory } from '@/modules/rooms/hooks/useHostHistory';
 import { useRoom } from '@/modules/rooms/hooks/useRoom';
 import { useSessionTokenUsage } from '@/modules/rooms/hooks/useSessionTokenUsage';
@@ -690,6 +690,10 @@ export function RoomInterface({
     };
   }, [membersOpen]);
 
+  // 룸이 되기 전 대화를 한 쪽의 이름과 아이콘.
+  const originParticipant = participants.find((participant) => participant.isOrigin);
+  const originAgentMark = getAgentMark(originParticipant?.provider ?? 'claude', originParticipant?.isLocalModel);
+
   // 룸 설정 단추는 워크스페이스 헤더의 세션 설정 자리에 그린다.
   const [roomSettingsOpen, setRoomSettingsOpen] = useState(false);
   const [settingsSlot, setSettingsSlot] = useState<HTMLElement | null>(null);
@@ -743,7 +747,7 @@ export function RoomInterface({
         message={{ type: 'assistant', content, timestamp: message.createdAt }}
         prevMessage={GROUPED_ASSISTANT_ANCHOR}
         createDiff={createDiff}
-        provider={participant?.provider ?? 'claude'}
+        provider={getAgentMark(participant?.provider ?? 'claude', participant?.isLocalModel)}
         selectedProject={selectedProject}
         onFileOpen={onFileOpen}
         showRawParameters={showRawParameters}
@@ -1287,7 +1291,7 @@ export function RoomInterface({
                     message={message}
                     prevMessage={index === 0 ? null : historyMessages[index - 1]}
                     createDiff={createDiff}
-                    provider={participants.find((participant) => participant.isOrigin)?.provider ?? 'claude'}
+                    provider={originAgentMark}
                     selectedProject={selectedProject}
                     onFileOpen={onFileOpen}
                     showRawParameters={showRawParameters}
@@ -1370,7 +1374,7 @@ export function RoomInterface({
                           message={message}
                           prevMessage={index === 0 ? GROUPED_ASSISTANT_ANCHOR : folded.rows[index - 1]}
                           createDiff={createDiff}
-                          provider={participant?.provider ?? 'claude'}
+                          provider={getAgentMark(participant?.provider ?? 'claude', participant?.isLocalModel)}
                           selectedProject={selectedProject}
                           onFileOpen={onFileOpen}
                           showRawParameters={showRawParameters}

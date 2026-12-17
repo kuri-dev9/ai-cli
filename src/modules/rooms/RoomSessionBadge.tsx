@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { useRoomMembership } from '@/shared/hooks/useRoomIndex';
 import type { RoomIndexEntry } from '@/shared/types';
 import { LLMProviderLogo } from '@/shared/ui';
-import { cn } from '@/shared/utils';
+import { cn, getAgentMark } from '@/shared/utils';
 
 /** 룸 표시에 얹는 로고 수. 참가자가 늘수록 로고가 줄줄이 늘어 줄이 길어지던 것을 막는다. */
 const MAX_MARK_LOGOS = 2;
@@ -14,15 +14,15 @@ const MAX_MARK_LOGOS = 2;
  * Claude 뿐이면 클클, Codex 뿐이면 코코, 섞였으면 클코 — 참가자 순서대로
  * 처음 나온 두 종류다. 한 종류뿐이어도 두 개를 겹쳐 "여럿" 임을 보인다.
  */
-export function pickRoomMarkProviders(participants: Array<{ provider: string }>): string[] {
-  const distinct = [...new Set(participants.map((member) => member.provider))].slice(0, MAX_MARK_LOGOS);
+export function pickRoomMarkProviders(participants: Array<{ provider: string; isLocalModel?: boolean }>): string[] {
+  const distinct = [...new Set(participants.map((member) => getAgentMark(member.provider, member.isLocalModel)))].slice(0, MAX_MARK_LOGOS);
   if (distinct.length === 1 && participants.length > 1) {
     return [distinct[0], distinct[0]];
   }
   return distinct;
 }
 
-function StackedProviderLogos({ participants }: { participants: Array<{ provider: string }> }) {
+function StackedProviderLogos({ participants }: { participants: Array<{ provider: string; isLocalModel?: boolean }> }) {
   return (
     <span className="flex -space-x-1">
       {pickRoomMarkProviders(participants).map((provider, index) => (

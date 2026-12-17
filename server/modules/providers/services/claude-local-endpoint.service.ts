@@ -171,6 +171,16 @@ export function readClaudeLocalModel(
   }
 }
 
+/**
+ * 이 계정으로 도는 대화가 로컬 모델과의 대화인지. 로컬 모델도 provider 는 `claude` 라,
+ * projects·rooms·websocket 모듈이 세션과 참가자를 화면에 내줄 때 이것으로 구별해 준다.
+ * 목록의 줄마다 부르므로 설정 파일은 읽지 않고 집의 위치만 본다.
+ */
+export function isLocalClaudeAccount(accountId: string | null | undefined): boolean {
+  const configDir = claudeAccountService.resolveAccount(accountId)?.configDir;
+  return Boolean(configDir) && path.dirname(configDir as string) === LOCAL_HOMES_DIR;
+}
+
 export function createClaudeLocalEndpointService(
   dependencies: Partial<ClaudeLocalEndpointDependencies> = {},
 ) {

@@ -24,6 +24,9 @@ export { sessionsService } from './services/sessions.service.js';
 // agents that are installed and signed in on this machine.
 export { providerAuthService } from './services/provider-auth.service.js';
 
+// isLocalClaudeAccount: Projects·Rooms·Websocket 이 로컬 모델 대화를 Claude 와 구별해 화면에 알릴 때 쓴다.
+export { isLocalClaudeAccount } from './services/claude-local-endpoint.service.js';
+
 export { initializeSessionsWatcher } from './services/sessions-watcher.service.js';
 export { closeSessionsWatcher } from './services/sessions-watcher.service.js';
 // 실행에 붙이는 신호 도구(MCP)의 토큰. 신호 API 가 요청을 확인할 때 쓴다.

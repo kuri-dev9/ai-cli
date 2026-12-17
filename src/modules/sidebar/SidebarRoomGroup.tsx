@@ -127,6 +127,7 @@ export default function SidebarRoomGroup({
               id: participant.sessionId,
               summary: `${participant.displayName} · ${participant.roleName}`,
               __provider: participant.provider as LLMProvider,
+              isLocalModel: participant.isLocalModel,
               __projectId: rowProps.project.projectId,
             };
             return (

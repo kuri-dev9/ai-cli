@@ -8,6 +8,7 @@ import { useWebSocket } from '@/shared/context/WebSocketContext';
 import PermissionContext from '@/modules/chat/context/PermissionContext';
 import { api } from '@/shared/api';
 import { CLAUDE_ACCOUNTS_CHANGED_EVENT } from '@/shared/sessionEvents';
+import { getAgentMark } from '@/shared/utils';
 import type {
   ChatMessage,
   ClaudeAccount,
@@ -516,8 +517,12 @@ function ChatInterface({
   // overlapping the last message.
   const hasActivityIndicator = Boolean(composerActivity && pendingPermissionRequests.length === 0);
 
+  // 로컬 모델도 Claude 실행기로 돌아 provider 는 `claude` 다. 이름과 아이콘만 따로 고른다.
+  const agentMark = getAgentMark(provider, Boolean(localModel ?? selectedSession?.isLocalModel));
   const selectedProviderLabel =
-    provider === 'cursor'
+    agentMark === 'local'
+      ? t('messageTypes.local')
+      : provider === 'cursor'
       ? t('messageTypes.cursor')
       : provider === 'codex'
         ? t('messageTypes.codex')
@@ -603,6 +608,7 @@ function ChatInterface({
           selectedSession={selectedSession}
           currentSessionId={currentSessionId}
           provider={provider}
+          agentMark={agentMark}
           setProvider={setProvider}
           textareaRef={textareaRef}
           providerModels={providerModels}
