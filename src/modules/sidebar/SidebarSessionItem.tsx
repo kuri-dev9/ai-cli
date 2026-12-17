@@ -126,7 +126,7 @@ function SidebarSessionItem({
     <div
       className={cn(
         'flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-md',
-        isSelected ? 'bg-primary/10' : 'bg-muted/50',
+        isSelected ? 'bg-primary/15' : 'bg-muted/50',
       )}
     >
       <LLMProviderLogo provider={agentMark} className="h-3 w-3" />
@@ -167,12 +167,11 @@ function SidebarSessionItem({
         <div
           className={cn(
             'p-2 mx-3 my-0.5 rounded-md bg-card border active:scale-[0.98] transition-all duration-150 relative',
-            isSelected ? 'bg-primary/5 border-primary/20' : '',
-            !isSelected && isProcessing
-              ? 'border-border/60 bg-muted/20'
-              : !isSelected && sessionView.isActive
-              ? 'border-green-500/30 bg-green-50/5 dark:bg-green-900/5'
-              : 'border-border/30',
+            // 테두리와 바탕색은 지금 보고 있는 대화에만 쓴다. 최근에 움직인 대화는
+            // 왼쪽 초록 점으로 충분하고, 테두리까지 두르면 그쪽이 선택된 것처럼 보인다.
+            isSelected
+              ? 'border-primary/60 bg-primary/15'
+              : isProcessing ? 'border-border/60 bg-muted/20' : 'border-border/30',
           )}
           onClick={selectMobileSession}
         >
@@ -182,7 +181,7 @@ function SidebarSessionItem({
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-2">
                 <div
-                  className="min-w-0 flex-1 truncate text-sm font-normal text-foreground"
+                  className={cn('min-w-0 flex-1 truncate text-sm text-foreground', isSelected ? 'font-medium' : 'font-normal')}
                   title={sessionView.sessionName}
                 >
                   {sessionView.sessionName}
@@ -325,6 +324,7 @@ function SidebarSessionItem({
       <div>
         <a
           href={`/session/${session.id}`}
+          aria-current={isSelected ? 'page' : undefined}
           // 입력창으로 끌어다 놓으면 이 대화가 `@프로젝트 · 제목(#번호)` 로 들어간다. 프로젝트 행의
           // 끌기(그룹 옮기기)로 올라가지 않게 여기서 멈춘다.
           draggable={!isEditing}
@@ -340,12 +340,9 @@ function SidebarSessionItem({
           className={cn(
             buttonVariants({ variant: 'ghost' }),
             'h-auto w-full justify-start rounded-md border bg-card p-2 pr-11 text-left font-normal transition-all duration-150',
-            isSelected ? 'border-primary/20 bg-primary/5' : 'border-border/30',
-            !isSelected && isProcessing
-              ? 'border-border/60 bg-muted/20 hover:bg-muted/25'
-              : !isSelected && sessionView.isActive
-                ? 'border-green-500/30 bg-green-50/5 hover:bg-green-50/10 dark:bg-green-900/5 dark:hover:bg-green-900/10'
-                : 'hover:bg-accent/50',
+            isSelected
+              ? 'border-primary/60 bg-primary/15 hover:bg-primary/20'
+              : isProcessing ? 'border-border/60 bg-muted/20 hover:bg-muted/25' : 'border-border/30 hover:bg-accent/50',
           )}
           // Left-click keeps in-app navigation; Ctrl/Cmd/middle-click and the
           // native right-click menu use the href to open a new tab/window.
@@ -360,7 +357,7 @@ function SidebarSessionItem({
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-2">
                 <div
-                  className="min-w-0 flex-1 truncate text-sm font-normal text-foreground"
+                  className={cn('min-w-0 flex-1 truncate text-sm text-foreground', isSelected ? 'font-medium' : 'font-normal')}
                   title={sessionView.sessionName}
                 >
                   {sessionView.sessionName}
