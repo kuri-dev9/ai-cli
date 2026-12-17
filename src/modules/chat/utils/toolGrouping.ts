@@ -204,28 +204,25 @@ export function groupConsecutiveTools(
       break;
     }
 
-    // 대화 끝에서 아직 도는 도구는 묶음 밖에 둔다. 지금 무엇을 하는지 펼치지 않고도 보인다.
-    // 뒤에 다른 말이 이어졌다면 결과가 없어도 이미 끝난 일이다.
-    const firstRunning = nextIndex >= messages.length
-      ? run.findIndex((item) => !item.isThinking && isStillRunning(item))
-      : -1;
-    const finished = firstRunning === -1 ? run : run.slice(0, firstRunning);
-    const finishedTools = finished.filter((item) => !item.isThinking);
+    // 아직 도는 도구도 처음부터 묶음에 넣는다. 밖에 그렸다가 끝난 뒤 넣으면 도구마다
+    // 한 줄이 늘었다 줄어 화면이 오르내린다. 지금 하는 일은 `activity` 로 보여준다.
+    const tools = run.filter((item) => !item.isThinking);
 
     // 도구가 하나뿐이면 생각이 붙어 있어도 접지 않는다. 그 도구가 그대로 보이는 편이 낫다.
-    if (finishedTools.length >= TOOL_GROUP_THRESHOLD) {
+    if (tools.length >= TOOL_GROUP_THRESHOLD) {
+      const running = tools.filter(isStillRunning);
       items.push({
         _isGroup: true,
-        toolName: finishedTools[0].toolName || '',
-        messages: finished,
-        timestamp: finished[0].timestamp,
-        preview: buildGroupPreview(finishedTools),
-        counts: countToolKinds(finished),
+        toolName: tools[0].toolName || '',
+        messages: run,
+        timestamp: run[0].timestamp,
+        preview: buildGroupPreview(tools),
+        activity: buildGroupPreview(running.length > 0 ? running : tools.slice(-1)),
+        counts: countToolKinds(run),
       });
     } else {
-      items.push(...finished);
+      items.push(...run);
     }
-    items.push(...run.slice(finished.length));
 
     index = nextIndex;
   }

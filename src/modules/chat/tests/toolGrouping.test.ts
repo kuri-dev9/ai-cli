@@ -99,18 +99,30 @@ test('실패한 도구는 묶음에 들어가지 않고 제자리에 보인다',
   assert.deepEqual(items.map(isToolGroupItem), [true, false, false]);
 });
 
-test('대화 끝에서 아직 도는 도구는 묶음 밖에 남고, 뒤에 말이 이어지면 함께 접힌다', () => {
-  const run = [
-    toolMessage('Read', { file_path: '/a.ts' }),
-    toolMessage('Read', { file_path: '/b.ts' }),
-    { ...toolMessage('Bash', { command: 'sleep 5' }), toolResult: null },
-  ];
+test('도구가 하나씩 시작하고 끝나도 줄 수가 오르내리지 않는다', () => {
+  const done = ['/a.ts', '/b.ts', '/c.ts', '/d.ts'].map((file) => toolMessage('Read', { file_path: file }));
+  const rowCounts: number[] = [];
+  done.forEach((tool, index) => {
+    const before = done.slice(0, index);
+    rowCounts.push(groupConsecutiveTools([...before, { ...tool, toolResult: null }]).length);
+    rowCounts.push(groupConsecutiveTools([...before, tool]).length);
+  });
 
-  assert.deepEqual(groupConsecutiveTools(run).map(isToolGroupItem), [true, false]);
-  assert.deepEqual(groupConsecutiveTools([...run, textMessage('끝')]).map(isToolGroupItem), [true, false]);
-  const [group] = groupConsecutiveTools([...run, textMessage('끝')]);
-  assert.ok(isToolGroupItem(group));
-  assert.equal(group.messages.length, 3);
+  assert.deepEqual(rowCounts, rowCounts.map(() => 1));
+});
+
+test('묶음은 지금 도는 도구를, 도구 사이에는 마지막 도구를 하는 일로 알려준다', () => {
+  const read = (file: string) => toolMessage('Read', { file_path: file });
+  const running = { ...toolMessage('Bash', { command: 'sleep 5' }), toolResult: null };
+  const activity = (messages: ChatMessage[]) => {
+    const [group] = groupConsecutiveTools(messages);
+    assert.ok(isToolGroupItem(group));
+    return group.activity;
+  };
+
+  assert.equal(activity([read('/a.ts'), read('/b.ts'), running]), 'sleep 5');
+  assert.equal(activity([read('/a.ts'), read('/b.ts')]), '/b.ts');
+  assert.equal(activity([read('/a.ts'), running, running, running]), 'sleep 5, sleep 5, +1 more');
 });
 
 test('질문과 계획은 묶지 않고, 체크리스트는 자기들끼리만 묶는다', () => {
@@ -272,7 +284,7 @@ test('도구가 하나뿐이거나 생각만 이어지면 접지 않는다', () 
   assert.deepEqual(groupConsecutiveTools(onlyThinking), onlyThinking);
 });
 
-test('생각이 끼어도 AI 가 한 말, 실패, 지금 도는 도구는 밖에 남는다', () => {
+test('생각이 끼어도 AI 가 한 말, 실패는 밖에 남는다', () => {
   const tool = () => [toolMessage('Read', { file_path: '/a.ts' }), thinkingMessage()];
   const failed = { ...toolMessage('Bash', { command: 'x' }), toolResult: { content: 'boom', isError: true } };
   const running = { ...toolMessage('Bash', { command: 'sleep 5' }), toolResult: null };
@@ -280,8 +292,11 @@ test('생각이 끼어도 AI 가 한 말, 실패, 지금 도는 도구는 밖에
 
   const items = groupConsecutiveTools([...tool(), ...tool(), prose, ...tool(), ...tool(), failed, ...tool(), ...tool(), running]);
 
-  assert.deepEqual(items.map(isToolGroupItem), [true, false, true, false, true, false]);
-  assert.deepEqual([items[1], items[3], items[5]], [prose, failed, running]);
+  assert.deepEqual(items.map(isToolGroupItem), [true, false, true, false, true]);
+  assert.deepEqual([items[1], items[3]], [prose, failed]);
+  const last = items[4];
+  assert.ok(isToolGroupItem(last));
+  assert.equal(last.messages.at(-1), running);
 });
 
 test('a subagent container is never absorbed into a group', () => {

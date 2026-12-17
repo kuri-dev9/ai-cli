@@ -11,6 +11,8 @@ import { parseToolPayload, summarizeDiff } from '@/modules/chat/utils/messageTra
 
 type ToolGroupContainerProps = {
   group: ToolGroupItem;
+  /** 이 묶음이 지금 진행 중인 일인지. 요약 대신 지금 하는 일을 보여준다. */
+  isLive?: boolean;
   prevMessage: ChatMessage | null;
   createDiff: (oldStr: string, newStr: string) => DiffLine[];
   getMessageKey: (message: ChatMessage) => string;
@@ -75,6 +77,7 @@ function getToolGroupIcon(icon: string | undefined, toolName: string): string {
  */
 function ToolGroupContainer({
   group,
+  isLive = false,
   prevMessage,
   createDiff,
   getMessageKey,
@@ -100,7 +103,7 @@ function ToolGroupContainer({
   const borderClass = (!isMixed && config.colorScheme?.border) || 'border-border';
   const iconClass = (!isMixed && config.colorScheme?.icon) || 'text-muted-foreground';
 
-  const preview = group.preview;
+  const preview = (isLive && group.activity) || group.preview;
   const groupDiffStats = useGroupDiffStats(group.messages, createDiff);
 
   return (

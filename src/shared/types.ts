@@ -751,6 +751,8 @@ export type ToolGroupItem = {
    * JSON parsing it needs never runs during render.
    */
   preview: string;
+  /** What the run is doing now: the calls still running, or the latest one between calls. Shown instead of `preview` while the run is live. */
+  activity: string;
   /** Calls per kind, in first-use order, then the reasoning blocks as kind 'thinking'. */
   counts: ToolGroupCount[];
 };

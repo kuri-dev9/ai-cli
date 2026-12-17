@@ -306,6 +306,7 @@ function ChatMessagesPane({
                   >
                     <ToolGroupContainer
                       group={item}
+                      isLive={isProcessing && index === rowCount - 1}
                       prevMessage={groupPrevMessage}
                       createDiff={createDiff}
                       getMessageKey={getMessageKey}
