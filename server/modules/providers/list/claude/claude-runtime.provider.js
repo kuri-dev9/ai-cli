@@ -27,6 +27,7 @@ import {
   CLAUDE_PREDEFINED_MODELS,
   CLAUDE_ULTRACODE_EFFORT
 } from '@/modules/providers/list/claude/claude-models.provider.js';
+import { createClaudeTurnTracker } from '@/modules/providers/list/claude/claude-turn-tracker.js';
 import { claudeAccountService } from '@/modules/providers/services/claude-account.service.js';
 import { readClaudeLocalModel } from '@/modules/providers/services/claude-local-endpoint.service.js';
 import { AGENT_SIGNAL_MCP_NAME, AGENT_SIGNAL_TOOL_NAMES, buildAgentSignalMcpServer, buildSelfAddressLineForSession } from '@/modules/providers/services/signal-address.service.js';
@@ -850,18 +851,11 @@ async function queryClaudeSDK(command, options = {}, ws, context) {
   // stream exists; the finally block calls it no matter how the run ends.
   let releasePromptStream = () => {};
   let idleReleaseTimer = null;
-  // The client is told the turn is over as soon as `result` lands, even though
-  // the process lingers, so the UI never waits out the idle hold.
-  let turnCompleteSent = false;
-  // Set when a turn starts background work, cleared when the next `result`
-  // arrives — only turns with work still outstanding hold their process open.
+  // Set when a turn starts background work, cleared when the run settles —
+  // only turns with work still outstanding hold their process open.
   let backgroundWorkPending = false;
-  // True while the process is being held open for background work, so a later
-  // `result` can be recognised as that work reporting back.
-  let heldForBackgroundWork = false;
-  // 붙잡아 둔 프로세스에서 후속 턴이 시작돼 실행을 다시 열었는지. 그 턴의
-  // `result` 가 `complete` 를 한 번 더 보내야 한다.
-  let resumedForBackgroundWork = false;
+  // 끝났다고 한 번 알렸는지. 그 뒤로 다시 열린 턴의 알림은 "백그라운드 작업 완료"다.
+  let completeSentOnce = false;
   // Set once a turn publishes a budget read from an assistant message, so the
   // turn-ending `result` is only mined for usage when nothing better arrived.
   let assistantBudgetSent = false;
@@ -889,6 +883,47 @@ async function queryClaudeSDK(command, options = {}, ws, context) {
   // Hoisted above the try so the catch's cleanup can tell whether this run
   // still owns the activeSessions entry (or was superseded by a newer run).
   let queryInstance = null;
+
+  // 이 실행이 아직 이 세션의 주인인지. 중지했거나 새 실행이 자리를 차지했으면 조용히 물러난다.
+  const ownsSession = () => !supersededInstances.has(queryInstance)
+    && !(sessionKey() && abortedSessionIds.has(sessionKey()));
+
+  const turnTracker = createClaudeTurnTracker({
+    onSettled: (wasOpen) => {
+      if (wasOpen && ownsSession()) {
+        ws.send(createCompleteMessage({ provider: 'claude', sessionId: capturedSessionId || sessionId || null, exitCode: 0 }));
+        const notice = {
+          userId: ws?.userId || null,
+          provider: 'claude',
+          sessionId: sessionId || capturedSessionId || null,
+          sessionName: sessionSummary
+        };
+        if (completeSentOnce) {
+          notifyBackgroundWorkCompleted(notice);
+        } else {
+          notifyRunStopped({ ...notice, stopReason: 'completed' });
+        }
+        completeSentOnce = true;
+      }
+      if (backgroundWorkPending) {
+        // Work started during this turn is still running. Hold the process
+        // open so it can finish and report back in a follow-up turn; the
+        // ceiling is only a backstop for work that never reports.
+        backgroundWorkPending = false;
+        scheduleRelease();
+      } else {
+        // Either nothing was backgrounded, or the background work just
+        // reported in — let the CLI exit now, as it always has.
+        releasePromptStream();
+      }
+    },
+    // 붙잡아 둔 프로세스에서 작업 보고를 받은 모델이 대화를 이어 간다. 실행을 다시
+    // 열라고 알린다. 표시 문자열은 레지스트리의 `RUN_RESUMED_STATUS_TEXT` 와 같다.
+    onReopened: () => {
+      if (!ownsSession()) return;
+      ws.send(createNormalizedMessage({ kind: 'status', text: 'run_resumed', sessionId: capturedSessionId || sessionId || null, provider: 'claude' }));
+    },
+  });
 
   try {
     const resolvedModel = await context.resolveResumeModel(sessionId, options.model);
@@ -1111,21 +1146,9 @@ async function queryClaudeSDK(command, options = {}, ws, context) {
         continue;
       }
 
-      // 붙잡아 둔 프로세스가 다시 말을 시작했다 — 백그라운드 작업이 보고해서
-      // 모델이 스스로 대화를 이어 가는 중이다. 이 턴은 이미 끝났다고 알렸으므로
-      // 그대로 두면 화면에는 "작업중" 표시도 중지 버튼도 없이 기록만 늘어난다.
-      // 실행을 다시 열라고 알리고, 이 후속 턴의 `result` 에서 `complete` 를 한 번
-      // 더 보낸다. 표시 문자열은 레지스트리의 `RUN_RESUMED_STATUS_TEXT` 와 같다.
-      if (
-        turnCompleteSent
-        && heldForBackgroundWork
-        && message.type === 'assistant'
-        && !supersededInstances.has(queryInstance)
-        && !(sessionKey() && abortedSessionIds.has(sessionKey()))
-      ) {
-        turnCompleteSent = false;
-        resumedForBackgroundWork = true;
-        ws.send(createNormalizedMessage({ kind: 'status', text: 'run_resumed', sessionId: capturedSessionId || sessionId || null, provider: 'claude' }));
+      // `result` 는 답과 사용량을 모두 내보낸 뒤에 넘긴다 — 끝났다는 알림이 마지막이어야 한다.
+      if (message.type !== 'result') {
+        turnTracker.observe(message);
       }
 
       // Transform and normalize message via adapter
@@ -1165,52 +1188,10 @@ async function queryClaudeSDK(command, options = {}, ws, context) {
       }
 
       if (message.type === 'result') {
-        // The turn is done as far as the client is concerned.
-        const abortPending = sessionKey() ? abortedSessionIds.has(sessionKey()) : false;
-        if (!turnCompleteSent && !abortPending) {
-          turnCompleteSent = true;
-          ws.send(createCompleteMessage({ provider: 'claude', sessionId: capturedSessionId || sessionId || null, exitCode: 0 }));
-          if (resumedForBackgroundWork) {
-            // 다시 연 후속 턴이 끝났다. 알림은 예전처럼 "백그라운드 작업 완료"다.
-            resumedForBackgroundWork = false;
-            notifyBackgroundWorkCompleted({
-              userId: ws?.userId || null,
-              provider: 'claude',
-              sessionId: sessionId || capturedSessionId || null,
-              sessionName: sessionSummary
-            });
-          } else {
-            notifyRunStopped({
-              userId: ws?.userId || null,
-              provider: 'claude',
-              sessionId: sessionId || capturedSessionId || null,
-              sessionName: sessionSummary,
-              stopReason: 'completed'
-            });
-          }
-        } else if (heldForBackgroundWork && !abortPending) {
-          // A result after the turn already reported complete means the work we
-          // held the process open for has finished and pushed a follow-up turn.
-          notifyBackgroundWorkCompleted({
-            userId: ws?.userId || null,
-            provider: 'claude',
-            sessionId: sessionId || capturedSessionId || null,
-            sessionName: sessionSummary
-          });
-        }
-        if (backgroundWorkPending) {
-          // Work started during this turn is still running. Hold the process
-          // open so it can finish and report back in a follow-up turn; the
-          // ceiling is only a backstop for work that never reports.
-          backgroundWorkPending = false;
-          heldForBackgroundWork = true;
-          scheduleRelease();
-        } else {
-          // Either nothing was backgrounded, or the background work just
-          // reported in — let the CLI exit now, as it always has.
-          heldForBackgroundWork = false;
-          releasePromptStream();
-        }
+        // 아직 할 일이 남았으면 여기서 끝나지 않는다. 끝내 소식이 없을 때
+        // 프로세스가 남지 않게 시간 제한을 걸어 둔다.
+        scheduleRelease();
+        turnTracker.observe(message);
       } else if (idleReleaseTimer) {
         // Background activity after the turn — push the countdown back out.
         scheduleRelease();
@@ -1232,8 +1213,8 @@ async function queryClaudeSDK(command, options = {}, ws, context) {
     // terminal `complete` (aborted: true) was already sent by abort-session, and
     // for runs that already reported completion when their `result` arrived.
     const wasAborted = !superseded && sessionKey() ? abortedSessionIds.delete(sessionKey()) : false;
-    if (!turnCompleteSent && !superseded) {
-      turnCompleteSent = true;
+    turnTracker.dispose();
+    if (turnTracker.isOpen() && !superseded) {
       if (!wasAborted) {
         ws.send(createCompleteMessage({ provider: 'claude', sessionId: capturedSessionId || sessionId || null, exitCode: 0 }));
       }
@@ -1281,7 +1262,7 @@ async function queryClaudeSDK(command, options = {}, ws, context) {
     // reported completion and then failed during its post-turn hold still
     // surfaces the error, but must not emit a second terminal complete.
     ws.send(createNormalizedMessage({ kind: 'error', content: errorContent, sessionId: capturedSessionId || sessionId || null, provider: 'claude' }));
-    if (!turnCompleteSent) {
+    if (turnTracker.isOpen()) {
       ws.send(createCompleteMessage({ provider: 'claude', sessionId: capturedSessionId || sessionId || null, exitCode: 1 }));
     }
     notifyRunFailed({
@@ -1292,6 +1273,7 @@ async function queryClaudeSDK(command, options = {}, ws, context) {
       error
     });
   } finally {
+    turnTracker.dispose();
     // Always close stdin — otherwise an aborted or failed run leaves the CLI
     // process (and its MCP servers) alive until the server exits.
     if (idleReleaseTimer) {

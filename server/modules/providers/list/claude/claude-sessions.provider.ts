@@ -726,6 +726,18 @@ function stripAnsiFormatting(text: string): string {
   return text.replace(/\u001B\[[0-9;?]*[ -/]*[@-~]/g, '');
 }
 
+/**
+ * 끊긴 대화를 다시 열 때 Claude Code 가 빈자리에 채워 넣는 글인지. 모델이 한 말이
+ * 아닌데 그대로 두면 모델이 답을 거절한 것처럼 읽힌다.
+ */
+function isResumeFiller(raw: AnyRecord): boolean {
+  if (raw.message?.model !== '<synthetic>' || !Array.isArray(raw.message.content)) {
+    return false;
+  }
+  const parts = raw.message.content as AnyRecord[];
+  return parts.length === 1 && parts[0].type === 'text' && parts[0].text === 'No response requested.';
+}
+
 export class ClaudeSessionsProvider implements IProviderSessions {
   /**
    * Normalizes one Claude JSONL entry or live SDK stream event into the shared
@@ -1033,6 +1045,10 @@ export class ClaudeSessionsProvider implements IProviderSessions {
         content: raw.output || '',
         isError: false,
       }));
+      return messages;
+    }
+
+    if (isResumeFiller(raw)) {
       return messages;
     }
 

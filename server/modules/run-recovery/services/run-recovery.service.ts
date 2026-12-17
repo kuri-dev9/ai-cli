@@ -21,7 +21,7 @@ export const RESUME_WINDOW_MS = 60 * 60 * 1000;
 export const MAX_RESUMES = 2;
 
 /** 끊긴 대화에 보내는 말. 대화에 사용자 글로 남는다. */
-export const RESUME_PROMPT = '↻ 서버 재시작으로 직전 작업이 중간에 끊겼습니다. 지금까지의 기록을 확인하고, 끊긴 지점부터 이어서 마무리해 주세요.';
+export const RESUME_PROMPT = '↻ 서버 재시작으로 직전 작업이 중간에 끊겼습니다. 지금까지의 기록을 확인하고, 끊긴 지점부터 이어서 마무리해 주세요. 함께 돌던 하위 에이전트도 멈췄으니, 결과가 없는 것은 필요하면 다시 실행하고 먼저 무엇부터 할지 한 줄로 알려 주세요.';
 
 /** 서버가 다시 뜬 뒤 무엇을 했는지. 로그와 테스트가 본다. */
 export type RunRecoveryReport = {

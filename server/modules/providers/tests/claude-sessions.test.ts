@@ -971,3 +971,15 @@ test('AI가 이미지를 읽을 때 붙는 안내문은 사용자 글로 나오�
   // 사용자가 안내문을 붙여 넣고 물어본 글은 보인다.
   assert.equal(normalize(`${note}\n이건 왜 뜨는 거야?`).length, 1);
 });
+
+test('the filler Claude Code writes when reopening an interrupted conversation is hidden', () => {
+  const provider = new ClaudeSessionsProvider();
+  const row = (model: string) => ({
+    type: 'assistant',
+    uuid: 'filler-1',
+    message: { role: 'assistant', model, content: [{ type: 'text', text: 'No response requested.' }] },
+  });
+  assert.deepEqual(provider.normalizeMessage(row('<synthetic>'), SESSION_ID), []);
+  // 모델이 정말 그렇게 말했다면 그대로 보인다.
+  assert.equal(provider.normalizeMessage(row('claude-opus-5-5'), SESSION_ID).length, 1);
+});
