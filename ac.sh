@@ -25,6 +25,7 @@ usage() {
 MCP    ※ ai-cli 를 켜고 꺼도 MCP 는 그대로다
   mcp status           상태를 본다
   mcp start|stop|restart [이름...]  이름이 없으면 전부
+  mcp update [이름...] 새 버전을 받아 다시 켠다. 받지 못하면 다시 켜기만 한다
   mcp logs <이름>      로그를 따라 본다
 
 잠금   ※ 화면에서는 잠글 수만 있고, 없애는 것은 여기서만 한다
