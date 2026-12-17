@@ -15,6 +15,7 @@ import { useFileContextMenu } from '@/modules/chat/transcript/useFileContextMenu
 import { useProjectPathResolver } from '@/modules/chat/transcript/projectRoot';
 import { MediaPlayer } from '@/modules/media-library';
 import { normalizeInlineCodeFences } from '@/modules/chat/utils/chatFormatting';
+import { remarkFileListItems } from '@/modules/chat/utils/remarkFileListItems';
 import { orderedListIndent } from '@/modules/chat/utils/orderedListIndent';
 import { copyTextToClipboard } from '@/shared/utils';
 import { baseRemarkPlugins } from '@/shared/markdownPlugins';
@@ -139,6 +140,8 @@ type CodeBlockProps = {
   children?: React.ReactNode;
   /** Set by the custom `pre` renderer: this code element is a fenced/indented block. */
   forceBlock?: boolean;
+  /** 목록에 이름만 적힌 파일의 실제 경로(remarkFileListItems). 보이는 이름 대신 이것을 연다. */
+  'data-file-path'?: string;
 };
 
 // `node` is destructured out so react-markdown's hast node never reaches the DOM.
@@ -218,7 +221,7 @@ const FileLink = ({ href, fileRef, children }: { href?: string; fileRef: string;
   );
 };
 
-const CodeBlock = ({ node: _node, className, children, forceBlock, ...props }: CodeBlockProps) => {
+const CodeBlock = ({ node: _node, className, children, forceBlock, 'data-file-path': listedPath, ...props }: CodeBlockProps) => {
   const { t } = useTranslation('chat');
   const { openFileInEditor } = usePaletteOps();
   const resolvePath = useProjectPathResolver();
@@ -232,7 +235,7 @@ const CodeBlock = ({ node: _node, className, children, forceBlock, ...props }: C
   const shouldInline = !forceBlock && !/[\r\n]/.test(raw);
 
   if (shouldInline) {
-    const mediaReference = playableMediaReference(raw);
+    const mediaReference = playableMediaReference(listedPath ?? raw);
 
     if (mediaReference) {
       return (
@@ -257,7 +260,7 @@ const CodeBlock = ({ node: _node, className, children, forceBlock, ...props }: C
       </code>
     );
 
-    const docReference = documentReference(raw);
+    const docReference = documentReference(listedPath ?? raw);
     if (docReference) {
       return <FileReferenceMenu filePath={docReference}>{code}</FileReferenceMenu>;
     }
@@ -458,7 +461,7 @@ function MarkdownBodyRenderer({ children, breaks = false }: Omit<MarkdownProps, 
   const remarkPlugins = useMemo(
     () => {
       // GFM + 한국어에 맞춘 강조·취소선 규칙(`@/shared/markdownPlugins`).
-      const plugins: unknown[] = [...baseRemarkPlugins];
+      const plugins: unknown[] = [...baseRemarkPlugins, remarkFileListItems];
       if (hasMath) {
         plugins.push([remarkMath, { singleDollarTextMath: false }]);
       }
