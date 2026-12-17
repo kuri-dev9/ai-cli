@@ -407,7 +407,16 @@
       "name": "会話に表示する名前",
       "saveName": "保存",
       "renameFailed": "名前を変更できませんでした。",
-      "nameHint": "空にするとモデル名を表示します。"
+      "nameHint": "空にするとモデル名を表示します。",
+      "instructions": "基本の指示",
+      "instructionsDescription": "ローカルモデルが会話のたびに最初に読む文章です。保存すると次のメッセージから反映されます。各モデルには、全体、サーバー、モデルごとの指示がまとめて渡されます。",
+      "instructionsScope": "対象",
+      "scopeAll": "すべてのローカルモデル",
+      "scopeServer": "{{server}} のすべてのモデル",
+      "instructionsPlaceholder": "例: 日本語で答える。作業を始める前に、何をするかを短く伝える。",
+      "instructionsSaved": "保存しました。",
+      "instructionsFailed": "指示を読み込めないか、保存できませんでした。",
+      "instructionsChanged": "別の場所で指示が変更されたため、保存しませんでした。もう一度保存すると、今の文章に置き換わります。"
     }
   },
   "permissions": {

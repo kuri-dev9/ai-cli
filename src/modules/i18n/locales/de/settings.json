@@ -407,7 +407,16 @@
       "name": "Name in Chats",
       "saveName": "Speichern",
       "renameFailed": "Der Name konnte nicht geändert werden.",
-      "nameHint": "Leer lassen, um den Modellnamen anzuzeigen."
+      "nameHint": "Leer lassen, um den Modellnamen anzuzeigen.",
+      "instructions": "Standardanweisungen",
+      "instructionsDescription": "Lokale Modelle lesen dies zu Beginn jeder Unterhaltung. Änderungen gelten ab deiner nächsten Nachricht. Ein Modell erhält die Anweisungen für alle Modelle, für seinen Server und seine eigenen zusammen.",
+      "instructionsScope": "Gilt für",
+      "scopeAll": "Alle lokalen Modelle",
+      "scopeServer": "Alle {{server}}-Modelle",
+      "instructionsPlaceholder": "Beispiel: Antworte auf Deutsch. Sag kurz, was du vorhast, bevor du anfängst.",
+      "instructionsSaved": "Gespeichert.",
+      "instructionsFailed": "Die Anweisungen konnten nicht geladen oder gespeichert werden.",
+      "instructionsChanged": "Die Anweisungen wurden anderswo geändert und daher nicht gespeichert. Speichere erneut, um sie durch deinen Text zu ersetzen."
     }
   },
   "permissions": {

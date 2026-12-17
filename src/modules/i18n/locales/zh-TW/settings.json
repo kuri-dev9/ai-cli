@@ -408,7 +408,16 @@
       "name": "對話中顯示的名稱",
       "saveName": "儲存",
       "renameFailed": "無法變更名稱。",
-      "nameHint": "留空則顯示模型名稱。"
+      "nameHint": "留空則顯示模型名稱。",
+      "instructions": "預設指示",
+      "instructionsDescription": "本機模型在每次對話中都會先讀取這段內容。儲存後從下一則訊息開始生效。每個模型會同時收到全部模型、所屬伺服器和自身的指示。",
+      "instructionsScope": "適用範圍",
+      "scopeAll": "所有本機模型",
+      "scopeServer": "所有 {{server}} 模型",
+      "instructionsPlaceholder": "例如：用中文回答。開始之前先簡短說明要做什麼。",
+      "instructionsSaved": "已儲存。",
+      "instructionsFailed": "無法載入或儲存指示。",
+      "instructionsChanged": "指示已在其他地方變更，因此未儲存。再次儲存會以你現在的內容取代。"
     }
   },
   "permissions": {

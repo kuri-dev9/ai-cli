@@ -547,6 +547,9 @@ export const api = {
       contextWindow: number | null;
     }) =>
       post('/api/providers/claude/local-endpoint/accounts', input),
+    localModelInstructions: () => get('/api/providers/claude/local-endpoint/instructions'),
+    saveLocalModelInstructions: (input: { scope: string; text: string; previous: string }) =>
+      put('/api/providers/claude/local-endpoint/instructions', input),
     claudeAccountUsage: (id: string) =>
       get(`/api/providers/claude/accounts/${encodeURIComponent(id)}/usage`),
 

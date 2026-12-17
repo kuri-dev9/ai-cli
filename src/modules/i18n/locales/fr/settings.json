@@ -410,7 +410,16 @@
       "name": "Nom affiché dans les discussions",
       "saveName": "Enregistrer",
       "renameFailed": "Impossible de changer le nom.",
-      "nameHint": "Laissez vide pour afficher le nom du modèle."
+      "nameHint": "Laissez vide pour afficher le nom du modèle.",
+      "instructions": "Instructions par défaut",
+      "instructionsDescription": "Les modèles locaux lisent ceci en premier dans chaque conversation. Les modifications s’appliquent dès votre prochain message. Un modèle reçoit ensemble les instructions générales, celles de son serveur et les siennes.",
+      "instructionsScope": "S’applique à",
+      "scopeAll": "Tous les modèles locaux",
+      "scopeServer": "Tous les modèles {{server}}",
+      "instructionsPlaceholder": "Exemple : Réponds en français. Dis brièvement ce que tu vas faire avant de commencer.",
+      "instructionsSaved": "Enregistré.",
+      "instructionsFailed": "Impossible de charger ou d’enregistrer les instructions.",
+      "instructionsChanged": "Les instructions ont été modifiées ailleurs ; rien n’a été enregistré. Enregistrez à nouveau pour les remplacer par votre texte."
     }
   },
   "permissions": {

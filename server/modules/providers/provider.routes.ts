@@ -2,6 +2,7 @@ import express, { type Request, type Response } from 'express';
 
 import { claudeAccountService } from '@/modules/providers/services/claude-account.service.js';
 import { claudeLocalEndpointService, nameLocalModel, readClaudeLocalModel } from '@/modules/providers/services/claude-local-endpoint.service.js';
+import { localModelInstructionsService } from '@/modules/providers/services/local-model-instructions.service.js';
 import { claudeRateLimitService } from '@/modules/providers/services/claude-rate-limit.service.js';
 import { codexRateLimitService } from '@/modules/providers/services/codex-rate-limit.service.js';
 import { claudeUsageService } from '@/modules/providers/services/claude-usage.service.js';
@@ -1078,6 +1079,21 @@ router.post(
     const body = (req.body && typeof req.body === 'object' ? req.body : {}) as Record<string, unknown>;
     const account = await claudeLocalEndpointService.connect(body);
     res.status(201).json(createApiSuccessResponse(account));
+  }),
+);
+
+/** 로컬 모델이 대화마다 읽는 기본 지침. 범위(공통·서버·계정 id)마다 하나씩이다. */
+router.get(
+  '/claude/local-endpoint/instructions',
+  asyncHandler(async (_req: Request, res: Response) => {
+    res.json(createApiSuccessResponse(localModelInstructionsService.readAll()));
+  }),
+);
+
+router.put(
+  '/claude/local-endpoint/instructions',
+  asyncHandler(async (req: Request, res: Response) => {
+    res.json(createApiSuccessResponse(await localModelInstructionsService.write(req.body ?? {})));
   }),
 );
 

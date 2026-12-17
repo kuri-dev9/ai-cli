@@ -3,6 +3,7 @@ import type { FormEvent } from 'react';
 import { Loader2, Pencil, Unplug } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
+import LocalModelInstructions from '@/modules/settings/tabs/agents-settings/sections/content/LocalModelInstructions';
 import { api } from '@/shared/api';
 import { useEnabledProviders } from '@/shared/hooks/useEnabledProviders';
 import { announceClaudeAccountsChanged } from '@/shared/sessionEvents';
@@ -335,6 +336,8 @@ export default function LocalModelsContent() {
           );
         })}
       </div>
+
+      {accounts && accounts.length > 0 && <LocalModelInstructions accounts={accounts} />}
 
       <LocalModelConnectForm onConnected={refresh} />
     </div>

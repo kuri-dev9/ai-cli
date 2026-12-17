@@ -408,7 +408,16 @@
       "name": "Sohbetlerde görünen ad",
       "saveName": "Kaydet",
       "renameFailed": "Ad değiştirilemedi.",
-      "nameHint": "Model adını göstermek için boş bırakın."
+      "nameHint": "Model adını göstermek için boş bırakın.",
+      "instructions": "Varsayılan talimatlar",
+      "instructionsDescription": "Yerel modeller her konuşmada önce bunu okur. Değişiklikler bir sonraki mesajınızdan itibaren geçerli olur. Her model genel talimatları, sunucusunun talimatlarını ve kendi talimatlarını birlikte alır.",
+      "instructionsScope": "Uygulanacağı yer",
+      "scopeAll": "Tüm yerel modeller",
+      "scopeServer": "Tüm {{server}} modelleri",
+      "instructionsPlaceholder": "Örnek: Türkçe yanıt ver. Başlamadan önce ne yapacağını kısaca söyle.",
+      "instructionsSaved": "Kaydedildi.",
+      "instructionsFailed": "Talimatlar yüklenemedi veya kaydedilemedi.",
+      "instructionsChanged": "Talimatlar başka bir yerde değiştirildiği için kaydedilmedi. Metninizle değiştirmek için yeniden kaydedin."
     }
   },
   "permissions": {

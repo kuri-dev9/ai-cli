@@ -602,7 +602,16 @@
       "name": "Name shown in chats",
       "saveName": "Save",
       "renameFailed": "Could not change the name.",
-      "nameHint": "Leave empty to show the model name."
+      "nameHint": "Leave empty to show the model name.",
+      "instructions": "Default instructions",
+      "instructionsDescription": "Local models read this first in every conversation. Saved changes apply from your next message. A model gets the instructions for all models, for its server and its own together.",
+      "instructionsScope": "Applies to",
+      "scopeAll": "All local models",
+      "scopeServer": "All {{server}} models",
+      "instructionsPlaceholder": "Example: Answer in English. Say briefly what you are going to do before you start.",
+      "instructionsSaved": "Saved.",
+      "instructionsFailed": "Could not load or save the instructions.",
+      "instructionsChanged": "The instructions were changed elsewhere, so nothing was saved. Save again to replace them with your text."
     }
   },
   "permissions": {

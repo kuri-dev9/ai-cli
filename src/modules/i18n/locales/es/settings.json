@@ -436,7 +436,16 @@
       "name": "Nombre en los chats",
       "saveName": "Guardar",
       "renameFailed": "No se pudo cambiar el nombre.",
-      "nameHint": "Déjalo vacío para mostrar el nombre del modelo."
+      "nameHint": "Déjalo vacío para mostrar el nombre del modelo.",
+      "instructions": "Instrucciones predeterminadas",
+      "instructionsDescription": "Los modelos locales leen esto primero en cada conversación. Los cambios se aplican desde tu próximo mensaje. Cada modelo recibe juntas las instrucciones generales, las de su servidor y las suyas.",
+      "instructionsScope": "Se aplica a",
+      "scopeAll": "Todos los modelos locales",
+      "scopeServer": "Todos los modelos de {{server}}",
+      "instructionsPlaceholder": "Ejemplo: Responde en español. Di brevemente qué vas a hacer antes de empezar.",
+      "instructionsSaved": "Guardado.",
+      "instructionsFailed": "No se pudieron cargar o guardar las instrucciones.",
+      "instructionsChanged": "Las instrucciones se cambiaron en otro lugar y no se guardó nada. Guarda de nuevo para reemplazarlas con tu texto."
     }
   },
   "permissions": {

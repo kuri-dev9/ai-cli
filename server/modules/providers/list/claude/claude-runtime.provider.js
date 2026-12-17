@@ -34,6 +34,7 @@ import { AGENT_SIGNAL_MCP_NAME, AGENT_SIGNAL_TOOL_NAMES, buildAgentSignalMcpServ
 import { APP_SIGNAL_PROMPT } from '@/shared/schedule-time.js';
 import { readChartPrompt } from '@/modules/providers/services/chart-settings.service.js';
 import { readDisabledSkills } from '@/modules/providers/services/disabled-skills.service.js';
+import { localModelInstructionsService } from '@/modules/providers/services/local-model-instructions.service.js';
 import { claudeRateLimitService } from '@/modules/providers/services/claude-rate-limit.service.js';
 import { resolveClaudeCodeExecutablePath } from '@/shared/claude-cli-path.js';
 import {
@@ -354,10 +355,11 @@ function mapCliOptionsToSDK(options = {}) {
 
   // 자기 주소를 함께 알려 준다. 다른 대화에 일을 맡기고 답을 받으려면 필요하다.
   const selfAddressLine = buildSelfAddressLineForSession(options.sessionId);
+  const localInstructions = localModelInstructionsService.buildPrompt(account?.configDir);
   sdkOptions.systemPrompt = {
     type: 'preset',
     preset: 'claude_code',
-    append: [APP_SCHEDULE_PROMPT, selfAddressLine, options.chartPrompt && `\n${options.chartPrompt}`].filter(Boolean).join('\n'),
+    append: [APP_SCHEDULE_PROMPT, selfAddressLine, options.chartPrompt && `\n${options.chartPrompt}`, localInstructions && `\n${localInstructions}`].filter(Boolean).join('\n'),
   };
 
   // Without this the SDK only yields whole `assistant` messages, so a reply
