@@ -2,10 +2,15 @@ import { useEffect } from 'react';
 
 import { usePaletteOpsRegister } from '@/modules/command-palette';
 import { writeSelectedProvider } from '@/shared/selectedProvider';
-import { useProjectEffectsState } from '@/modules/project-workspace/context/ProjectsStateContext';
+import {
+  useProjectEffectsState,
+  useProjectMainState,
+  useProjectSidebarState,
+} from '@/modules/project-workspace/context/ProjectsStateContext';
+import { useApprovalAlerts } from '@/modules/project-workspace/hooks/useApprovalAlerts';
 import type { LLMProvider, ProjectWorkspaceShellProps } from '@/shared/types';
 
-/** Headless controller rendered by ProjectWorkspaceShell to register palette operations and handle service-worker navigation messages. */
+/** Headless controller rendered by ProjectWorkspaceShell to register palette operations, handle service-worker navigation messages and alert about questions waiting for an answer. */
 export default function ProjectEffects({
   navigate,
 }: Pick<ProjectWorkspaceShellProps, 'navigate'>) {
@@ -15,6 +20,13 @@ export default function ProjectEffects({
     setActiveTab,
     setSidebarOpen,
   } = useProjectEffectsState();
+  const { activeTab, selectedSession } = useProjectMainState();
+  const { sidebarSharedProps } = useProjectSidebarState();
+
+  useApprovalAlerts({
+    projects: sidebarSharedProps.projects,
+    visibleSessionId: activeTab === 'chat' ? selectedSession?.id ?? null : null,
+  });
 
   usePaletteOpsRegister({
     openSettings,

@@ -41,6 +41,22 @@ function broadcastRunState(sessionId: string, isProcessing: boolean): void {
 }
 
 /**
+ * 답을 기다리는 요청이 생기거나 없어졌다고 모든 화면에 알린다.
+ *
+ * 요청 자체는 그 대화에 붙은 소켓으로만 간다. 다른 대화를 보고 있는 화면은 이 신호를
+ * 받고 실행 중인 대화 목록을 다시 읽어 표시와 알림을 띄운다. 어느 대화인지는 적지
+ * 않는다 — 목록에 있고, 세션 이름표가 있으면 "새 답이 왔다"는 표시까지 붙는다.
+ */
+function broadcastApprovalsChanged(): void {
+  const payload = JSON.stringify({ kind: 'approvals_changed', timestamp: new Date().toISOString() });
+  connectedClients.forEach((client) => {
+    if (client.readyState === WS_OPEN_STATE) {
+      client.send(payload);
+    }
+  });
+}
+
+/**
  * 시작·종료 알림을 켠다. 두 번 불러도 리스너가 겹쳐 붙지 않는다.
  *
  * 반환값은 해제 함수다 — 테스트가 리스너를 남기지 않고 정리할 수 있어야 한다.
@@ -56,10 +72,12 @@ export function initializeRunStateBroadcast(): () => void {
   const offSettled = chatRunRegistry.onRunSettled((sessionId) => {
     broadcastRunState(sessionId, false);
   });
+  const offApprovals = chatRunRegistry.onApprovalsChanged(broadcastApprovalsChanged);
 
   stopBroadcast = () => {
     offStarted();
     offSettled();
+    offApprovals();
     stopBroadcast = null;
   };
   return stopBroadcast;

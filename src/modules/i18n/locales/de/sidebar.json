@@ -34,7 +34,8 @@
     "loading": "Lädt...",
     "showMore": "Weitere Sitzungen anzeigen",
     "settings": "Sitzungseinstellungen",
-    "nameLabel": "Name"
+    "nameLabel": "Name",
+    "awaitingAnswer": "Antwort nötig"
   },
   "tooltips": {
     "viewEnvironments": "Umgebungen anzeigen",
@@ -54,7 +55,9 @@
     "openCommandPalette": "Befehlspalette öffnen",
     "attentionRequiredIndicator": "Sitzung erfordert Aufmerksamkeit",
     "expandProject": "Chats anzeigen",
-    "collapseProject": "Chats ausblenden"
+    "collapseProject": "Chats ausblenden",
+    "sessionAwaitingAnswer": "Diese Sitzung wartet auf deine Antwort",
+    "projectAwaitingAnswer": "Eine Sitzung in diesem Projekt wartet auf deine Antwort"
   },
   "navigation": {
     "chat": "Chat",
@@ -225,5 +228,10 @@
       "LOCK_NOT_FOUND": "Diese Sperre gibt es nicht mehr",
       "PROJECT_LOCKED": "Gesperrt. Bitte zuerst entsperren"
     }
+  },
+  "approvalAlert": {
+    "question": "Eine Frage wartet auf deine Antwort",
+    "permission": "Deine Freigabe ist erforderlich",
+    "body": "Eine Sitzung wartet auf deine Antwort"
   }
 }

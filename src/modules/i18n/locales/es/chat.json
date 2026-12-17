@@ -332,5 +332,12 @@
       "now": "Enviar ahora",
       "room": "Sala"
     }
+  },
+  "permissionExpiry": {
+    "closesAt": "Se cerrará automáticamente a las {{time}} si no respondes"
+  },
+  "questionAnswer": {
+    "waiting": "Esperando tu respuesta",
+    "unanswered": "Sin respuesta"
   }
 }

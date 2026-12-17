@@ -665,5 +665,12 @@
     "sessionOff": "When off, the agent compacts on its own once the context is full.",
     "roomHint": "When on, each participant is checked against these thresholds before its turn.",
     "roomDefault": "Default (60% of context)"
+  },
+  "permissionExpiry": {
+    "closesAt": "Closes automatically at {{time}} if you do not answer"
+  },
+  "questionAnswer": {
+    "waiting": "Waiting for your answer",
+    "unanswered": "Not answered"
   }
 }

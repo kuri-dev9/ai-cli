@@ -34,7 +34,8 @@
     "loading": "Cargando...",
     "showMore": "Mostrar más sesiones",
     "settings": "Ajustes de la sesión",
-    "nameLabel": "Nombre"
+    "nameLabel": "Nombre",
+    "awaitingAnswer": "Espera respuesta"
   },
   "tooltips": {
     "viewEnvironments": "Ver entornos",
@@ -54,7 +55,9 @@
     "openCommandPalette": "Abrir paleta de comandos",
     "attentionRequiredIndicator": "La sesión requiere atención",
     "expandProject": "Mostrar chats",
-    "collapseProject": "Ocultar chats"
+    "collapseProject": "Ocultar chats",
+    "sessionAwaitingAnswer": "Esta sesión espera tu respuesta",
+    "projectAwaitingAnswer": "Una sesión de este proyecto espera tu respuesta"
   },
   "navigation": {
     "chat": "Chat",
@@ -225,5 +228,10 @@
       "LOCK_NOT_FOUND": "Este bloqueo ya no existe",
       "PROJECT_LOCKED": "Está bloqueado. Desbloquéalo primero"
     }
+  },
+  "approvalAlert": {
+    "question": "Una pregunta espera tu respuesta",
+    "permission": "Se necesita tu aprobación",
+    "body": "Una sesión espera tu respuesta"
   }
 }

@@ -4,6 +4,7 @@ import { ShieldAlertIcon } from 'lucide-react';
 
 import type { PendingPermissionRequest } from '@/shared/types';
 import { buildClaudeToolPermissionEntry, formatToolInputForDisplay } from '@/modules/chat/utils/chatPermissions';
+import { PermissionExpiryNote } from '@/modules/chat/composer/PermissionExpiryNote';
 import { getClaudeSettings } from '@/modules/chat/utils/chatStorage';
 import { getPermissionPanel, registerPermissionPanel } from '@/modules/chat/tools/configs/permissionPanelRegistry';
 import { AskUserQuestionPanel } from '@/modules/chat/tools/InteractiveRenderers/AskUserQuestionPanel';
@@ -52,11 +53,10 @@ export default function PermissionRequestsBanner({
         const CustomPanel = getPermissionPanel(request.toolName);
         if (CustomPanel) {
           return (
-            <CustomPanel
-              key={request.requestId}
-              request={request}
-              onDecision={handlePermissionDecision}
-            />
+            <div key={request.requestId}>
+              <CustomPanel request={request} onDecision={handlePermissionDecision} />
+              <PermissionExpiryNote expiresAt={request.expiresAt} />
+            </div>
           );
         }
 
@@ -130,6 +130,7 @@ export default function PermissionRequestsBanner({
                 Allow once
               </ConfirmationAction>
             </ConfirmationActions>
+            <PermissionExpiryNote expiresAt={request.expiresAt} />
           </Confirmation>
         );
       })}

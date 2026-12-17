@@ -34,7 +34,8 @@
     "loading": "読み込み中...",
     "showMore": "さらにセッションを表示",
     "settings": "セッション設定",
-    "nameLabel": "名前"
+    "nameLabel": "名前",
+    "awaitingAnswer": "回答待ち"
   },
   "tooltips": {
     "viewEnvironments": "環境を表示",
@@ -53,7 +54,9 @@
     "openCommandPalette": "コマンドパレットを開く",
     "attentionRequiredIndicator": "セッションが対応を必要としています",
     "expandProject": "チャット一覧を開く",
-    "collapseProject": "チャット一覧を閉じる"
+    "collapseProject": "チャット一覧を閉じる",
+    "sessionAwaitingAnswer": "このセッションは回答を待っています",
+    "projectAwaitingAnswer": "このプロジェクトに回答待ちのセッションがあります"
   },
   "navigation": {
     "chat": "チャット",
@@ -209,5 +212,10 @@
       "LOCK_NOT_FOUND": "このロックはもうありません",
       "PROJECT_LOCKED": "ロックされています。先に解除してください"
     }
+  },
+  "approvalAlert": {
+    "question": "質問に回答してください",
+    "permission": "承認が必要です",
+    "body": "回答を待っているセッションがあります"
   }
 }

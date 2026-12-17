@@ -326,5 +326,12 @@
       "now": "立即发送",
       "room": "房间"
     }
+  },
+  "permissionExpiry": {
+    "closesAt": "如果在 {{time}} 前未回答，将自动关闭"
+  },
+  "questionAnswer": {
+    "waiting": "正在等待回答",
+    "unanswered": "未回答"
   }
 }

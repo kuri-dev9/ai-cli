@@ -39,3 +39,9 @@ test('다른 프로젝트의 세션 상태에 반응하지 않는다', () => {
 test('세션이 없는 프로젝트는 조용하다', () => {
   assert.equal(resolveProjectActivity([], new Set(['a']), new Set(['a'])), null);
 });
+
+test('답을 기다리는 질문이 있으면 무엇보다 먼저 awaiting 이다', () => {
+  const pending = new Map([['b', [{ requestId: 'r1', toolName: 'AskUserQuestion' }]]]);
+  assert.equal(resolveProjectActivity(sessions, new Set(['c']), new Set(['a', 'b']), pending), 'awaiting');
+  assert.equal(resolveProjectActivity([{ id: 'a' }], none, none, pending), null);
+});

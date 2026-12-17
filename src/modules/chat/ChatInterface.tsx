@@ -24,6 +24,7 @@ import { useScheduledMessages } from '@/modules/chat/composer/useScheduledMessag
 import { useChatSessionState } from '@/modules/chat/hooks/useChatSessionState';
 import { useBackgroundAgentActivity } from '@/modules/chat/hooks/useBackgroundAgentActivity';
 import { useChatRealtimeHandlers } from '@/modules/chat/hooks/useChatRealtimeHandlers';
+import { usePendingApprovalRecovery } from '@/modules/chat/hooks/usePendingApprovalRecovery';
 import { useChatComposerState } from '@/modules/chat/hooks/useChatComposerState';
 import { useSessionStore } from '@/modules/chat/hooks/useSessionStore';
 import {
@@ -41,7 +42,7 @@ type ChatInterfaceProps = {
   selectedProject: Project | null;
   selectedSession: ProjectSession | null;
   ws: WebSocket | null;
-  sendMessage: (message: unknown) => void;
+  sendMessage: (message: unknown) => boolean;
   onFileOpen?: (filePath: string, diffInfo?: any) => void;
   onNavigateToSession?: (targetSessionId: string, options?: SessionNavigationOptions) => void;
   onSessionEstablished?: (sessionId: string, context: SessionEstablishedContext) => void;
@@ -351,6 +352,15 @@ function ChatInterface({
       sessions: [{ sessionId, lastSeq: 0 }],
     });
   }, [sendMessage]);
+
+  const resubscribeSession = useCallback((sessionId: string) => {
+    statusCheckSentAtRef.current.set(sessionId, Date.now());
+    sendMessage({
+      type: 'chat.subscribe',
+      sessions: [{ sessionId, lastSeq: lastSeqRef.current.get(sessionId) ?? 0 }],
+    });
+  }, [sendMessage]);
+  usePendingApprovalRecovery(selectedSession?.id ?? null, pendingPermissionRequests, resubscribeSession);
 
   useChatRealtimeHandlers({
     isActive,

@@ -34,7 +34,8 @@
     "loading": "Chargement...",
     "showMore": "Afficher plus de sessions",
     "settings": "Paramètres de la session",
-    "nameLabel": "Nom"
+    "nameLabel": "Nom",
+    "awaitingAnswer": "Réponse attendue"
   },
   "tooltips": {
     "viewEnvironments": "Voir les environnements",
@@ -54,7 +55,9 @@
     "openCommandPalette": "Ouvrir la palette de commandes",
     "attentionRequiredIndicator": "La session nécessite votre attention",
     "expandProject": "Afficher les discussions",
-    "collapseProject": "Masquer les discussions"
+    "collapseProject": "Masquer les discussions",
+    "sessionAwaitingAnswer": "Cette session attend votre réponse",
+    "projectAwaitingAnswer": "Une session de ce projet attend votre réponse"
   },
   "navigation": {
     "chat": "Chat",
@@ -225,5 +228,10 @@
       "LOCK_NOT_FOUND": "Ce verrou n'existe plus",
       "PROJECT_LOCKED": "C'est verrouillé. Déverrouillez d'abord"
     }
+  },
+  "approvalAlert": {
+    "question": "Une question attend votre réponse",
+    "permission": "Votre approbation est requise",
+    "body": "Une session attend votre réponse"
   }
 }

@@ -305,5 +305,12 @@
       "now": "Jetzt senden",
       "room": "Raum"
     }
+  },
+  "permissionExpiry": {
+    "closesAt": "Wird um {{time}} automatisch geschlossen, wenn du nicht antwortest"
+  },
+  "questionAnswer": {
+    "waiting": "Wartet auf deine Antwort",
+    "unanswered": "Nicht beantwortet"
   }
 }

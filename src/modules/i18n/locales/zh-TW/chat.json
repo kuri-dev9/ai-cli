@@ -341,5 +341,12 @@
       "now": "立即傳送",
       "room": "房間"
     }
+  },
+  "permissionExpiry": {
+    "closesAt": "若在 {{time}} 前未回答，將自動關閉"
+  },
+  "questionAnswer": {
+    "waiting": "正在等待回答",
+    "unanswered": "未回答"
   }
 }

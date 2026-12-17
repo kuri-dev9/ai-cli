@@ -266,6 +266,8 @@ export const ToolRenderer: React.FC<ToolRendererProps> = memo(({
           <QuestionAnswerContent
             questions={contentProps.questions || []}
             answers={contentProps.answers || {}}
+            // 결과가 이미 왔으면(답했거나 시간이 지나 닫혔으면) 기다리는 중이 아니다.
+            hasResult={Boolean(toolResult)}
           />
         );
         break;

@@ -54,7 +54,7 @@ type UseChatComposerStateArgs = {
   processingSessions?: SessionActivityMap;
   canAbortSession: boolean;
   tokenBudget: Record<string, unknown> | null;
-  sendMessage: (message: unknown) => void;
+  sendMessage: (message: unknown) => boolean;
   sendByCtrlEnter?: boolean;
   onSessionProcessing?: MarkSessionProcessing;
   /**
@@ -1456,7 +1456,8 @@ export function useChatComposerState({
         return;
       }
 
-      validIds.forEach((requestId) => {
+      // 연결이 끊겨 보내지 못한 답은 창을 닫지 않고 남겨 두어 다시 누를 수 있게 한다.
+      const sentIds = validIds.filter((requestId) => (
         sendMessage({
           type: 'chat.permission-response',
           requestId,
@@ -1464,11 +1465,11 @@ export function useChatComposerState({
           updatedInput: decision?.updatedInput,
           message: decision?.message,
           rememberEntry: decision?.rememberEntry,
-        });
-      });
+        })
+      ));
 
       setPendingPermissionRequests((previous) =>
-        previous.filter((request) => !validIds.includes(request.requestId)),
+        previous.filter((request) => !sentIds.includes(request.requestId)),
       );
     },
     [sendMessage, setPendingPermissionRequests],

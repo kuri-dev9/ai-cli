@@ -205,6 +205,8 @@ export type GatewayEventKind =
   | 'chat_subscribed'
   /** 소켓 없이 시작된 턴의 실행 여부. 자세한 사정은 run-state-broadcast.service 참고. */
   | 'run_state'
+  /** 어느 대화에선가 답을 기다리는 요청이 생기거나 없어졌다. 목록은 `/sessions/running` 에 있다. */
+  | 'approvals_changed'
   | 'session_upserted'
   | 'loading_progress'
   | 'protocol_error';

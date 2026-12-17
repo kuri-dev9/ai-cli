@@ -4,6 +4,8 @@ import { test } from 'vitest';
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 
+import '@/modules/i18n';
+import PermissionContext from '@/modules/chat/context/PermissionContext';
 import { QuestionAnswerContent } from '@/modules/chat/tools/ContentRenderers/QuestionAnswerContent';
 
 // Regression coverage for the chat-interface crash where an AskUserQuestion
@@ -104,4 +106,27 @@ test('a multi-select answer with no exact option still splits on ", "', () => {
   assert.ok(html.includes('>B</span>'));
   assert.ok(!html.includes('A, B'));
   assert.ok(!html.includes('(custom)'));
+});
+
+const renderUnanswered = (pendingQuestion: string | null, hasResult = false) => renderToStaticMarkup(
+  React.createElement(PermissionContext.Provider, {
+    value: {
+      pendingPermissionRequests: pendingQuestion
+        ? [{ requestId: 'r1', toolName: 'AskUserQuestion', input: { questions: [{ question: pendingQuestion }] } }]
+        : [],
+      handlePermissionDecision: () => {},
+    },
+  }, React.createElement(QuestionAnswerContent, {
+    questions: [{ question: 'Pick one?', options: [{ label: 'A' }] }],
+    answers: {},
+    hasResult,
+  })),
+);
+
+test('답을 기다리는 동안에는 답변 없음이라고 적지 않는다', () => {
+  assert.match(renderUnanswered('Pick one?'), /답변을 기다리는 중/);
+  assert.match(renderUnanswered('Another?'), /답변 없음/);
+  assert.match(renderUnanswered(null), /답변 없음/);
+  // 시간이 지나 닫힌 예전 질문은 같은 문구의 새 질문이 기다리는 중이어도 답변 없음이다.
+  assert.match(renderUnanswered('Pick one?', true), /답변 없음/);
 });

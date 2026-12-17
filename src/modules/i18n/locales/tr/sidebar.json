@@ -34,7 +34,8 @@
     "loading": "Yükleniyor...",
     "showMore": "Daha fazla oturum göster",
     "settings": "Oturum ayarları",
-    "nameLabel": "Ad"
+    "nameLabel": "Ad",
+    "awaitingAnswer": "Yanıt bekliyor"
   },
   "tooltips": {
     "viewEnvironments": "Ortamları Görüntüle",
@@ -54,7 +55,9 @@
     "openCommandPalette": "Komut paletini aç",
     "attentionRequiredIndicator": "Oturum ilgi bekliyor",
     "expandProject": "Sohbetleri göster",
-    "collapseProject": "Sohbetleri gizle"
+    "collapseProject": "Sohbetleri gizle",
+    "sessionAwaitingAnswer": "Bu oturum yanıtınızı bekliyor",
+    "projectAwaitingAnswer": "Bu projedeki bir oturum yanıtınızı bekliyor"
   },
   "navigation": {
     "chat": "Sohbet",
@@ -225,5 +228,10 @@
       "LOCK_NOT_FOUND": "Bu kilit artık yok",
       "PROJECT_LOCKED": "Kilitli. Önce kilidi aç"
     }
+  },
+  "approvalAlert": {
+    "question": "Bir soru yanıtınızı bekliyor",
+    "permission": "Onayınız gerekiyor",
+    "body": "Bir oturum yanıtınızı bekliyor"
   }
 }

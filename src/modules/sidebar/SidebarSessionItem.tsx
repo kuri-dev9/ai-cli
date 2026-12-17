@@ -11,6 +11,9 @@ import { useCompactSidebar } from '@/modules/sidebar/hooks/useCompactSidebar';
 import { useProviderSessionIdCopy } from '@/modules/sidebar/hooks/useProviderSessionIdCopy';
 import SessionOptions from '@/modules/sidebar/SessionOptions';
 import SidebarSessionSettingsDialog from '@/modules/sidebar/modals/SidebarSessionSettingsDialog';
+import AwaitingAnswerBadge from '@/modules/sidebar/AwaitingAnswerBadge';
+import { PROJECT_ACTIVITY_DOT_CLASSES } from '@/modules/sidebar/utils/projectActivity';
+import { usePendingApprovals } from '@/shared/context/SessionProtectionContext';
 import { RoomSessionBadge } from '@/modules/rooms';
 import { shortSessionAddress, writeDraggedSession } from '@/modules/chat';
 
@@ -43,6 +46,8 @@ type SidebarSessionItemProps = {
   leading?: { content: ReactNode; label: string; expanded: boolean; onClick: () => void };
   /** Drops the room badge under the title, for rows already drawn inside their room. */
   hideRoomBadge?: boolean;
+  /** Set by a folded room whose member waits for an answer; the row's own session is looked up here. */
+  memberAwaitsAnswer?: boolean;
   t: TFunction;
 };
 
@@ -67,6 +72,7 @@ function SidebarSessionItem({
   onMoveSession,
   leading,
   hideRoomBadge = false,
+  memberAwaitsAnswer = false,
   t,
 }: SidebarSessionItemProps) {
   const isCompact = useCompactSidebar();
@@ -74,8 +80,18 @@ function SidebarSessionItem({
   const isSelected = selectedSession?.id === session.id;
   const compactSessionAge = formatCompactAge(sessionView.sessionTime, currentTime);
   const [isMobileOptionsOpen, setIsMobileOptionsOpen] = useState(false);
-  const showAttentionIndicator = needsAttention && !isSelected;
-  const showRecentIndicator = !showAttentionIndicator && !isProcessing && sessionView.isActive;
+  // 답을 기다리는 대화는 보고 있는 중이어도 표시한다. 답변 창을 놓치면 그대로 멈춰 있기 때문이다.
+  const awaitsAnswer = usePendingApprovals().has(session.id) || memberAwaitsAnswer;
+  const showAttentionIndicator = !awaitsAnswer && needsAttention && !isSelected;
+  const showRecentIndicator = !awaitsAnswer && !showAttentionIndicator && !isProcessing && sessionView.isActive;
+  const indicatorLabel = awaitsAnswer
+    ? t('tooltips.sessionAwaitingAnswer')
+    : showAttentionIndicator
+      ? t('tooltips.attentionRequiredIndicator', { defaultValue: 'Session needs attention' })
+      : t('tooltips.activeSessionIndicator');
+  const indicatorColor = awaitsAnswer
+    ? PROJECT_ACTIVITY_DOT_CLASSES.awaiting
+    : showAttentionIndicator ? PROJECT_ACTIVITY_DOT_CLASSES.attention : 'bg-green-500';
   const agentMark = getAgentMark(session.__provider, session.localModel);
   const providerLabel = session.localModel?.name ?? PROVIDER_LABELS[session.__provider];
 
@@ -140,23 +156,16 @@ function SidebarSessionItem({
 
   return (
     <div className="group relative">
-      {(showAttentionIndicator || showRecentIndicator) && (
+      {(awaitsAnswer || showAttentionIndicator || showRecentIndicator) && (
         <div className="absolute left-0 top-1/2 -translate-x-1 -translate-y-1/2 transform">
           <Tooltip
-            content={showAttentionIndicator
-              ? t('tooltips.attentionRequiredIndicator', { defaultValue: 'Session needs attention' })
-              : t('tooltips.activeSessionIndicator')}
+            content={indicatorLabel}
             position="right"
           >
             <div
               role="status"
-              aria-label={showAttentionIndicator
-                ? t('tooltips.attentionRequiredIndicator', { defaultValue: 'Session needs attention' })
-                : t('tooltips.activeSessionIndicator')}
-              className={cn(
-                'h-2 w-2 animate-pulse rounded-full',
-                showAttentionIndicator ? 'bg-amber-500' : 'bg-green-500',
-              )}
+              aria-label={indicatorLabel}
+              className={cn('h-2 w-2 animate-pulse rounded-full', indicatorColor)}
             />
           </Tooltip>
         </div>
@@ -171,6 +180,7 @@ function SidebarSessionItem({
             // 왼쪽 초록 점으로 충분하고, 테두리까지 두르면 그쪽이 선택된 것처럼 보인다.
             isSelected
               ? 'border-primary/60 bg-primary/15'
+              : awaitsAnswer ? 'border-violet-500/50 bg-violet-500/10'
               : isProcessing ? 'border-border/60 bg-muted/20' : 'border-border/30',
           )}
           onClick={selectMobileSession}
@@ -186,7 +196,9 @@ function SidebarSessionItem({
                 >
                   {sessionView.sessionName}
                 </div>
-                {isProcessing ? (
+                {awaitsAnswer ? (
+                  <AwaitingAnswerBadge className="ml-auto" t={t} />
+                ) : isProcessing ? (
                   <span className="ml-auto flex-shrink-0">
                     <Tooltip content={t('tooltips.processingSessionIndicator', 'Processing session')} position="top">
                       <span className="flex h-5 w-5 items-center justify-center rounded-md text-muted-foreground">
@@ -342,6 +354,7 @@ function SidebarSessionItem({
             'h-auto w-full justify-start rounded-md border bg-card p-2 pr-11 text-left font-normal transition-all duration-150',
             isSelected
               ? 'border-primary/60 bg-primary/15 hover:bg-primary/20'
+              : awaitsAnswer ? 'border-violet-500/50 bg-violet-500/10 hover:bg-violet-500/15'
               : isProcessing ? 'border-border/60 bg-muted/20 hover:bg-muted/25' : 'border-border/30 hover:bg-accent/50',
           )}
           // Left-click keeps in-app navigation; Ctrl/Cmd/middle-click and the
@@ -362,7 +375,12 @@ function SidebarSessionItem({
                 >
                   {sessionView.sessionName}
                 </div>
-                {isProcessing ? (
+                {awaitsAnswer ? (
+                  <AwaitingAnswerBadge
+                    className={cn('ml-auto transition-opacity duration-200', isEditing ? 'opacity-0' : 'group-hover:opacity-0')}
+                    t={t}
+                  />
+                ) : isProcessing ? (
                   <span
                     className={cn(
                       'ml-auto flex-shrink-0 transition-opacity duration-200',

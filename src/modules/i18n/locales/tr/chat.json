@@ -305,5 +305,12 @@
       "now": "Şimdi gönder",
       "room": "Oda"
     }
+  },
+  "permissionExpiry": {
+    "closesAt": "Yanıt vermezseniz {{time}} itibarıyla otomatik olarak kapanır"
+  },
+  "questionAnswer": {
+    "waiting": "Yanıtınız bekleniyor",
+    "unanswered": "Yanıtlanmadı"
   }
 }

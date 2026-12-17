@@ -663,5 +663,12 @@
     "sessionOff": "꺼져 있으면 에이전트가 맥락이 다 찼을 때 스스로 줄입니다.",
     "roomHint": "켜 두면 참가자마다 그 차례 전에 기준을 보고 줄입니다.",
     "roomDefault": "기본 (맥락 60%)"
+  },
+  "permissionExpiry": {
+    "closesAt": "{{time}}까지 답하지 않으면 자동으로 닫힙니다"
+  },
+  "questionAnswer": {
+    "waiting": "답변을 기다리는 중",
+    "unanswered": "답변 없음"
   }
 }

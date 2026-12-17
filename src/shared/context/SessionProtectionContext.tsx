@@ -4,13 +4,14 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useState,
 } from 'react';
 import type { ReactNode } from 'react';
 
 import {
   useSessionProtection,
 } from '@/shared/hooks/useSessionProtection';
-import type { IsSessionProcessing, MarkSessionIdle, MarkSessionProcessing, SessionActivityMap, SyncProcessingSessions } from '@/shared/types';
+import type { IsSessionProcessing, MarkSessionIdle, MarkSessionProcessing, PendingApprovalsBySession, PendingApprovalSummary, SessionActivityMap, SyncProcessingSessions } from '@/shared/types';
 import { api } from '@/shared/api';
 
 type RunningSessionApiItem = {
@@ -18,6 +19,7 @@ type RunningSessionApiItem = {
   startedAt?: unknown;
   statusText?: unknown;
   canInterrupt?: unknown;
+  pendingApprovals?: unknown;
 };
 
 type RunningSessionsApiPayload = {
@@ -31,11 +33,34 @@ type SessionProtectionActions = {
   markSessionIdle: MarkSessionIdle;
   syncProcessingSessions: SyncProcessingSessions;
   isSessionProcessing: IsSessionProcessing;
+  /** Re-reads the running-session list now instead of at the next poll. */
+  refreshRunningSessions: () => Promise<void>;
 };
 
 const SessionProtectionStateContext = createContext<SessionActivityMap | null>(null);
 const SessionProtectionActionsContext = createContext<SessionProtectionActions | null>(null);
 const BusySessionIdsContext = createContext<ReadonlySet<string> | null>(null);
+
+const NO_PENDING_APPROVALS: PendingApprovalsBySession = new Map();
+// 값이 없는 것이 보통이라 기본값을 둔다. 사이드바 줄처럼 따로 그려지는 부품이 이 Provider 없이도 선다.
+const PendingApprovalsContext = createContext<PendingApprovalsBySession>(NO_PENDING_APPROVALS);
+
+const readPendingApprovals = (sessions: RunningSessionApiItem[]): PendingApprovalsBySession => {
+  const bySession = new Map<string, PendingApprovalSummary[]>();
+  for (const { sessionId, pendingApprovals } of sessions) {
+    if (typeof sessionId !== 'string' || !Array.isArray(pendingApprovals) || pendingApprovals.length === 0) {
+      continue;
+    }
+    bySession.set(sessionId, pendingApprovals as PendingApprovalSummary[]);
+  }
+  return bySession;
+};
+
+const approvalsKey = (approvals: PendingApprovalsBySession): string => (
+  [...approvals].map(([sessionId, requests]) => (
+    `${sessionId}:${requests.map((request) => request.requestId).join(',')}`
+  )).join('|')
+);
 
 /**
  * The set of session ids currently producing a response, with a stable identity
@@ -80,6 +105,9 @@ export function SessionProtectionProvider({ children }: { children: ReactNode })
     syncProcessingSessions,
     isSessionProcessing,
   } = useSessionProtection();
+  // 답을 기다리는 요청. 서버만 정확히 아는 값이라 실행 목록을 읽을 때마다 받아 둔다.
+  // 사이드바 표시, 브라우저 알림, 사라진 질문 창을 되살리는 일이 모두 이것을 본다.
+  const [pendingApprovals, setPendingApprovals] = useState<PendingApprovalsBySession>(NO_PENDING_APPROVALS);
 
   const refreshRunningSessions = useCallback(async () => {
     try {
@@ -90,6 +118,12 @@ export function SessionProtectionProvider({ children }: { children: ReactNode })
 
       const payload = (await response.json()) as RunningSessionsApiPayload;
       const sessions = Array.isArray(payload.data?.sessions) ? payload.data.sessions : [];
+
+      // 달라진 것이 없으면 같은 객체를 지켜 몇 초마다 사이드바가 다시 그려지지 않게 한다.
+      const nextApprovals = readPendingApprovals(sessions);
+      setPendingApprovals((previous) => (
+        approvalsKey(previous) === approvalsKey(nextApprovals) ? previous : nextApprovals
+      ));
 
       syncProcessingSessions(
         sessions
@@ -130,11 +164,13 @@ export function SessionProtectionProvider({ children }: { children: ReactNode })
       markSessionIdle,
       syncProcessingSessions,
       isSessionProcessing,
+      refreshRunningSessions,
     }),
     [
       isSessionProcessing,
       markSessionIdle,
       markSessionProcessing,
+      refreshRunningSessions,
       syncProcessingSessions,
     ],
   );
@@ -145,7 +181,9 @@ export function SessionProtectionProvider({ children }: { children: ReactNode })
     <SessionProtectionActionsContext.Provider value={actions}>
       <BusySessionIdsContext.Provider value={busySessionIds}>
         <SessionProtectionStateContext.Provider value={processingSessions}>
-          {children}
+          <PendingApprovalsContext.Provider value={pendingApprovals}>
+            {children}
+          </PendingApprovalsContext.Provider>
         </SessionProtectionStateContext.Provider>
       </BusySessionIdsContext.Provider>
     </SessionProtectionActionsContext.Provider>
@@ -162,6 +200,11 @@ export function useBusySessionIdSet(): ReadonlySet<string> {
     throw new Error('useBusySessionIdSet must be used within SessionProtectionProvider');
   }
   return busySessionIds;
+}
+
+/** Requests waiting for the user in every running session. Used by the sidebar marks, the browser alerts and chat's prompt recovery. */
+export function usePendingApprovals(): PendingApprovalsBySession {
+  return useContext(PendingApprovalsContext);
 }
 
 export function useProcessingSessions(): SessionActivityMap {

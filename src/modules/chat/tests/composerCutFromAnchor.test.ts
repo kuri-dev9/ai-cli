@@ -45,6 +45,7 @@ const renderComposer = (sent: SentMessage[]) =>
       tokenBudget: null,
       sendMessage: (message) => {
         sent.push(message as SentMessage);
+        return true;
       },
       scrollToBottom: () => undefined,
       addMessage: () => undefined,

@@ -1,10 +1,15 @@
 import React, { useState } from 'react';
 
+import { useTranslation } from 'react-i18next';
+
+import { usePermission } from '@/modules/chat/context/PermissionContext';
 import type { Question } from '@/shared/types';
 
 type QuestionAnswerContentProps = {
   questions: Question[];
   answers: Record<string, string>;
+  /** True once the tool returned, answered or closed; only a question without one can still be waiting. */
+  hasResult?: boolean;
   className?: string;
 };
 
@@ -16,8 +21,11 @@ type QuestionAnswerContentProps = {
 export const QuestionAnswerContent: React.FC<QuestionAnswerContentProps> = ({
   questions,
   answers,
+  hasResult = false,
   className = '',
 }) => {
+  const { t } = useTranslation('chat');
+  const pendingRequests = usePermission()?.pendingPermissionRequests ?? [];
   const [expandedIdx, setExpandedIdx] = useState<number | null>(null);
 
   // Tool inputs are runtime data loaded from session transcripts and may be
@@ -30,6 +38,13 @@ export const QuestionAnswerContent: React.FC<QuestionAnswerContentProps> = ({
 
   const hasAnyAnswer = Object.keys(answers || {}).length > 0;
   const total = questions.length;
+  // 이 카드의 질문이 아직 답을 기다리는 중이면 "답변 없음"이라고 적지 않는다.
+  const isWaiting = !hasAnyAnswer && !hasResult && pendingRequests.some(({ toolName, input }) => {
+    const asked = (input as { questions?: Question[] } | null)?.questions;
+    return toolName === 'AskUserQuestion'
+      && Array.isArray(asked)
+      && asked[0]?.question === questions[0]?.question;
+  });
 
   return (
     <div className={`space-y-2 ${className}`}>
@@ -118,7 +133,7 @@ export const QuestionAnswerContent: React.FC<QuestionAnswerContentProps> = ({
 
                 {!isExpanded && skipped && hasAnyAnswer && (
                   <span className="mt-1 inline-block text-[10px] italic text-gray-400 dark:text-gray-500">
-                    Skipped
+                    {t('questionAnswer.unanswered')}
                   </span>
                 )}
               </div>
@@ -193,7 +208,7 @@ export const QuestionAnswerContent: React.FC<QuestionAnswerContentProps> = ({
 
                   {skipped && hasAnyAnswer && (
                     <div className="px-2.5 py-1 text-[11px] italic text-gray-400 dark:text-gray-500">
-                      No answer provided
+                      {t('questionAnswer.unanswered')}
                     </div>
                   )}
                 </div>
@@ -203,9 +218,9 @@ export const QuestionAnswerContent: React.FC<QuestionAnswerContentProps> = ({
         );
       })}
 
-      {!hasAnyAnswer && total === 1 && (
-        <div className="text-[11px] italic text-gray-400 dark:text-gray-500">
-          Skipped
+      {!hasAnyAnswer && (
+        <div className={`text-[11px] italic ${isWaiting ? 'text-violet-600 dark:text-violet-300' : 'text-gray-400 dark:text-gray-500'}`}>
+          {t(isWaiting ? 'questionAnswer.waiting' : 'questionAnswer.unanswered')}
         </div>
       )}
     </div>

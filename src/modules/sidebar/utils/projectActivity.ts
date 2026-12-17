@@ -1,3 +1,5 @@
+import type { PendingApprovalsBySession } from '@/shared/types';
+
 /**
  * 프로젝트 줄에 찍을 점을 고른다. 안쪽 세션들의 상태를 하나로 모은 값이다.
  *
@@ -7,13 +9,25 @@
  */
 
 /** `null` 은 점을 그리지 않는다는 뜻이다. */
-export type ProjectActivity = 'attention' | 'processing' | null;
+export type ProjectActivity = 'awaiting' | 'attention' | 'processing' | null;
+
+export const PROJECT_ACTIVITY_DOT_CLASSES: Record<Exclude<ProjectActivity, null>, string> = {
+  awaiting: 'bg-violet-500',
+  attention: 'bg-amber-500',
+  processing: 'bg-green-500',
+};
 
 export function resolveProjectActivity(
   sessions: readonly { id: string }[],
   attentionSessionIds: ReadonlySet<string>,
   activeSessions: ReadonlySet<string>,
+  pendingApprovals: PendingApprovalsBySession = new Map(),
 ): ProjectActivity {
+  // 작업이 멈춰 서서 답을 기다리는 쪽이 가장 급하다.
+  if (sessions.some((session) => pendingApprovals.has(session.id))) {
+    return 'awaiting';
+  }
+
   let hasProcessing = false;
 
   for (const session of sessions) {

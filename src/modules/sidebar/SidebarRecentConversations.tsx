@@ -7,7 +7,10 @@ import { cn, getAgentMark } from '@/shared/utils';
 import type { ProjectSession, RecentConversationListItem, SessionRowActions } from '@/shared/types';
 import { formatCompactAge } from '@/modules/sidebar/utils/sidebarProjectFormatting';
 import { useRoomIndex } from '@/shared/hooks/useRoomIndex';
+import { usePendingApprovals } from '@/shared/context/SessionProtectionContext';
+import AwaitingAnswerBadge from '@/modules/sidebar/AwaitingAnswerBadge';
 import SessionOptions from '@/modules/sidebar/SessionOptions';
+import { PROJECT_ACTIVITY_DOT_CLASSES } from '@/modules/sidebar/utils/projectActivity';
 import { roomParticipantSessionIds } from '@/modules/sidebar/utils/roomGroups';
 
 type SidebarRecentConversationsProps = {
@@ -68,6 +71,7 @@ export default function SidebarRecentConversations({
 }: SidebarRecentConversationsProps) {
   // 룸 참가자 세션은 룸(호스트 대화) 하나로 대표되므로 최근 목록에 따로 늘어놓지 않는다.
   const rooms = useRoomIndex();
+  const pendingApprovals = usePendingApprovals();
   const participantIds = roomParticipantSessionIds(rooms);
   const conversations = participantIds.size
     ? allConversations.filter((conversation) => !participantIds.has(conversation.sessionId))
@@ -121,8 +125,15 @@ export default function SidebarRecentConversations({
           const isSelected = String(selectedSession?.id ?? '') === conversation.sessionId;
           const age = formatCompactAge(conversation.lastActivity, currentTime);
           const isProcessing = sessionActions.activeSessions.has(conversation.sessionId);
+          // 참가자 대화는 이 목록에서 빠지므로 그 질문은 룸을 대표하는 호스트 줄이 대신 알린다.
+          const hostedRoom = rooms?.find((room) => room.hostSessionId === conversation.sessionId);
+          const awaitsAnswer = pendingApprovals.has(conversation.sessionId)
+            || Boolean(hostedRoom?.participants.some(({ sessionId }) => sessionId !== null && pendingApprovals.has(sessionId)));
           const showAttentionIndicator =
-            sessionActions.attentionSessionIds.has(conversation.sessionId) && !isSelected;
+            !awaitsAnswer && sessionActions.attentionSessionIds.has(conversation.sessionId) && !isSelected;
+          const indicatorLabel = awaitsAnswer
+            ? t('tooltips.sessionAwaitingAnswer')
+            : t('tooltips.attentionRequiredIndicator', { defaultValue: 'Session needs attention' });
           // Resolved per row so a keystroke in one rename does not redraw the rest.
           const rename = sessionActions.activeRename;
           const sessionRename =
@@ -143,20 +154,23 @@ export default function SidebarRecentConversations({
           return (
             <div key={conversation.sessionId} className="group relative">
               {/*
-                * Only the amber "needs attention" dot, and the spinner below. The
+                * Only the violet "waits for an answer" and amber "needs attention" dots, and the spinner below. The
                 * Projects row also has a green dot for a session touched recently,
                 * which carries no information in a list ordered by recency.
                 */}
-              {showAttentionIndicator && (
+              {(awaitsAnswer || showAttentionIndicator) && (
                 <div className="absolute left-0 top-1/2 -translate-x-1 -translate-y-1/2 transform">
                   <Tooltip
-                    content={t('tooltips.attentionRequiredIndicator', { defaultValue: 'Session needs attention' })}
+                    content={indicatorLabel}
                     position="right"
                   >
                     <div
                       role="status"
-                      aria-label={t('tooltips.attentionRequiredIndicator', { defaultValue: 'Session needs attention' })}
-                      className="h-2 w-2 animate-pulse rounded-full bg-amber-500"
+                      aria-label={indicatorLabel}
+                      className={cn(
+                        'h-2 w-2 animate-pulse rounded-full',
+                        PROJECT_ACTIVITY_DOT_CLASSES[awaitsAnswer ? 'awaiting' : 'attention'],
+                      )}
                     />
                   </Tooltip>
                 </div>
@@ -186,7 +200,9 @@ export default function SidebarRecentConversations({
                   </span>
                   <span className="mt-0.5 flex min-w-0 items-center gap-1.5 text-[10px] leading-3 text-muted-foreground">
                     <span className="truncate">{conversation.sessionTitle}</span>
-                    {isProcessing ? (
+                    {awaitsAnswer ? (
+                      <AwaitingAnswerBadge t={t} />
+                    ) : isProcessing ? (
                       <>
                         <span className="flex-shrink-0 text-muted-foreground/40">·</span>
                         <Tooltip content={t('tooltips.processingSessionIndicator', 'Processing session')} position="top">

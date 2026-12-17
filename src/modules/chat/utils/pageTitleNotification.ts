@@ -6,10 +6,8 @@ let returnListenersAttached = false;
 
 const getIndicatorPrefix = () => `${COMPLETION_TITLE_INDICATOR} `;
 
-const stripIndicator = (title: string): string => {
-  const prefix = getIndicatorPrefix();
-  return title.startsWith(prefix) ? title.slice(prefix.length) : title;
-};
+// 답변 대기 표시가 앞에 붙어 있을 수 있어 맨 앞이 아니어도 찾아 뗀다.
+const stripIndicator = (title: string): string => title.replace(getIndicatorPrefix(), '');
 
 const pageIsActive = (): boolean => (
   document.visibilityState === 'visible' && document.hasFocus()
@@ -35,7 +33,7 @@ const clearTitleIndicator = (): void => {
   removeReturnListeners();
   removePageInactiveListener();
 
-  if (document.title.startsWith(getIndicatorPrefix())) {
+  if (document.title.includes(getIndicatorPrefix())) {
     document.title = stripIndicator(document.title);
   }
 };

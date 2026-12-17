@@ -37,7 +37,8 @@
     "showOlder_other": "Show {{count}} older sessions",
     "showRecentOnly": "Show recent only",
     "settings": "Session settings",
-    "nameLabel": "Name"
+    "nameLabel": "Name",
+    "awaitingAnswer": "Needs answer"
   },
   "tooltips": {
     "viewEnvironments": "View Environments",
@@ -63,7 +64,9 @@
     "projectNeedsAttention": "A conversation in this project needs your attention",
     "projectProcessing": "Work is running in this project",
     "expandProject": "Show chats",
-    "collapseProject": "Hide chats"
+    "collapseProject": "Hide chats",
+    "sessionAwaitingAnswer": "This session is waiting for your answer",
+    "projectAwaitingAnswer": "A session in this project is waiting for your answer"
   },
   "navigation": {
     "chat": "Chat",
@@ -273,5 +276,10 @@
       "LOCK_NOT_FOUND": "This lock no longer exists",
       "PROJECT_LOCKED": "This is locked. Unlock it first"
     }
+  },
+  "approvalAlert": {
+    "question": "A question needs your answer",
+    "permission": "Your approval is needed",
+    "body": "A session is waiting for your answer"
   }
 }

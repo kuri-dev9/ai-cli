@@ -207,7 +207,8 @@ export function useRoom(hostSessionId: string) {
   const answerPermission = useCallback((requestIds: string | string[], decision: PermissionDecision) => {
     const ids = (Array.isArray(requestIds) ? requestIds : [requestIds]).filter(Boolean);
     if (ids.length === 0) return;
-    for (const requestId of ids) {
+    // 연결이 끊겨 보내지 못한 답은 창을 닫지 않고 남겨 둔다.
+    const sentIds = ids.filter((requestId) => (
       sendMessage({
         type: 'chat.permission-response',
         requestId,
@@ -215,9 +216,9 @@ export function useRoom(hostSessionId: string) {
         updatedInput: decision.updatedInput,
         message: decision.message,
         rememberEntry: decision.rememberEntry,
-      });
-    }
-    dispatch({ type: 'permissions_answered', requestIds: ids });
+      })
+    ));
+    dispatch({ type: 'permissions_answered', requestIds: sentIds });
   }, [sendMessage]);
 
   return {

@@ -36,7 +36,8 @@
     "showOlder": "이전 세션 {{count}}개 더 보기",
     "showRecentOnly": "최근 세션만 보기",
     "settings": "세션 설정",
-    "nameLabel": "이름"
+    "nameLabel": "이름",
+    "awaitingAnswer": "답변 대기"
   },
   "tooltips": {
     "viewEnvironments": "환경 보기",
@@ -62,7 +63,9 @@
     "projectNeedsAttention": "이 프로젝트에 확인할 대화가 있습니다",
     "projectProcessing": "이 프로젝트에서 작업이 돌고 있습니다",
     "expandProject": "대화 목록 펼치기",
-    "collapseProject": "대화 목록 접기"
+    "collapseProject": "대화 목록 접기",
+    "sessionAwaitingAnswer": "이 대화가 답변을 기다리고 있습니다",
+    "projectAwaitingAnswer": "이 프로젝트에 답변을 기다리는 대화가 있습니다"
   },
   "navigation": {
     "chat": "채팅",
@@ -272,5 +275,10 @@
       "LOCK_NOT_FOUND": "이 잠금은 없어졌습니다",
       "PROJECT_LOCKED": "잠겨 있습니다. 잠금을 먼저 풀어 주세요"
     }
+  },
+  "approvalAlert": {
+    "question": "질문에 답해 주세요",
+    "permission": "승인이 필요합니다",
+    "body": "답변을 기다리는 대화가 있습니다"
   }
 }

@@ -156,6 +156,14 @@ function decorateAndRecordEvent(run: ChatRun, message: NormalizedMessage): Norma
     notifyRunSettled(run.appSessionId);
   }
 
+  if (
+    message.kind === 'permission_request'
+    || message.kind === 'permission_resolved'
+    || message.kind === 'permission_cancelled'
+  ) {
+    notifyApprovalsChanged(run.appSessionId);
+  }
+
   run.events.push(outbound);
   while (run.events.length > MAX_BUFFERED_EVENTS_PER_RUN) {
     // Token deltas are a transient preview: one reply produces thousands of
@@ -184,6 +192,26 @@ const runSettledListeners = new Set<(appSessionId: string) => void>();
 /** 반대쪽 신호: 세션에서 턴이 막 시작됐다. 외부 브리지의 "작업 시작" 알림용. */
 const runStartedListeners = new Set<(appSessionId: string) => void>();
 
+/** 세션에서 답을 기다리는 요청이 생기거나 없어졌다. */
+const approvalsChangedListeners = new Set<(appSessionId: string) => void>();
+
+function notifyApprovalsChanged(appSessionId: string): void {
+  for (const listener of approvalsChangedListeners) {
+    // 런타임은 이 이벤트를 보낸 뒤에 대기 목록을 고친다. 한 박자 늦춰야 듣는 쪽이
+    // 고쳐진 목록을 읽는다.
+    setImmediate(() => {
+      try {
+        listener(appSessionId);
+      } catch (error) {
+        const message = error instanceof Error ? error.message : String(error);
+        console.error('[ChatRunRegistry] Approvals-changed listener failed', {
+          appSessionId,
+          error: message,
+        });
+      }
+    });
+  }
+}
 
 function notifyRunStarted(appSessionId: string): void {
   for (const listener of runStartedListeners) {
@@ -455,6 +483,17 @@ export const chatRunRegistry = {
     runStartedListeners.add(listener);
     return () => {
       runStartedListeners.delete(listener);
+    };
+  },
+
+  /**
+   * Subscribes to "a question or approval opened or closed on this session";
+   * returns the unsubscribe.
+   */
+  onApprovalsChanged(listener: (appSessionId: string) => void): () => void {
+    approvalsChangedListeners.add(listener);
+    return () => {
+      approvalsChangedListeners.delete(listener);
     };
   },
 

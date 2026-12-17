@@ -307,5 +307,12 @@
       "now": "Envoyer maintenant",
       "room": "Salon"
     }
+  },
+  "permissionExpiry": {
+    "closesAt": "Se fermera automatiquement à {{time}} sans réponse de votre part"
+  },
+  "questionAnswer": {
+    "waiting": "En attente de votre réponse",
+    "unanswered": "Sans réponse"
   }
 }

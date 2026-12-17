@@ -60,7 +60,16 @@ const abortedSessionIds = new Set();
 // entry, the abort flag, and all client-facing events belong to the new run.
 const supersededInstances = new WeakSet();
 
-const TOOL_APPROVAL_TIMEOUT_MS = parseInt(process.env.CLAUDE_TOOL_APPROVAL_TIMEOUT_MS, 10) || 55000;
+// 질문과 승인 요청이 답을 기다리는 시간. 지나면 요청을 닫고 모델에게 턴을 끝내라고 한다.
+// 끝없이 기다리면 화면에서 요청을 놓쳤을 때 대화가 "작업중"인 채로 영영 멈춘다.
+const TOOL_APPROVAL_TIMEOUT_MS = parseInt(process.env.CLAUDE_TOOL_APPROVAL_TIMEOUT_MS, 10) || 10 * 60 * 1000;
+
+const APPROVAL_TIMED_OUT_MESSAGE = [
+  `The user did not respond within ${Math.round(TOOL_APPROVAL_TIMEOUT_MS / 60000)} minutes, so this request was closed automatically.`,
+  'They have not refused; they were most likely away.',
+  'Do not guess the answer, and do not ask again with a tool.',
+  'End your turn now with a short message that says what you need from the user, including the choices if there were any, so they can reply when they are back.',
+].join(' ');
 
 // How long background work is allowed to keep running after a turn ends. This drives
 // two halves of the same behaviour:
@@ -178,7 +187,6 @@ function waitForToolApproval(requestId, options = {}) {
       }
     };
 
-    // timeoutMs 0 = wait indefinitely (interactive tools)
     if (timeoutMs > 0) {
       timeout = setTimeout(() => {
         onCancel?.('timeout');
@@ -1032,7 +1040,8 @@ async function queryClaudeSDK(command, options = {}, ws, context) {
       }
 
       const requestId = createRequestId();
-      ws.send(createNormalizedMessage({ kind: 'permission_request', requestId, toolName, input, sessionId: capturedSessionId || sessionId || null, provider: 'claude' }));
+      const expiresAt = new Date(Date.now() + TOOL_APPROVAL_TIMEOUT_MS).toISOString();
+      ws.send(createNormalizedMessage({ kind: 'permission_request', requestId, toolName, input, expiresAt, sessionId: capturedSessionId || sessionId || null, provider: 'claude' }));
       emitNotification(createNotificationEvent({
         provider: 'claude',
         sessionId: sessionId || capturedSessionId || null,
@@ -1045,7 +1054,6 @@ async function queryClaudeSDK(command, options = {}, ws, context) {
       }));
 
       const decision = await waitForToolApproval(requestId, {
-        timeoutMs: requiresInteraction ? 0 : undefined,
         signal: context?.signal,
         metadata: {
           // Keyed by the app session id so `chat.subscribe` can look pending
@@ -1054,13 +1062,14 @@ async function queryClaudeSDK(command, options = {}, ws, context) {
           _toolName: toolName,
           _input: input,
           _receivedAt: new Date(),
+          _expiresAt: expiresAt,
         },
         onCancel: (reason) => {
           ws.send(createNormalizedMessage({ kind: 'permission_cancelled', requestId, reason, sessionId: capturedSessionId || sessionId || null, provider: 'claude' }));
         }
       });
       if (!decision) {
-        return { behavior: 'deny', message: 'Permission request timed out' };
+        return { behavior: 'deny', message: APPROVAL_TIMED_OUT_MESSAGE };
       }
 
       if (decision.cancelled) {
@@ -1375,6 +1384,7 @@ function getPendingApprovalsForSession(sessionId) {
         context: resolver._context,
         sessionId,
         receivedAt: resolver._receivedAt || new Date(),
+        expiresAt: resolver._expiresAt,
       });
     }
   }

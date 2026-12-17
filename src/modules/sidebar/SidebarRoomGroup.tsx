@@ -3,6 +3,7 @@ import type { ComponentProps } from 'react';
 import { useNavigate } from 'react-router-dom';
 
 import { sessionPath, useIsPlainChatView } from '@/shared/hooks/useRoomIndex';
+import { usePendingApprovals } from '@/shared/context/SessionProtectionContext';
 import type { LLMProvider, SessionWithProvider } from '@/shared/types';
 import { RoomMembersMark } from '@/modules/rooms';
 import SidebarSessionItem from '@/modules/sidebar/SidebarSessionItem';
@@ -44,6 +45,7 @@ export default function SidebarRoomGroup({
   ...rowProps
 }: SidebarRoomGroupProps) {
   const navigate = useNavigate();
+  const pendingApprovals = usePendingApprovals();
   const plainChatView = useIsPlainChatView();
   const memberIds = group.members.map((member) => member.participant.sessionId);
   // Folded until the user says otherwise, and it stays wherever they left it.
@@ -97,6 +99,7 @@ export default function SidebarRoomGroup({
         onSessionSelect={selectRoom}
         isProcessing={hostState.isProcessing || (folded && memberIds.some((id) => activeSessions.has(id)))}
         needsAttention={hostState.needsAttention || (folded && memberIds.some((id) => attentionSessionIds.has(id)))}
+        memberAwaitsAnswer={folded && memberIds.some((id) => pendingApprovals.has(id))}
         leading={{
           content: <RoomMembersMark participants={group.room.participants} />,
           label: toggleLabel,

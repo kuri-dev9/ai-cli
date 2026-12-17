@@ -181,6 +181,7 @@ const applyLiveFrame = (state: RoomViewState, event: ServerEvent): RoomViewState
           context: event.context,
           sessionId: live.sessionId,
           receivedAt: new Date(),
+          expiresAt: typeof event.expiresAt === 'string' ? event.expiresAt : undefined,
         }],
       };
     }

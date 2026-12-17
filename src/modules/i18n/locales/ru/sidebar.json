@@ -34,7 +34,8 @@
     "loading": "Загрузка...",
     "showMore": "Показать больше сеансов",
     "settings": "Настройки сеанса",
-    "nameLabel": "Название"
+    "nameLabel": "Название",
+    "awaitingAnswer": "Ждёт ответа"
   },
   "tooltips": {
     "viewEnvironments": "Просмотр окружений",
@@ -54,7 +55,9 @@
     "openCommandPalette": "Открыть палитру команд",
     "attentionRequiredIndicator": "Сессия требует внимания",
     "expandProject": "Показать чаты",
-    "collapseProject": "Скрыть чаты"
+    "collapseProject": "Скрыть чаты",
+    "sessionAwaitingAnswer": "Этот сеанс ждёт вашего ответа",
+    "projectAwaitingAnswer": "Сеанс в этом проекте ждёт вашего ответа"
   },
   "navigation": {
     "chat": "Чат",
@@ -231,5 +234,10 @@
       "LOCK_NOT_FOUND": "Этой блокировки больше нет",
       "PROJECT_LOCKED": "Заблокировано. Сначала разблокируйте"
     }
+  },
+  "approvalAlert": {
+    "question": "Вопрос ждёт вашего ответа",
+    "permission": "Требуется ваше разрешение",
+    "body": "Сеанс ждёт вашего ответа"
   }
 }

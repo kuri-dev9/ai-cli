@@ -4,7 +4,8 @@ import { Check, ChevronDown, ChevronRight, Plus, Settings2, Star, X } from 'luci
 import type { TFunction } from 'i18next';
 
 import { Button } from '@/shared/ui';
-import { resolveProjectActivity } from '@/modules/sidebar/utils/projectActivity';
+import { PROJECT_ACTIVITY_DOT_CLASSES, resolveProjectActivity } from '@/modules/sidebar/utils/projectActivity';
+import { usePendingApprovals } from '@/shared/context/SessionProtectionContext';
 import { cn } from '@/shared/utils';
 import type { LLMProvider, MCPServerStatus, Project, ProjectSession, SessionWithProvider } from '@/shared/types';
 import { formatAbsoluteDateTime, formatCompactAge, getTaskIndicatorStatus } from '@/modules/sidebar/utils/sidebarProjectFormatting';
@@ -137,12 +138,15 @@ function SidebarProjectItem({
 
   // 색은 세션 줄과 같은 약속을 쓴다 — 손이 필요한 쪽이 amber, 그냥 돌고 있는
   // 쪽이 green 이다.
+  const pendingApprovals = usePendingApprovals();
   const projectActivity = useMemo(
-    () => resolveProjectActivity(sessions, attentionSessionIds, activeSessions),
-    [sessions, attentionSessionIds, activeSessions],
+    () => resolveProjectActivity(sessions, attentionSessionIds, activeSessions, pendingApprovals),
+    [sessions, attentionSessionIds, activeSessions, pendingApprovals],
   );
 
-  const projectActivityLabel = projectActivity === 'attention'
+  const projectActivityLabel = projectActivity === 'awaiting'
+    ? t('tooltips.projectAwaitingAnswer')
+    : projectActivity === 'attention'
     ? t('tooltips.projectNeedsAttention', { defaultValue: '이 프로젝트에 확인할 대화가 있습니다' })
     : t('tooltips.projectProcessing', { defaultValue: '이 프로젝트에서 작업이 돌고 있습니다' });
   const mobileRenameInputRef = useRef<HTMLInputElement>(null);
@@ -296,7 +300,7 @@ function SidebarProjectItem({
                               title={projectActivityLabel}
                               className={cn(
                                 'h-2 w-2 shrink-0 animate-pulse rounded-full',
-                                projectActivity === 'attention' ? 'bg-amber-500' : 'bg-green-500',
+                                PROJECT_ACTIVITY_DOT_CLASSES[projectActivity],
                               )}
                             />
                           )}
@@ -469,7 +473,7 @@ function SidebarProjectItem({
                           title={projectActivityLabel}
                           className={cn(
                             'h-2 w-2 shrink-0 animate-pulse rounded-full',
-                            projectActivity === 'attention' ? 'bg-amber-500' : 'bg-green-500',
+                            PROJECT_ACTIVITY_DOT_CLASSES[projectActivity],
                           )}
                         />
                       )}

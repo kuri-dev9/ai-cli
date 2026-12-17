@@ -238,6 +238,8 @@ export function useChatRealtimeHandlers({
         // Sidebar/global events — owned by useProjectsState.
         case 'session_upserted':
         case 'loading_progress':
+        // 답변 대기 목록이 바뀌었다는 신호. project-workspace 의 useApprovalAlerts 가 받는다.
+        case 'approvals_changed':
           return;
 
         // 룸 소식은 모든 화면에 가고 rooms 모듈이 roomId 로 걸러 듣는다. 세션
@@ -382,7 +384,8 @@ export function useChatRealtimeHandlers({
 
         case 'permission_request': {
           if (!msg.requestId) break;
-          if (isActionablePermissionRequest({ toolName: msg.toolName })) {
+          // 보고 있지 않은 대화의 요청은 useApprovalAlerts 가 알린다. 여기서도 울리면 두 번 난다.
+          if (sid === activeViewSessionId && isActionablePermissionRequest({ toolName: msg.toolName })) {
             void playNotificationSound();
           }
 
@@ -396,6 +399,7 @@ export function useChatRealtimeHandlers({
                 context: msg.context,
                 sessionId: sid || null,
                 receivedAt: new Date(),
+                expiresAt: typeof msg.expiresAt === 'string' ? msg.expiresAt : undefined,
               }];
 
               pendingPermissionRequestsRef.current = nextPendingPermissionRequests;

@@ -421,7 +421,18 @@ export type PendingPermissionRequest = {
   context?: unknown;
   sessionId?: string | null;
   receivedAt?: Date;
+  /** When the server closes the request on its own (ISO). Absent from servers that predate the limit. */
+  expiresAt?: string;
 };
+
+/** A request waiting for the user in any running session, as the running-session list reports it. Holds only what the sidebar marks and alerts need; the request itself arrives when the session is subscribed. */
+export type PendingApprovalSummary = {
+  requestId: string;
+  toolName: string;
+};
+
+/** Requests waiting for the user, keyed by session id. Sessions with none are absent. */
+export type PendingApprovalsBySession = ReadonlyMap<string, readonly PendingApprovalSummary[]>;
 
 /** One question asked by the AskUserQuestion tool, with its answer options and whether more than one option may be selected. */
 export type Question = {
@@ -1265,7 +1276,7 @@ export type WizardFormState = {
 /** The shared WebSocket connection and its send function, threaded through the workspace tree so descendants can exchange live session messages. */
 export type RealtimeProps = {
   ws: WebSocket | null;
-  sendMessage: (message: unknown) => void;
+  sendMessage: (message: unknown) => boolean;
 };
 
 /** Everything the project workspace shell and its regions need from the route: the realtime connection plus the current viewport mode and the router's navigate function. */

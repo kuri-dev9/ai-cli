@@ -53,7 +53,7 @@ const renderComposer = (sent: SentFrame[]) =>
       isLoading: false,
       canAbortSession: false,
       tokenBudget: null,
-      sendMessage: (message) => { sent.push(message as SentFrame); },
+      sendMessage: (message) => { sent.push(message as SentFrame); return true; },
       scrollToBottom: () => undefined,
       addMessage: () => undefined,
       setIsUserScrolledUp: () => undefined,

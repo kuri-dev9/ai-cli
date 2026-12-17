@@ -305,5 +305,12 @@
       "now": "Invia ora",
       "room": "Stanza"
     }
+  },
+  "permissionExpiry": {
+    "closesAt": "Si chiuderà automaticamente alle {{time}} se non rispondi"
+  },
+  "questionAnswer": {
+    "waiting": "In attesa della tua risposta",
+    "unanswered": "Nessuna risposta"
   }
 }

@@ -34,7 +34,8 @@
     "loading": "載入中...",
     "showMore": "顯示更多工作階段",
     "settings": "工作階段設定",
-    "nameLabel": "名稱"
+    "nameLabel": "名稱",
+    "awaitingAnswer": "等待回答"
   },
   "tooltips": {
     "viewEnvironments": "查看環境",
@@ -53,7 +54,9 @@
     "openCommandPalette": "開啟指令面板",
     "attentionRequiredIndicator": "工作階段需要處理",
     "expandProject": "展開對話清單",
-    "collapseProject": "收合對話清單"
+    "collapseProject": "收合對話清單",
+    "sessionAwaitingAnswer": "此對話正在等待你的回答",
+    "projectAwaitingAnswer": "此專案中有對話正在等待你的回答"
   },
   "navigation": {
     "chat": "聊天",
@@ -224,5 +227,10 @@
       "LOCK_NOT_FOUND": "此鎖已不存在",
       "PROJECT_LOCKED": "已鎖定，請先解鎖"
     }
+  },
+  "approvalAlert": {
+    "question": "有問題需要你回答",
+    "permission": "需要你的核准",
+    "body": "有對話正在等待你的回答"
   }
 }

@@ -292,5 +292,12 @@
       "now": "今すぐ送信",
       "room": "ルーム"
     }
+  },
+  "permissionExpiry": {
+    "closesAt": "{{time}}までに回答がない場合は自動的に閉じます"
+  },
+  "questionAnswer": {
+    "waiting": "回答を待っています",
+    "unanswered": "回答なし"
   }
 }

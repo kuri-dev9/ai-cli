@@ -12,6 +12,7 @@ import { mcpConnectionTestService } from '@/modules/providers/services/mcp-conne
 import { mcpManageService } from '@/modules/providers/services/mcp-manage.service.js';
 import { providerMcpService } from '@/modules/providers/services/mcp.service.js';
 import { providerModelsService } from '@/modules/providers/services/provider-models.service.js';
+import { providerRuntimeService } from '@/modules/providers/services/provider-runtime.service.js';
 import { providerTokenUsageService } from '@/modules/providers/services/provider-token-usage.service.js';
 import { skillLibraryService } from '@/modules/providers/services/skill-library.service.js';
 import { providerSkillsService } from '@/modules/providers/services/skills.service.js';
@@ -1151,7 +1152,17 @@ router.post(
 router.get(
   '/sessions/running',
   asyncHandler(async (_req: Request, res: Response) => {
-    const sessions = sessionsService.listRunningSessions();
+    // 요청 내용(명령·파일 본문)은 싣지 않는다. 몇 초마다 읽는 목록이고, 내용은 그 대화를
+    // 구독할 때 받는다.
+    const sessions = sessionsService.listRunningSessions().map((session) => ({
+      ...session,
+      pendingApprovals: providerRuntimeService
+        .getPendingApprovalsForSession(session.sessionId)
+        .map((approval) => {
+          const { requestId, toolName } = approval as { requestId: string; toolName: string };
+          return { requestId, toolName };
+        }),
+    }));
     res.json(createApiSuccessResponse({ sessions }));
   }),
 );

@@ -228,3 +228,34 @@ test('두 번 초기화해도 알림이 겹쳐 붙지 않는다', async () => {
     }
   });
 });
+
+test('질문이 열리고 닫힐 때마다 대기 목록이 바뀌었다고 모든 화면에 알린다', async () => {
+  await withIsolatedDatabase(async () => {
+    const stop = initializeRunStateBroadcast();
+    try {
+      sessionsDb.createAppSession('app-approval-1', 'claude', '/workspace/demo');
+      const watcher = new FakeConnection();
+      connectedClients.add(watcher as never);
+      const run = chatRunRegistry.startRun({
+        appSessionId: 'app-approval-1',
+        provider: 'claude',
+        providerSessionId: null,
+        connection: null,
+        userId: 'user-1',
+      });
+      assert.ok(run);
+
+      for (const kind of ['permission_request', 'permission_cancelled'] as const) {
+        run.writer.send({ kind, provider: 'claude', sessionId: 'app-approval-1', requestId: 'r1', toolName: 'AskUserQuestion' });
+      }
+      await flushDeferredNotifications();
+
+      const frames = watcher.frames.filter((frame) => frame.kind === 'approvals_changed');
+      assert.equal(frames.length, 2);
+      // 질문 내용도, 어느 대화인지도 싣지 않는다.
+      assert.deepEqual(Object.keys(frames[0]).sort(), ['kind', 'timestamp']);
+    } finally {
+      stop();
+    }
+  });
+});

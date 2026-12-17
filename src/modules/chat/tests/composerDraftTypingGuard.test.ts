@@ -47,7 +47,7 @@ const renderComposer = () =>
       isLoading: false,
       canAbortSession: false,
       tokenBudget: null,
-      sendMessage: () => undefined,
+      sendMessage: () => true,
       scrollToBottom: () => undefined,
       addMessage: () => undefined,
       setIsUserScrolledUp: () => undefined,
