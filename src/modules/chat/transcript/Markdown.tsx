@@ -10,6 +10,7 @@ import { ChartBlock } from '@/modules/charts';
 import { getPreviewKind, isViewableFile, MermaidDiagram } from '@/modules/code-editor';
 import { FileReferenceMenu } from '@/modules/chat/transcript/FileReferenceMenu';
 import { MarkdownImage } from '@/modules/chat/transcript/MarkdownImage';
+import { MarkdownTable } from '@/modules/chat/transcript/MarkdownTable';
 import { useFileContextMenu } from '@/modules/chat/transcript/useFileContextMenu';
 import { useProjectPathResolver } from '@/modules/chat/transcript/projectRoot';
 import { MediaPlayer } from '@/modules/media-library';
@@ -427,12 +428,7 @@ const markdownComponents = {
     </ol>
   ),
   li: ({ children }: { children?: React.ReactNode }) => <li className="[&>div:last-child]:mb-0 [&>div]:mb-0.5">{children}</li>,
-  table: ({ children }: { children?: React.ReactNode }) => (
-    <div className="my-3 overflow-x-auto rounded-lg border border-border">
-      {/* my-0 cancels Tailwind Typography's table margin, which would show as blank bands inside the border */}
-      <table className="my-0 min-w-full border-collapse text-sm">{children}</table>
-    </div>
-  ),
+  table: ({ children }: { children?: React.ReactNode }) => <MarkdownTable>{children}</MarkdownTable>,
   thead: ({ children }: { children?: React.ReactNode }) => <thead className="bg-muted/60">{children}</thead>,
   tr: ({ children }: { children?: React.ReactNode }) => (
     <tr className="[&:last-child>td]:border-b-0">{children}</tr>

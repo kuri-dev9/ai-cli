@@ -18,7 +18,8 @@
   },
   "copyMessage": {
     "copy": "複製訊息",
-    "copied": "訊息已複製"
+    "copied": "訊息已複製",
+    "copyTable": "複製表格"
   },
   "messageTypes": {
     "user": "U",

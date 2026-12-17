@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import { Volume2, Loader2, Square } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
@@ -46,4 +47,4 @@ const MessageSpeakControl = ({ content }: { content: string }) => {
   );
 };
 
-export default MessageSpeakControl;
+export default memo(MessageSpeakControl);

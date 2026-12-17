@@ -18,7 +18,8 @@
   },
   "copyMessage": {
     "copy": "Copy message",
-    "copied": "Message copied"
+    "copied": "Message copied",
+    "copyTable": "Copy table"
   },
   "messageTypes": {
     "user": "U",

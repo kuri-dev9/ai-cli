@@ -262,6 +262,17 @@ const MessageComponent = memo(({ message, prevMessage, createDiff, onFileOpen, s
           )}
 
           <div className="group relative w-full">
+            {/* 첫 줄 오른쪽 끝에 띄운다. 글이 이 자리를 비켜 흐르므로 단추가 글자를 가리지 않고,
+                글 밑에 줄을 따로 쓰지도 않는다. 답을 받는 동안은 자리만 잡고 내용을 넘기지
+                않아, 글이 늘어날 때마다 단추까지 다시 그리지 않는다. */}
+            {shouldShowAssistantCopyControl && (
+              <div
+                className={`float-right ml-1 flex h-[22px] items-center text-[11px] opacity-0 transition-opacity focus-within:opacity-100 group-hover:opacity-100 ${message.isStreaming ? 'invisible' : ''}`}
+              >
+                <MessageSpeakControl content={message.isStreaming ? '' : assistantCopyContent} />
+                <MessageCopyControl content={message.isStreaming ? '' : assistantCopyContent} />
+              </div>
+            )}
 
             {message.isSubagentContainer ? (
               /* A spawned agent owns its whole card — header, timeline and
@@ -401,13 +412,6 @@ const MessageComponent = memo(({ message, prevMessage, createDiff, onFileOpen, s
               <MemoryCitations citations={message.memoryCitations} />
             )}
 
-            {/* 글 밑에 줄을 따로 쓰지 않도록, 마우스를 올렸을 때만 오른쪽 위에 겹쳐 보인다. */}
-            {shouldShowAssistantCopyControl && (
-              <div className="absolute right-0 top-0 flex items-center rounded-md bg-background/90 text-[11px] opacity-0 transition-opacity focus-within:opacity-100 group-hover:opacity-100">
-                <MessageSpeakControl content={assistantCopyContent} />
-                <MessageCopyControl content={assistantCopyContent} />
-              </div>
-            )}
           </div>
         </div>
       )}

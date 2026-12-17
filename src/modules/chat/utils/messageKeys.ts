@@ -10,6 +10,12 @@ const toMessageKeyPart = (value: unknown): string | null => {
 };
 
 export const getIntrinsicMessageKey = (message: ChatMessage): string | null => {
+  // 받고 있는 답은 0.1초마다 시각과 내용이 바뀐다. 아래처럼 그 둘로 키를 만들면
+  // 매번 다른 줄로 보여 답변 전체를 지우고 다시 만든다. 한 대화에 하나뿐이라 고정한다.
+  if (message.isStreaming) {
+    return `message-${message.type}-streaming`;
+  }
+
   const candidates = [
     message.id,
     message.messageId,

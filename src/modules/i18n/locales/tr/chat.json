@@ -18,7 +18,8 @@
   },
   "copyMessage": {
     "copy": "Mesajı kopyala",
-    "copied": "Mesaj kopyalandı"
+    "copied": "Mesaj kopyalandı",
+    "copyTable": "Tabloyu kopyala"
   },
   "messageTypes": {
     "user": "S",

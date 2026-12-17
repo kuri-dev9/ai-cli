@@ -18,7 +18,8 @@
   },
   "copyMessage": {
     "copy": "メッセージをコピー",
-    "copied": "メッセージをコピーしました"
+    "copied": "メッセージをコピーしました",
+    "copyTable": "表をコピー"
   },
   "messageTypes": {
     "user": "U",
