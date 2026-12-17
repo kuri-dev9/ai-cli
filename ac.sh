@@ -22,6 +22,11 @@ usage() {
   build                빌드만 한다
   fg                   터미널을 잡고 실행 (watchdog 없음, 디버깅용)
 
+MCP    ※ ai-cli 를 켜고 꺼도 MCP 는 그대로다
+  mcp status           상태를 본다
+  mcp start|stop|restart [이름...]  이름이 없으면 전부
+  mcp logs <이름>      로그를 따라 본다
+
 잠금   ※ 화면에서는 잠글 수만 있고, 없애는 것은 여기서만 한다
   locks                걸린 잠금을 본다
   unlock [번호|all]    잠금을 없앤다 (비밀번호를 잊었을 때도). 번호가 없으면 물어본다
@@ -210,6 +215,8 @@ cmd_status() {
   printf "  %-12s%s  (HOST=%s, HTTPS=%s)\n" "설정" "$port" "$(server_host)" \
     "$(https_enabled && echo on || echo off)"
 
+  "$PROJECT_ROOT/bin/mcp.sh" summary
+
   printf "\n  로그\n"
   local f
   for f in "$SERVER_LOG" "$WATCHDOG_LOG"; do
@@ -306,6 +313,7 @@ case "${1:-help}" in
   unlock)     cmd_unlock "${2:-}" ;;
   status)     cmd_status ;;
   logs)       cmd_logs "${2:-all}" ;;
+  mcp)        shift; "$PROJECT_ROOT/bin/mcp.sh" "$@" ;;
   foreground|fg) cmd_foreground ;;
   -h|--help|help) usage ;;
   *)          fail "모르는 명령: $1"; printf "\n"; usage; exit 2 ;;

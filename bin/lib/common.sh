@@ -50,9 +50,10 @@ ensure_dirs() {
 # .env 를 source 하지 않는다. 값에 공백이나 따옴표가 있으면 셸이 해석해버리고,
 # 악의적이지 않은 오타 하나로도 스크립트가 엉뚱하게 동작할 수 있다.
 # 필요한 키만 골라서 문자열로 읽는다.
-env_value() {
-  local key="$1" default="${2:-}"
-  local file="$PROJECT_ROOT/.env"
+env_value() { env_file_value "$PROJECT_ROOT/.env" "$@"; }
+
+env_file_value() {
+  local file="$1" key="$2" default="${3:-}"
   [ -f "$file" ] || { printf '%s' "$default"; return; }
 
   local line
