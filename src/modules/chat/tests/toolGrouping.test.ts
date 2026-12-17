@@ -234,25 +234,54 @@ test('hidden reasoning between two tool calls does not split the run', () => {
   assert.equal(isToolGroupItem(items[0]), true);
 });
 
-test('reasoning the user can see does split the run', () => {
-  const items = groupConsecutiveTools([
-    toolMessage('Read', { file_path: '/a.ts' }),
-    thinkingMessage(),
-    toolMessage('Read', { file_path: '/b.ts' }),
-  ], true);
+test('답변을 여는 생각은 AI 이름줄이 숨지 않게 밖에 둔다', () => {
+  const question: ChatMessage = { type: 'user', content: '해 줘', timestamp: '2024-01-01T00:00:00.000Z' };
+  // 실제 대화에서 도구 줄은 assistant 로 온다.
+  const read: ChatMessage = { ...toolMessage('Read', { file_path: '/a.ts' }), type: 'assistant' };
+  const items = groupConsecutiveTools([question, thinkingMessage(), read, thinkingMessage(), read]);
 
-  assert.equal(items.length, 3);
-  assert.equal(items.filter(isToolGroupItem).length, 0);
+  assert.deepEqual(items.map(isToolGroupItem), [false, false, true]);
+  assert.equal((items[1] as ChatMessage).isThinking, true);
 });
 
-test('showThinking defaults to on, so a caller that omits it does not collapse a visible turn', () => {
-  const withThinkingShown = groupConsecutiveTools([
-    toolMessage('Read', { file_path: '/a.ts' }),
+test('도구 사이에 보이는 생각은 순서대로 한 줄에 접는다', () => {
+  const run = [
+    thinkingMessage(),
+    toolMessage('Bash', { command: 'ls' }),
     thinkingMessage(),
     toolMessage('Read', { file_path: '/b.ts' }),
-  ]);
+    thinkingMessage(),
+  ];
+  const messages = [textMessage('시작합니다'), ...run];
+  // showThinking 을 주지 않으면 보이는 것으로 친다.
+  for (const items of [groupConsecutiveTools(messages, true), groupConsecutiveTools(messages)]) {
+    assert.equal(items.length, 2);
+    const group = items[1];
+    assert.ok(isToolGroupItem(group));
+    assert.deepEqual(group.messages, run);
+    assert.equal(group.toolName, 'Bash');
+    assert.equal(group.preview, 'ls, /b.ts');
+    assert.deepEqual(group.counts.map(({ kind, count }) => [kind, count]), [['command', 1], ['read', 1], ['thinking', 3]]);
+  }
+});
 
-  assert.equal(withThinkingShown.length, 3);
+test('도구가 하나뿐이거나 생각만 이어지면 접지 않는다', () => {
+  const single = [thinkingMessage(), toolMessage('Read', { file_path: '/a.ts' }), thinkingMessage()];
+  assert.deepEqual(groupConsecutiveTools(single), single);
+  const onlyThinking = [thinkingMessage(), thinkingMessage()];
+  assert.deepEqual(groupConsecutiveTools(onlyThinking), onlyThinking);
+});
+
+test('생각이 끼어도 AI 가 한 말, 실패, 지금 도는 도구는 밖에 남는다', () => {
+  const tool = () => [toolMessage('Read', { file_path: '/a.ts' }), thinkingMessage()];
+  const failed = { ...toolMessage('Bash', { command: 'x' }), toolResult: { content: 'boom', isError: true } };
+  const running = { ...toolMessage('Bash', { command: 'sleep 5' }), toolResult: null };
+  const prose = textMessage('다시 풉니다');
+
+  const items = groupConsecutiveTools([...tool(), ...tool(), prose, ...tool(), ...tool(), failed, ...tool(), ...tool(), running]);
+
+  assert.deepEqual(items.map(isToolGroupItem), [true, false, true, false, true, false]);
+  assert.deepEqual([items[1], items[3], items[5]], [prose, failed, running]);
 });
 
 test('a subagent container is never absorbed into a group', () => {

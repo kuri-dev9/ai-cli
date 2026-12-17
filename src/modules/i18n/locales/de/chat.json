@@ -49,7 +49,8 @@
     "edit": "Änderungen",
     "search": "Suchen",
     "web": "Web",
-    "checklist": "Checkliste"
+    "checklist": "Checkliste",
+    "thinking": "Gedanken"
   },
   "search": {
     "found": "{{count}} {{type}} gefunden",

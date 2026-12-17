@@ -50,7 +50,8 @@
     "edit": "编辑",
     "search": "搜索",
     "web": "网页",
-    "checklist": "清单"
+    "checklist": "清单",
+    "thinking": "思考"
   },
   "search": {
     "found": "找到 {{count}} 个{{type}}",

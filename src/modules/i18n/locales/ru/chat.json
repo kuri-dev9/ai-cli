@@ -49,7 +49,8 @@
     "edit": "Правки",
     "search": "Поиск",
     "web": "Веб",
-    "checklist": "Чек-лист"
+    "checklist": "Чек-лист",
+    "thinking": "Размышления"
   },
   "search": {
     "found": "Найдено {{count}} {{type}}",

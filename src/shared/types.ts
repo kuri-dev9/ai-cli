@@ -734,7 +734,7 @@ export type ToolGroupCount = {
   count: number;
 };
 
-/** A synthetic transcript entry standing for a run of consecutive tool calls, produced by the message grouping pass and identified by its `_isGroup` flag so the message list can collapse the run into one expandable block. */
+/** A synthetic transcript entry standing for a run of consecutive tool calls and the visible reasoning between them, produced by the message grouping pass and identified by its `_isGroup` flag so the message list can collapse the run into one expandable block. */
 export type ToolGroupItem = {
   _isGroup: true;
   /** The first call's tool. A run may mix tools; `counts` says which. */
@@ -746,7 +746,7 @@ export type ToolGroupItem = {
    * JSON parsing it needs never runs during render.
    */
   preview: string;
-  /** Calls per kind, in first-use order. */
+  /** Calls per kind, in first-use order, then the reasoning blocks as kind 'thinking'. */
   counts: ToolGroupCount[];
 };
 

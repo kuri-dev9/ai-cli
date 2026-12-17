@@ -50,7 +50,8 @@
     "edit": "수정",
     "search": "검색",
     "web": "웹",
-    "checklist": "체크리스트"
+    "checklist": "체크리스트",
+    "thinking": "생각"
   },
   "search": {
     "found": "{{count}}개의 {{type}} 발견",

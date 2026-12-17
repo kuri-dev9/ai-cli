@@ -59,10 +59,13 @@ function canShareGroup(first: ChatMessage, candidate: ChatMessage): boolean {
     || (first.toolName !== CHECKLIST_TOOL && candidate.toolName !== CHECKLIST_TOOL);
 }
 
-/** 묶음 안의 도구를 종류별로 센다. 처음 쓴 순서를 지키고, MCP 는 서버 이름으로 묶는다. */
+/** 묶음 안의 도구와 생각을 종류별로 센다. 처음 쓴 순서를 지키고, MCP 는 서버 이름으로 묶는다. */
 function countToolKinds(messages: ChatMessage[]): ToolGroupCount[] {
   const counts = new Map<string, ToolGroupCount>();
   for (const message of messages) {
+    if (message.isThinking) {
+      continue;
+    }
     const toolName = message.toolName || '';
     const mcpServer = /^mcp__(.+?)__/.exec(toolName)?.[1];
     const kind = TOOL_KINDS[toolName] ?? 'other';
@@ -75,7 +78,9 @@ function countToolKinds(messages: ChatMessage[]): ToolGroupCount[] {
       counts.set(key, { kind, name, count: 1 });
     }
   }
-  return [...counts.values()];
+  const thinkingCount = messages.filter((message) => message.isThinking).length;
+  // 생각은 곁들인 것이라 맨 뒤에 적는다.
+  return [...counts.values(), ...(thinkingCount > 0 ? [{ kind: 'thinking', count: thinkingCount }] : [])];
 }
 
 // Messages that render nothing (e.g. reasoning hidden when showThinking is off)
@@ -83,6 +88,10 @@ function countToolKinds(messages: ChatMessage[]): ToolGroupCount[] {
 // Codex interleave hidden reasoning between consecutive tool calls.
 function rendersNothing(message: ChatMessage, showThinking: boolean): boolean {
   return Boolean(message.isThinking && !showThinking);
+}
+
+function isVisibleThinking(message: ChatMessage, showThinking: boolean): boolean {
+  return Boolean(message.isThinking && showThinking);
 }
 
 function parseToolInput(toolInput: unknown): unknown {
@@ -156,14 +165,19 @@ export function groupConsecutiveTools(
   while (index < messages.length) {
     const message = messages[index];
 
-    if (!isGroupableToolMessage(message)) {
+    // 도구 사이에 낀 생각도 한 줄에 접는다. 따로 두면 `도구 → 생각` 을 되풀이할 때마다
+    // 새 줄이 생긴다.
+    // 답변을 여는 생각은 AI 이름과 시각을 달고 있어 밖에 둔다. 접으면 그 줄까지 숨는다.
+    const opensTurn = messages[index - 1]?.type !== message.type;
+    if (!isGroupableToolMessage(message) && (opensTurn || !isVisibleThinking(message, showThinking))) {
       items.push(message);
       index += 1;
       continue;
     }
 
-    const run: ChatMessage[] = [message];
-    let nextIndex = index + 1;
+    const run: ChatMessage[] = [];
+    let firstTool: ChatMessage | null = null;
+    let nextIndex = index;
 
     while (nextIndex < messages.length) {
       const candidate = messages[nextIndex];
@@ -174,7 +188,14 @@ export function groupConsecutiveTools(
         continue;
       }
 
-      if (isGroupableToolMessage(candidate) && canShareGroup(message, candidate)) {
+      if (isVisibleThinking(candidate, showThinking)) {
+        run.push(candidate);
+        nextIndex += 1;
+        continue;
+      }
+
+      if (isGroupableToolMessage(candidate) && (!firstTool || canShareGroup(firstTool, candidate))) {
+        firstTool ??= candidate;
         run.push(candidate);
         nextIndex += 1;
         continue;
@@ -185,16 +206,20 @@ export function groupConsecutiveTools(
 
     // 대화 끝에서 아직 도는 도구는 묶음 밖에 둔다. 지금 무엇을 하는지 펼치지 않고도 보인다.
     // 뒤에 다른 말이 이어졌다면 결과가 없어도 이미 끝난 일이다.
-    const firstRunning = nextIndex >= messages.length ? run.findIndex(isStillRunning) : -1;
+    const firstRunning = nextIndex >= messages.length
+      ? run.findIndex((item) => !item.isThinking && isStillRunning(item))
+      : -1;
     const finished = firstRunning === -1 ? run : run.slice(0, firstRunning);
+    const finishedTools = finished.filter((item) => !item.isThinking);
 
-    if (finished.length >= TOOL_GROUP_THRESHOLD) {
+    // 도구가 하나뿐이면 생각이 붙어 있어도 접지 않는다. 그 도구가 그대로 보이는 편이 낫다.
+    if (finishedTools.length >= TOOL_GROUP_THRESHOLD) {
       items.push({
         _isGroup: true,
-        toolName: message.toolName,
+        toolName: finishedTools[0].toolName || '',
         messages: finished,
-        timestamp: message.timestamp,
-        preview: buildGroupPreview(finished),
+        timestamp: finished[0].timestamp,
+        preview: buildGroupPreview(finishedTools),
         counts: countToolKinds(finished),
       });
     } else {

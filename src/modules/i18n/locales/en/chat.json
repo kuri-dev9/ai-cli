@@ -50,7 +50,8 @@
     "edit": "Edits",
     "search": "Searches",
     "web": "Web",
-    "checklist": "Checklist"
+    "checklist": "Checklist",
+    "thinking": "Thoughts"
   },
   "search": {
     "found": "Found {{count}} {{type}}",

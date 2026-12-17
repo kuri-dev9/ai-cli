@@ -50,7 +50,8 @@
     "edit": "Ediciones",
     "search": "Búsquedas",
     "web": "Web",
-    "checklist": "Lista"
+    "checklist": "Lista",
+    "thinking": "Pensamientos"
   },
   "search": {
     "found": "Se encontraron {{count}} {{type}}",

@@ -50,7 +50,8 @@
     "edit": "Modifications",
     "search": "Recherches",
     "web": "Web",
-    "checklist": "Liste"
+    "checklist": "Liste",
+    "thinking": "Réflexions"
   },
   "search": {
     "found": "{{count}} {{type}} trouvé(s)",

@@ -93,7 +93,7 @@ function ToolGroupContainer({
   const [isExpanded, setIsExpanded] = useState(false);
   const showChildren = isExpanded || isExporting;
   // 한 종류만 모인 줄은 그 도구의 색과 아이콘을 쓰고, 섞인 줄은 공통 모양을 쓴다.
-  const isMixed = group.counts.length > 1;
+  const isMixed = group.counts.filter(({ kind }) => kind !== 'thinking').length > 1;
   const config = getToolConfig(group.toolName).input;
   const borderClass = (!isMixed && config.colorScheme?.border) || 'border-border';
   const iconClass = (!isMixed && config.colorScheme?.icon) || 'text-muted-foreground';
