@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { FormEvent } from 'react';
-import { BookmarkPlus, Check, ListPlus, Settings2, X } from 'lucide-react';
+import { BookmarkPlus, ChevronDown, ChevronRight, ListPlus, Plus, Settings2, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
 import { useRoomRolePresets } from '@/modules/rooms/hooks/useRoomRolePresets';
@@ -14,7 +14,7 @@ import type { RoomRolePreset } from '@/modules/rooms/utils/roomRolePresets';
 import { api, readApiJson } from '@/shared/api';
 import { ROOM_INVITABLE_PROVIDERS } from '@/shared/constants';
 import { useEnabledProviders } from '@/shared/hooks/useEnabledProviders';
-import type { ProviderModelsDefinition, RoomDetail } from '@/shared/types';
+import type { ClaudeAccount, ProviderModelsDefinition, RoomDetail } from '@/shared/types';
 import { Button, Dialog, DialogContent, DialogTitle, LLMProviderLogo } from '@/shared/ui';
 import { cn } from '@/shared/utils';
 
@@ -55,17 +55,112 @@ type InviteeInput = {
   status: 'active' | 'standby';
 };
 
-/** 목록에 담아 둔 한 명. 프리셋 칩으로 담았으면 어느 프리셋인지 기억해 칩을 다시 누르면 뺀다. */
-type QueuedInvitee = InviteeInput & { presetId?: string };
+/** 목록에 담아 둔 한 명. `uid` 는 이름을 고쳐도 줄이 다시 그려지지 않게 붙인 화면용 번호다. */
+type QueuedInvitee = InviteeInput & { uid: number };
 
-type ClaudeAccount = {
-  id: string;
-  label: string;
-  configDir: string | null;
-};
+/** 사람마다 고르는 엔진. 로컬은 로컬 모델을 연결한 Claude 계정으로 Claude 를 돌린다. */
+type InviteeEngine = Pick<InviteeInput, 'provider' | 'model' | 'claudeAccountId'>;
+type EngineKind = 'claude' | 'codex' | 'local';
 
 const FIELD_CLASS = 'w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground focus:border-primary focus:outline-none';
 const QUEUE_FIELD_CLASS = 'rounded-md border border-input bg-background px-2 py-1 text-xs text-foreground focus:border-primary focus:outline-none';
+
+let nextQueueUid = 1;
+
+type EngineRowProps = {
+  value: InviteeEngine;
+  onChange: (next: InviteeEngine) => void;
+  /** 쓸 수 있는(켜 둔) 프로바이더. */
+  providers: readonly string[];
+  modelCatalogs: Record<string, ProviderModelsDefinition>;
+  /** 로그인한 Claude 계정. 로컬 모델 계정은 뺐다. */
+  claudeAccounts: ClaudeAccount[];
+  /** 로컬 모델을 연결한 계정. 없으면 로컬 단추를 숨긴다. */
+  localAccounts: ClaudeAccount[];
+  labels: { group: string; model: string; account: string };
+};
+
+/**
+ * 프로바이더(Claude·Codex·로컬)와 모델, Claude 계정을 한 줄에 고른다. 폼과 목록의 줄이 함께 쓴다.
+ * 계정은 Claude 일 때만 필요하므로 그때만 좁게 보인다. 로컬은 모델 칸에서 연결한 로컬 모델을 고른다.
+ */
+function EngineRow({ value, onChange, providers, modelCatalogs, claudeAccounts, localAccounts, labels }: EngineRowProps) {
+  const { t } = useTranslation('chat');
+  const localIds = new Set(localAccounts.map((account) => account.id));
+  const kind: EngineKind = value.provider === 'claude' && value.claudeAccountId && localIds.has(value.claudeAccountId)
+    ? 'local'
+    : value.provider === 'codex' ? 'codex' : 'claude';
+  const kinds: EngineKind[] = [...ROOM_INVITABLE_PROVIDERS, ...(localAccounts.length > 0 ? ['local' as const] : [])];
+
+  const pick = (next: EngineKind) => {
+    if (next === kind) return;
+    if (next === 'local') {
+      onChange({ provider: 'claude', model: null, claudeAccountId: localAccounts[0]?.id ?? null });
+      return;
+    }
+    onChange({ provider: next, model: null, claudeAccountId: null });
+  };
+
+  return (
+    <div className="flex flex-wrap items-center gap-1.5">
+      <div className="inline-flex overflow-hidden rounded-md border border-border" role="group" aria-label={labels.group}>
+        {kinds.map((option) => (
+          <button
+            key={option}
+            type="button"
+            disabled={option !== 'local' && !providers.includes(option)}
+            aria-pressed={kind === option}
+            onClick={() => pick(option)}
+            className={cn(
+              'flex items-center gap-1 px-2 py-1 text-xs transition-colors disabled:opacity-40',
+              kind === option ? 'bg-primary/15 font-medium' : 'text-muted-foreground hover:bg-accent',
+            )}
+          >
+            <LLMProviderLogo provider={option} className="h-3.5 w-3.5" />
+            {option === 'codex' ? 'Codex' : option === 'local' ? t('rooms.engineLocal') : 'Claude'}
+          </button>
+        ))}
+      </div>
+      {kind === 'local' ? (
+        <select
+          value={value.claudeAccountId ?? ''}
+          onChange={(event) => onChange({ provider: 'claude', model: null, claudeAccountId: event.target.value || null })}
+          aria-label={labels.model}
+          className={cn(QUEUE_FIELD_CLASS, 'min-w-0 flex-1')}
+        >
+          {localAccounts.map((account) => (
+            <option key={account.id} value={account.id}>{account.local?.name ?? account.label}</option>
+          ))}
+        </select>
+      ) : (
+        <select
+          value={value.model ?? ''}
+          onChange={(event) => onChange({ ...value, model: event.target.value || null })}
+          aria-label={labels.model}
+          className={cn(QUEUE_FIELD_CLASS, 'min-w-0 flex-1')}
+        >
+          <option value="">{t('rooms.modelDefault')}</option>
+          {(modelCatalogs[value.provider]?.OPTIONS ?? []).map((option) => (
+            <option key={option.value} value={option.value}>{option.label}</option>
+          ))}
+        </select>
+      )}
+      {kind === 'claude' && claudeAccounts.length > 0 && (
+        <select
+          value={value.claudeAccountId ?? ''}
+          onChange={(event) => onChange({ ...value, claudeAccountId: event.target.value || null })}
+          aria-label={labels.account}
+          className={cn(QUEUE_FIELD_CLASS, 'w-36 flex-none')}
+        >
+          <option value="">{t('rooms.claudeAccountDefault')}</option>
+          {claudeAccounts.map((account) => (
+            <option key={account.id} value={account.id}>{account.label}</option>
+          ))}
+        </select>
+      )}
+    </div>
+  );
+}
 
 /**
  * Invite form shared by InviteParticipantButton (first invite, which creates
@@ -103,6 +198,10 @@ export default function InviteParticipantModal({
   const [hostRoleName, setHostRoleName] = useState('');
   const [hostRolePrompt, setHostRolePrompt] = useState('');
   const [hostPersona, setHostPersona] = useState('');
+  // 새로 적는 폼을 펼쳤는지. 프리셋으로 담는 일이 대부분이라 접어 두고, 프리셋이 없으면 펼친다.
+  const [formOpen, setFormOpen] = useState(false);
+  // 목록에서 이름·역할·지시·성향을 펼쳐 고치는 중인 줄.
+  const [editingUid, setEditingUid] = useState<number | null>(null);
   // 초대 폼과 프리셋 관리 화면 중 무엇을 보여줄지.
   const [view, setView] = useState<'invite' | 'presets'>('invite');
   // 폼에 채운 프리셋. 저장 직후 그 칩을 알아보는 데만 쓴다.
@@ -169,6 +268,13 @@ export default function InviteParticipantModal({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
 
+  // 로컬 모델 계정은 계정 칸이 아니라 "로컬" 로 고른다.
+  const localAccounts = useMemo(() => claudeAccounts.filter((account) => account.local), [claudeAccounts]);
+  const signedInAccounts = useMemo(() => claudeAccounts.filter((account) => !account.local), [claudeAccounts]);
+  const engineLabels = (name?: string) => (name
+    ? { group: t('rooms.queueProvider', { name }), model: t('rooms.queueModel', { name }), account: t('rooms.queueClaudeAccount', { name }) }
+    : { group: t('rooms.provider'), model: t('rooms.model'), account: t('rooms.claudeAccount') });
+
   const applyHostPreset = (presetId: string) => {
     setHostPresetId(presetId);
     const preset = presets.find((candidate) => candidate.id === presetId);
@@ -186,40 +292,36 @@ export default function InviteParticipantModal({
       setCreatedRoomId(null);
       setView('invite');
       setSelectedPresetId(null);
+      setFormOpen(false);
+      setEditingUid(null);
     }
     onOpenChange(next);
   };
 
-  /** 목록의 한 사람만 고친다. 프로바이더를 바꾸면 모델과 계정은 그 프로바이더 것이 아니라 비운다. */
-  const updateQueued = (index: number, patch: Partial<Pick<InviteeInput, 'provider' | 'model' | 'claudeAccountId'>>) => {
-    setQueue((previous) => previous.map((invitee, position) => {
-      if (position !== index) return invitee;
-      if (patch.provider && patch.provider !== invitee.provider) {
-        return { ...invitee, provider: patch.provider, model: null, claudeAccountId: null };
-      }
-      return { ...invitee, ...patch };
-    }));
+  /** 목록의 한 사람만 고친다. 방장으로 고른 사람의 이름을 바꾸면 방장 선택도 따라간다. */
+  const updateQueued = (uid: number, patch: Partial<InviteeInput>) => {
+    const before = queue.find((invitee) => invitee.uid === uid);
+    if (before && patch.displayName !== undefined && leaderName === before.displayName) {
+      setLeaderName(patch.displayName.trim());
+    }
+    setQueue((previous) => previous.map((invitee) => (invitee.uid === uid ? { ...invitee, ...patch } : invitee)));
   };
 
   // 처음 만들 때는 아직 룸이 없으니, 호스트가 쓸 이름도 겹치면 안 되는 이름이다.
   // 목록에 담아 둔 이름도 곧 룸에 들어올 이름이다.
-  const allTakenNames = [
-    ...(target.kind === 'create' && !createdRoomId && !target.fresh ? [...takenNames, hostDisplayName.trim() || 'Claude'] : takenNames),
-    ...queue.map((invitee) => invitee.displayName),
-  ];
+  const baseTakenNames = target.kind === 'create' && !createdRoomId && !target.fresh
+    ? [...takenNames, hostDisplayName.trim() || 'Claude']
+    : takenNames;
+  const allTakenNames = [...baseTakenNames, ...queue.map((invitee) => invitee.displayName.trim())];
 
   /**
-   * 프리셋 칩은 여러 개를 골라 한꺼번에 초대한다. 누르면 목록에 담기고, 다시
-   * 누르면 빠진다. 프로바이더는 프리셋이 추천하는 것을 쓸 수 있으면 따르고,
-   * 모델·계정은 목록에서 사람마다 고른다.
+   * 프리셋 칩은 누를 때마다 한 명씩 목록에 담는다. 같은 프리셋을 또 누르면 이름 뒤에 숫자를
+   * 붙여 한 명 더 담는다(테스티 → 테스티2). 빼는 것은 목록의 X 로 한다. 프로바이더는 프리셋이
+   * 추천하는 것을 쓸 수 있으면 따르고, 모델·계정은 목록에서 사람마다 고른다.
    */
-  const togglePreset = (preset: RoomRolePreset) => {
-    if (queue.some((invitee) => invitee.presetId === preset.id)) {
-      setQueue((previous) => previous.filter((invitee) => invitee.presetId !== preset.id));
-      return;
-    }
+  const addPreset = (preset: RoomRolePreset) => {
     setQueue((previous) => [...previous, {
-      presetId: preset.id,
+      uid: nextQueueUid++,
       provider: preset.provider && providers.includes(preset.provider) ? preset.provider : defaultProvider,
       model: null,
       claudeAccountId: null,
@@ -229,22 +331,6 @@ export default function InviteParticipantModal({
       persona: preset.persona || undefined,
       status: joinNow ? 'active' : 'standby',
     }]);
-  };
-
-  /** 담아 둔 사람을 폼으로 꺼내 고친다. 폼에 적던 것은 덮어쓴다. */
-  const editQueued = (index: number) => {
-    const invitee = queue[index];
-    if (!invitee) return;
-    setQueue((previous) => previous.filter((_, position) => position !== index));
-    setProvider(invitee.provider);
-    setModel(invitee.model ?? '');
-    setClaudeAccountId(invitee.claudeAccountId ?? '');
-    setDisplayName(invitee.displayName);
-    setRoleName(invitee.roleName);
-    setRolePrompt(invitee.rolePrompt ?? '');
-    setPersona(invitee.persona ?? '');
-    setJoinNow(invitee.status === 'active');
-    setSelectedPresetId(invitee.presetId ?? null);
   };
 
   const saveCurrentAsPreset = () => {
@@ -265,18 +351,31 @@ export default function InviteParticipantModal({
   const trimmedName = displayName.trim();
   const nameInvalid = trimmedName.length > 0 && !isValidRoomDisplayName(trimmedName);
   const nameTaken = allTakenNames.some((name) => name.toLowerCase() === trimmedName.toLowerCase());
+  // 목록에서 고친 이름도 올바르고 서로 겹치지 않아야 보낼 수 있다.
+  const queueNameProblem = (invitee: QueuedInvitee): 'invalid' | 'taken' | 'role' | null => {
+    const name = invitee.displayName.trim();
+    if (!isValidRoomDisplayName(name)) return 'invalid';
+    const others = [
+      ...baseTakenNames,
+      ...queue.filter((other) => other.uid !== invitee.uid).map((other) => other.displayName.trim()),
+    ];
+    if (others.some((other) => other.toLowerCase() === name.toLowerCase())) return 'taken';
+    if (!invitee.roleName.trim()) return 'role';
+    return null;
+  };
+  const queueValid = queue.every((invitee) => queueNameProblem(invitee) === null);
   const formValid = isValidRoomDisplayName(trimmedName) && !nameTaken && roleName.trim().length > 0;
   // 폼이 비었으면 담아 둔 사람만 초대한다. 뭔가 적혀 있으면 그것도 올바라야 한다.
   const formEmpty = !trimmedName && !roleName.trim();
   const inviteCount = queue.length + (formValid ? 1 : 0);
-  const canSubmit = !submitting && (formValid || (formEmpty && queue.length > 0));
+  const canSubmit = !submitting && queueValid && (formValid || (formEmpty && queue.length > 0));
   // 룸을 처음 만들 때의 첫 참가자는 늘 상주다. 부를 호스트가 아직 말하기 전이다.
   const firstCreatesRoom = target.kind === 'create' && !createdRoomId;
   // 새 대화로 처음 만드는 중이면 방장이 원래 세션이 된다. 따로 "내 세션" 은 없다.
   const leaderIsHostSession = firstCreatesRoom && target.kind === 'create' && Boolean(target.fresh);
   const showJoinMode = target.kind === 'add' || createdRoomId !== null || queue.length > 0;
   // 방장으로 고를 수 있는 초대 대상. 고른 사람이 목록에서 빠졌으면 고르지 않은 것으로 본다.
-  const leaderCandidates = [...queue.map((invitee) => invitee.displayName), ...(formValid ? [trimmedName] : [])];
+  const leaderCandidates = [...queue.map((invitee) => invitee.displayName.trim()), ...(formValid ? [trimmedName] : [])];
   const effectiveLeaderName = leaderCandidates.includes(leaderName)
     ? leaderName
     : leaderIsHostSession ? (leaderCandidates[0] ?? '') : '';
@@ -306,7 +405,7 @@ export default function InviteParticipantModal({
 
   const addToQueue = () => {
     if (!formValid) return;
-    setQueue((previous) => [...previous, buildInvitee()]);
+    setQueue((previous) => [...previous, { ...buildInvitee(), uid: nextQueueUid++ }]);
     resetForm();
   };
 
@@ -316,8 +415,9 @@ export default function InviteParticipantModal({
     setSubmitting(true);
     setErrorMessage(null);
     // 방장으로 세울 사람은 상주로 들인다 — 방장은 사용자 글을 먼저 받는다.
-    const invitees: InviteeInput[] = ([...queue, ...(formValid ? [buildInvitee()] : [])] as QueuedInvitee[])
-      .map(({ presetId: _presetId, ...invitee }, index) => (
+    const invitees: InviteeInput[] = [...queue, ...(formValid ? [{ ...buildInvitee(), uid: 0 }] : [])]
+      .map(({ uid: _uid, ...raw }) => ({ ...raw, displayName: raw.displayName.trim(), roleName: raw.roleName.trim() }))
+      .map((invitee, index) => (
         (index === 0 && firstCreatesRoom) || invitee.displayName === effectiveLeaderName
           ? { ...invitee, status: 'active' as const }
           : invitee
@@ -395,7 +495,9 @@ export default function InviteParticipantModal({
       // 모두 들어갔는데 실패했다면 방장 넘기기다. 룸의 참가자 설정에서 다시 넘길 수 있다.
       const formName = formValid ? trimmedName : null;
       const formJoined = formName !== null && joined.has(formName);
-      setQueue(invitees.filter((invitee) => !joined.has(invitee.displayName) && invitee.displayName !== formName));
+      setQueue(invitees
+        .filter((invitee) => !joined.has(invitee.displayName) && invitee.displayName !== formName)
+        .map((invitee) => ({ ...invitee, uid: nextQueueUid++ })));
       if (formJoined) resetForm();
       setErrorMessage(error instanceof Error ? error.message : String(error));
     } finally {
@@ -437,133 +539,130 @@ export default function InviteParticipantModal({
               {presets.length === 0 && (
                 <span className="text-xs text-muted-foreground">{t('rooms.presetsEmpty')}</span>
               )}
-              {presets.map((preset) => {
-                const picked = queue.some((invitee) => invitee.presetId === preset.id);
-                return (
-                  <button
-                    key={preset.id}
-                    type="button"
-                    onClick={() => togglePreset(preset)}
-                    aria-pressed={picked}
-                    title={preset.rolePrompt || preset.roleName}
-                    className={cn(
-                      'flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs transition-colors',
-                      picked || selectedPresetId === preset.id ? 'border-primary bg-primary/10' : 'border-border hover:bg-accent',
-                    )}
-                  >
-                    {picked && <Check className="h-3 w-3 text-primary" />}
-                    {preset.provider && <LLMProviderLogo provider={preset.provider} className="h-3 w-3" />}
-                    <span className="font-medium">{preset.displayName}</span>
-                    <span className="text-muted-foreground">{preset.roleName}</span>
-                  </button>
-                );
-              })}
+              {presets.map((preset) => (
+                <button
+                  key={preset.id}
+                  type="button"
+                  onClick={() => addPreset(preset)}
+                  title={preset.rolePrompt || preset.roleName}
+                  className={cn(
+                    'flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs transition-colors',
+                    selectedPresetId === preset.id ? 'border-primary bg-primary/10' : 'border-border hover:bg-accent',
+                  )}
+                >
+                  <Plus className="h-3 w-3 text-muted-foreground" />
+                  {preset.provider && <LLMProviderLogo provider={preset.provider} className="h-3 w-3" />}
+                  <span className="font-medium">{preset.displayName}</span>
+                  <span className="text-muted-foreground">{preset.roleName}</span>
+                </button>
+              ))}
             </div>
             {presets.length > 0 && (
               <p className="mt-1.5 text-xs text-muted-foreground">{t('rooms.presetsMultiHint')}</p>
             )}
           </div>
 
-          <div className="grid grid-cols-2 gap-2">
-            <label className="block">
-              <span className="mb-1 block text-xs font-medium text-muted-foreground">{t('rooms.displayName')}</span>
-              <input
-                value={displayName}
-                onChange={(event) => setDisplayName(event.target.value)}
-                placeholder={t('rooms.displayNamePlaceholder')}
-                className={FIELD_CLASS}
-                autoComplete="off"
-              />
-            </label>
-            <label className="block">
-              <span className="mb-1 block text-xs font-medium text-muted-foreground">{t('rooms.roleName')}</span>
-              <input
-                value={roleName}
-                onChange={(event) => setRoleName(event.target.value)}
-                placeholder={t('rooms.roleNamePlaceholder')}
-                className={FIELD_CLASS}
-                autoComplete="off"
-              />
-            </label>
-          </div>
-          {(nameInvalid || nameTaken) && (
-            <p className="text-xs text-red-600 dark:text-red-400">
-              {nameInvalid ? t('rooms.displayNameInvalid') : t('rooms.displayNameTaken')}
-            </p>
-          )}
-
-          <div className="flex flex-wrap items-center gap-1.5">
-            <div className="inline-flex overflow-hidden rounded-md border border-border" role="group" aria-label={t('rooms.provider')}>
-              {ROOM_INVITABLE_PROVIDERS.map((option) => (
-                <button
-                  key={option}
-                  type="button"
-                  disabled={!providers.includes(option)}
-                  aria-pressed={provider === option}
-                  onClick={() => {
-                    if (option === provider) return;
-                    setProvider(option);
-                    setModel('');
-                    setClaudeAccountId('');
-                  }}
-                  className={cn(
-                    'flex items-center gap-1 px-2 py-1 text-xs transition-colors disabled:opacity-40',
-                    provider === option ? 'bg-primary/15 font-medium' : 'text-muted-foreground hover:bg-accent',
-                  )}
-                >
-                  <LLMProviderLogo provider={option} className="h-3.5 w-3.5" />
-                  {option === 'codex' ? 'Codex' : 'Claude'}
-                </button>
-              ))}
-            </div>
-            <select
-              value={model}
-              onChange={(event) => setModel(event.target.value)}
-              aria-label={t('rooms.model')}
-              className={cn(QUEUE_FIELD_CLASS, 'min-w-0 flex-1')}
+          <div className="rounded-md border border-border/60">
+            <button
+              type="button"
+              onClick={() => setFormOpen((value) => !value)}
+              aria-expanded={formOpen || presets.length === 0}
+              className="flex w-full items-center gap-1 px-3 py-2 text-xs text-muted-foreground hover:text-foreground"
             >
-              <option value="">{t('rooms.modelDefault')}</option>
-              {(modelCatalogs[provider]?.OPTIONS ?? []).map((option) => (
-                <option key={option.value} value={option.value}>{option.label}</option>
-              ))}
-            </select>
-            {provider === 'claude' && claudeAccounts.length > 0 && (
-              <select
-                value={claudeAccountId}
-                onChange={(event) => setClaudeAccountId(event.target.value)}
-                aria-label={t('rooms.claudeAccount')}
-                className={cn(QUEUE_FIELD_CLASS, 'min-w-0 flex-1')}
-              >
-                <option value="">{t('rooms.claudeAccountDefault')}</option>
-                {claudeAccounts.map((account) => (
-                  <option key={account.id} value={account.id}>{account.label}</option>
-                ))}
-              </select>
+              {formOpen || presets.length === 0 ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />}
+              {t('rooms.newEntry')}
+            </button>
+            {(formOpen || presets.length === 0) && (
+              <div className="space-y-3 px-3 pb-3">
+              <div className="grid grid-cols-2 gap-2">
+                <label className="block">
+                  <span className="mb-1 block text-xs font-medium text-muted-foreground">{t('rooms.displayName')}</span>
+                  <input
+                    value={displayName}
+                    onChange={(event) => setDisplayName(event.target.value)}
+                    placeholder={t('rooms.displayNamePlaceholder')}
+                    className={FIELD_CLASS}
+                    autoComplete="off"
+                  />
+                </label>
+                <label className="block">
+                  <span className="mb-1 block text-xs font-medium text-muted-foreground">{t('rooms.roleName')}</span>
+                  <input
+                    value={roleName}
+                    onChange={(event) => setRoleName(event.target.value)}
+                    placeholder={t('rooms.roleNamePlaceholder')}
+                    className={FIELD_CLASS}
+                    autoComplete="off"
+                  />
+                </label>
+              </div>
+              {(nameInvalid || nameTaken) && (
+                <p className="text-xs text-red-600 dark:text-red-400">
+                  {nameInvalid ? t('rooms.displayNameInvalid') : t('rooms.displayNameTaken')}
+                </p>
+              )}
+
+              <EngineRow
+                value={{ provider, model: model || null, claudeAccountId: claudeAccountId || null }}
+                onChange={(next) => {
+                  setProvider(next.provider);
+                  setModel(next.model ?? '');
+                  setClaudeAccountId(next.claudeAccountId ?? '');
+                }}
+                providers={providers}
+                modelCatalogs={modelCatalogs}
+                claudeAccounts={signedInAccounts}
+                localAccounts={localAccounts}
+                labels={engineLabels()}
+              />
+
+              <div className="grid gap-3 md:grid-cols-2">
+              <label className="block">
+                <span className="mb-1 block text-xs font-medium text-muted-foreground">{t('rooms.rolePrompt')}</span>
+                <textarea
+                  value={rolePrompt}
+                  onChange={(event) => setRolePrompt(event.target.value)}
+                  placeholder={t('rooms.rolePromptPlaceholder')}
+                  rows={3}
+                  className={FIELD_CLASS}
+                />
+              </label>
+              <label className="block">
+                <span className="mb-1 block text-xs font-medium text-muted-foreground">{t('rooms.persona')}</span>
+                <textarea
+                  value={persona}
+                  onChange={(event) => setPersona(event.target.value)}
+                  placeholder={t('rooms.personaPlaceholder')}
+                  rows={3}
+                  className={FIELD_CLASS}
+                />
+              </label>
+              </div>
+              <div className="-mt-1 flex justify-end gap-3">
+                <button
+                  type="button"
+                  onClick={addToQueue}
+                  disabled={!formValid}
+                  className="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground disabled:opacity-40"
+                >
+                  <ListPlus className="h-3.5 w-3.5" />
+                  {t('rooms.queueAdd')}
+                </button>
+                <button
+                  type="button"
+                  onClick={saveCurrentAsPreset}
+                  disabled={!isValidRoomDisplayName(trimmedName) || !roleName.trim()}
+                  className="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground disabled:opacity-40"
+                >
+                  <BookmarkPlus className="h-3.5 w-3.5" />
+                  {presetSaved ? t('rooms.presetSaved') : t('rooms.presetSaveCurrent')}
+                </button>
+              </div>
+
+              </div>
             )}
           </div>
 
-          <div className="grid gap-3 md:grid-cols-2">
-          <label className="block">
-            <span className="mb-1 block text-xs font-medium text-muted-foreground">{t('rooms.rolePrompt')}</span>
-            <textarea
-              value={rolePrompt}
-              onChange={(event) => setRolePrompt(event.target.value)}
-              placeholder={t('rooms.rolePromptPlaceholder')}
-              rows={3}
-              className={FIELD_CLASS}
-            />
-          </label>
-          <label className="block">
-            <span className="mb-1 block text-xs font-medium text-muted-foreground">{t('rooms.persona')}</span>
-            <textarea
-              value={persona}
-              onChange={(event) => setPersona(event.target.value)}
-              placeholder={t('rooms.personaPlaceholder')}
-              rows={3}
-              className={FIELD_CLASS}
-            />
-          </label>
-          </div>
           {showJoinMode && (
             <div className="rounded-md border border-border/60 px-3 py-2">
               <div className="inline-flex overflow-hidden rounded-md border border-border text-xs" role="group" aria-label={t('rooms.joinMode')}>
@@ -590,101 +689,91 @@ export default function InviteParticipantModal({
             </div>
           )}
 
-          <div className="-mt-1 flex justify-end gap-3">
-            <button
-              type="button"
-              onClick={addToQueue}
-              disabled={!formValid}
-              className="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground disabled:opacity-40"
-            >
-              <ListPlus className="h-3.5 w-3.5" />
-              {t('rooms.queueAdd')}
-            </button>
-            <button
-              type="button"
-              onClick={saveCurrentAsPreset}
-              disabled={!isValidRoomDisplayName(trimmedName) || !roleName.trim()}
-              className="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground disabled:opacity-40"
-            >
-              <BookmarkPlus className="h-3.5 w-3.5" />
-              {presetSaved ? t('rooms.presetSaved') : t('rooms.presetSaveCurrent')}
-            </button>
-          </div>
-
           {queue.length > 0 && (
             <div className="rounded-md border border-border/60 px-3 py-2">
               <ul className="space-y-2">
                 {queue.map((invitee, index) => {
-                  const catalog = modelCatalogs[invitee.provider];
+                  const name = invitee.displayName.trim();
+                  const editing = editingUid === invitee.uid;
+                  const problem = queueNameProblem(invitee);
                   return (
-                    <li key={invitee.displayName} className="space-y-1.5 border-b border-border/40 pb-2 last:border-b-0 last:pb-0">
+                    <li key={invitee.uid} className="space-y-1.5 border-b border-border/40 pb-2 last:border-b-0 last:pb-0">
                       <div className="flex items-center gap-1 text-xs">
                         <button
                           type="button"
-                          onClick={() => editQueued(index)}
-                          title={t('rooms.queueEdit', { name: invitee.displayName })}
-                          className="flex min-w-0 items-center gap-1 hover:text-primary"
+                          onClick={() => setEditingUid(editing ? null : invitee.uid)}
+                          aria-expanded={editing}
+                          title={t('rooms.queueEdit', { name })}
+                          className={cn('flex min-w-0 items-center gap-1 hover:text-primary', problem && 'text-red-600 dark:text-red-400')}
                         >
-                          <span className="truncate font-medium">{invitee.displayName}</span>
+                          {editing ? <ChevronDown className="h-3 w-3 flex-none" /> : <ChevronRight className="h-3 w-3 flex-none" />}
+                          <span className="truncate font-medium">{name || '—'}</span>
                           <span className="truncate text-muted-foreground">{invitee.roleName}</span>
                         </button>
-                        {invitee.displayName === effectiveLeaderName && <span className="text-primary">· {t('rooms.leader')}</span>}
-                        {(invitee.status === 'active' || (index === 0 && firstCreatesRoom) || invitee.displayName === effectiveLeaderName)
+                        {name === effectiveLeaderName && <span className="text-primary">· {t('rooms.leader')}</span>}
+                        {(invitee.status === 'active' || (index === 0 && firstCreatesRoom) || name === effectiveLeaderName)
                           && <span className="text-muted-foreground">· {t('rooms.joinNow')}</span>}
                         <button
                           type="button"
-                          onClick={() => setQueue((previous) => previous.filter((_, position) => position !== index))}
-                          aria-label={t('rooms.queueRemove', { name: invitee.displayName })}
+                          onClick={() => setQueue((previous) => previous.filter((other) => other.uid !== invitee.uid))}
+                          aria-label={t('rooms.queueRemove', { name })}
                           className="ml-auto text-muted-foreground hover:text-foreground"
                         >
                           <X className="h-3.5 w-3.5" />
                         </button>
                       </div>
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        <div className="inline-flex overflow-hidden rounded-md border border-border" role="group" aria-label={t('rooms.queueProvider', { name: invitee.displayName })}>
-                          {ROOM_INVITABLE_PROVIDERS.map((option) => (
-                            <button
-                              key={option}
-                              type="button"
-                              disabled={!providers.includes(option)}
-                              aria-pressed={invitee.provider === option}
-                              title={option === 'codex' ? 'Codex' : 'Claude'}
-                              onClick={() => updateQueued(index, { provider: option })}
-                              className={cn(
-                                'flex items-center gap-1 px-2 py-1 text-xs transition-colors disabled:opacity-40',
-                                invitee.provider === option ? 'bg-primary/15 font-medium' : 'text-muted-foreground hover:bg-accent',
-                              )}
-                            >
-                              <LLMProviderLogo provider={option} className="h-3.5 w-3.5" />
-                              {option === 'codex' ? 'Codex' : 'Claude'}
-                            </button>
-                          ))}
+                      {editing && (
+                        <div className="space-y-1.5">
+                          <div className="grid grid-cols-2 gap-1.5">
+                            <input
+                              value={invitee.displayName}
+                              onChange={(event) => updateQueued(invitee.uid, { displayName: event.target.value })}
+                              aria-label={t('rooms.queueDisplayName', { name })}
+                              placeholder={t('rooms.displayName')}
+                              className={QUEUE_FIELD_CLASS}
+                              autoComplete="off"
+                            />
+                            <input
+                              value={invitee.roleName}
+                              onChange={(event) => updateQueued(invitee.uid, { roleName: event.target.value })}
+                              aria-label={t('rooms.queueRoleName', { name })}
+                              placeholder={t('rooms.roleName')}
+                              className={QUEUE_FIELD_CLASS}
+                              autoComplete="off"
+                            />
+                          </div>
+                          <textarea
+                            value={invitee.rolePrompt ?? ''}
+                            onChange={(event) => updateQueued(invitee.uid, { rolePrompt: event.target.value || undefined })}
+                            aria-label={t('rooms.queueRolePrompt', { name })}
+                            placeholder={t('rooms.rolePromptPlaceholder')}
+                            rows={2}
+                            className={cn(QUEUE_FIELD_CLASS, 'w-full')}
+                          />
+                          <textarea
+                            value={invitee.persona ?? ''}
+                            onChange={(event) => updateQueued(invitee.uid, { persona: event.target.value || undefined })}
+                            aria-label={t('rooms.queuePersona', { name })}
+                            placeholder={t('rooms.personaPlaceholder')}
+                            rows={2}
+                            className={cn(QUEUE_FIELD_CLASS, 'w-full')}
+                          />
                         </div>
-                        <select
-                          value={invitee.model ?? ''}
-                          onChange={(event) => updateQueued(index, { model: event.target.value || null })}
-                          aria-label={t('rooms.queueModel', { name: invitee.displayName })}
-                          className={cn(QUEUE_FIELD_CLASS, 'min-w-0 flex-1')}
-                        >
-                          <option value="">{t('rooms.modelDefault')}</option>
-                          {(catalog?.OPTIONS ?? []).map((option) => (
-                            <option key={option.value} value={option.value}>{option.label}</option>
-                          ))}
-                        </select>
-                        {invitee.provider === 'claude' && claudeAccounts.length > 0 && (
-                          <select
-                            value={invitee.claudeAccountId ?? ''}
-                            onChange={(event) => updateQueued(index, { claudeAccountId: event.target.value || null })}
-                            aria-label={t('rooms.queueClaudeAccount', { name: invitee.displayName })}
-                            className={cn(QUEUE_FIELD_CLASS, 'min-w-0 flex-1')}
-                          >
-                            <option value="">{t('rooms.claudeAccountDefault')}</option>
-                            {claudeAccounts.map((account) => (
-                              <option key={account.id} value={account.id}>{account.label}</option>
-                            ))}
-                          </select>
-                        )}
-                      </div>
+                      )}
+                      {problem && problem !== 'role' && (
+                        <p className="text-xs text-red-600 dark:text-red-400">
+                          {problem === 'invalid' ? t('rooms.displayNameInvalid') : t('rooms.displayNameTaken')}
+                        </p>
+                      )}
+                      <EngineRow
+                        value={invitee}
+                        onChange={(next) => updateQueued(invitee.uid, next)}
+                        providers={providers}
+                        modelCatalogs={modelCatalogs}
+                        claudeAccounts={signedInAccounts}
+                        localAccounts={localAccounts}
+                        labels={engineLabels(name)}
+                      />
                     </li>
                   );
                 })}

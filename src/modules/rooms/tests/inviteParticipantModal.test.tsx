@@ -17,6 +17,8 @@ const roomDetail = { room: { roomId: 'room-1' }, participants: [], formerPartici
 vi.mock('@/shared/hooks/useEnabledProviders', () => ({ useEnabledProviders: () => ['claude', 'codex'] }));
 // 프리셋 칩을 보는 테스트만 채운다.
 let presets: RoomRolePreset[] = [];
+// 로그인한 Claude 계정과 로컬 모델을 연결한 계정. 로컬을 보는 테스트만 채운다.
+let claudeAccountList: unknown[] = [];
 vi.mock('@/modules/rooms/hooks/useRoomRolePresets', () => ({ useRoomRolePresets: () => presets }));
 
 vi.mock('@/shared/api', async (importOriginal) => {
@@ -36,7 +38,7 @@ vi.mock('@/shared/api', async (importOriginal) => {
             DEFAULT: '',
           },
         }),
-        claudeAccounts: () => ok([]),
+        claudeAccounts: () => ok(claudeAccountList),
       },
       rooms: {
         ...actual.api.rooms,
@@ -75,6 +77,7 @@ beforeEach(() => {
   inviteCalls.length = 0;
   rejectName = null;
   presets = [];
+  claudeAccountList = [];
 });
 
 const renderModal = async (target: { kind: 'create'; resolveHostSessionId: () => Promise<string> } | { kind: 'add'; roomId: string }) => {
@@ -174,8 +177,8 @@ describe('InviteParticipantModal with several invitees', () => {
     fireEvent.click(screen.getByRole('button', { name: /빌더/ }));
     fireEvent.click(screen.getByRole('button', { name: /체커/ }));
     fireEvent.click(screen.getByRole('button', { name: /서기/ }));
-    // 다시 누르면 빠진다.
-    fireEvent.click(screen.getByRole('button', { name: /서기\s*정리자/, pressed: true }));
+    // 칩은 다시 눌러도 빠지지 않는다. 빼는 것은 목록의 X 로 한다.
+    fireEvent.click(screen.getByRole('button', { name: '서기 빼기' }));
 
     fireEvent.click(screen.getByRole('button', { name: '2명 초대' }));
     await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
@@ -257,5 +260,71 @@ describe('InviteParticipantModal with several invitees', () => {
     const input = inviteCalls[0].args[0] as { host: { displayName: string }; participant?: unknown };
     expect(input.host.displayName).toBe('케이');
     expect(input.participant).toBeUndefined();
+  });
+
+  it('adds the same preset again with a number after the name instead of toggling it off', async () => {
+    presets = [{ id: 't', displayName: '테스터', roleName: '검증', rolePrompt: '', persona: '', provider: null }];
+    const { onOpenChange } = await renderModal({ kind: 'add', roomId: 'room-1' });
+
+    // 목록의 줄도 같은 이름이라, 앞에 있는 칩을 누른다.
+    const chip = () => screen.getAllByRole('button', { name: /테스터\s*검증/ })[0];
+    fireEvent.click(chip());
+    fireEvent.click(chip());
+    expect(screen.getByRole('button', { name: '테스터2 빼기' })).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: '2명 초대' }));
+    await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
+    expect(inviteCalls.map((call) => (call.args[1] as { displayName: string }).displayName)).toEqual(['테스터', '테스터2']);
+  });
+
+  it('lets a queued preset be edited in place, and after a rename the preset can be added again', async () => {
+    presets = [{ id: 't', displayName: '테스터', roleName: '검증', rolePrompt: '확인한다', persona: '', provider: null }];
+    const { onOpenChange } = await renderModal({ kind: 'add', roomId: 'room-1' });
+
+    fireEvent.click(screen.getByRole('button', { name: /테스터\s*검증/ }));
+    fireEvent.click(screen.getByRole('button', { name: /^테스터\s*검증$/, expanded: false }));
+    fireEvent.change(screen.getByLabelText('테스터의 이름'), { target: { value: '보안테스터' } });
+    fireEvent.change(screen.getByLabelText('보안테스터의 지시'), { target: { value: '보안을 본다' } });
+    fireEvent.click(screen.getAllByRole('button', { name: /^테스터\s*검증$/ })[0]);
+
+    fireEvent.click(screen.getByRole('button', { name: '2명 초대' }));
+    await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
+    expect(inviteCalls.map((call) => {
+      const { displayName, rolePrompt } = call.args[1] as { displayName: string; rolePrompt?: string };
+      return [displayName, rolePrompt];
+    })).toEqual([['보안테스터', '보안을 본다'], ['테스터', '확인한다']]);
+  });
+
+  it('keeps the new-entry form folded while presets exist until asked for', async () => {
+    presets = [{ id: 't', displayName: '테스터', roleName: '검증', rolePrompt: '', persona: '', provider: null }];
+    await renderModal({ kind: 'add', roomId: 'room-1' });
+
+    expect(screen.queryByLabelText('이름')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: '신규 프리셋 입력' }));
+    expect(screen.getByLabelText('이름')).toBeTruthy();
+  });
+
+  it('invites a local model through its account and shows the account picker only for Claude', async () => {
+    claudeAccountList = [
+      { id: 'work', label: '회사 계정', configDir: '/tmp/work' },
+      { id: 'omlx-qwen', label: 'oMLX Qwen', configDir: '/tmp/q', local: { name: 'Qwen 로컬', server: 'omlx', baseUrl: 'http://x', model: 'qwen', contextWindow: 1 } },
+    ];
+    const { onOpenChange } = await renderModal({ kind: 'add', roomId: 'room-1' });
+
+    const accountPicker = await screen.findByLabelText('Claude 계정');
+    // 로컬 모델 계정은 계정 칸이 아니라 "로컬" 로 고른다.
+    expect(within(accountPicker).queryByRole('option', { name: 'oMLX Qwen' })).toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: /Codex/ }));
+    expect(screen.queryByLabelText('Claude 계정')).toBeNull();
+
+    fillInvitee('로컬이', '보조');
+    fireEvent.click(screen.getByRole('button', { name: /로컬/ }));
+    expect(screen.queryByLabelText('Claude 계정')).toBeNull();
+    expect(within(screen.getByLabelText('모델')).getByRole('option', { name: 'Qwen 로컬' })).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: '초대' }));
+    await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
+    expect(inviteCalls[0].args[1]).toMatchObject({ provider: 'claude', model: null, claudeAccountId: 'omlx-qwen' });
   });
 });

@@ -483,7 +483,7 @@
     "inviting": "Inviting…",
     "inviteMany": "Invite {{count}}",
     "queueAdd": "Add to list",
-    "queueHint": "Everyone on the list joins when you press Invite. Someone typed only in the form joins with the default provider and model, so add them to the list first to pick a model.",
+    "queueHint": "Click a name to edit its name, role, instructions and persona. Everyone in the list joins when you press Invite.",
     "queueRemove": "Remove {{name}}",
     "loading": "Loading room…",
     "loadFailed": "Could not load the room: {{error}}",
@@ -610,7 +610,7 @@
     "makeLeader": "Make host",
     "makeLeaderTitle": "Hand host rights to this participant",
     "makeLeaderConfirm": "Make {{name}} the host? Messages that name no one will go to {{name}} first.",
-    "presetsMultiHint": "Pick several to invite them together. Choose provider, model and account for each one in the list below; click a name to edit it in the form.",
+    "presetsMultiHint": "Each click adds one person. Clicking the same preset again adds another with a number after the name; use X in the list below to remove.",
     "queueEdit": "Edit {{name}}",
     "queueProvider": "Provider for {{name}}",
     "queueModel": "Model for {{name}}",
@@ -622,7 +622,13 @@
     "settingsTitle": "Room settings",
     "settingsName": "Room name",
     "settingsTurns": "Auto turns",
-    "settingsMaxAutoTurns": "Max turns exchanged per request"
+    "settingsMaxAutoTurns": "Max turns exchanged per request",
+    "engineLocal": "Local",
+    "newEntry": "New preset entry",
+    "queueDisplayName": "{{name}} name",
+    "queueRoleName": "{{name}} role",
+    "queueRolePrompt": "{{name}} instructions",
+    "queuePersona": "{{name}} persona"
   },
   "sessionSettings": {
     "title": "Session settings",
