@@ -11,3 +11,6 @@ export {
   sendGuestMessage,
   toGuestMessage,
 } from '@/modules/session-share/services/session-share.service.js';
+// 서버 하나에 하나만 뜨는 cloudflared 터널. 외부 연결 설정도 같은 터널을 쓴다.
+export { shareTunnelService } from '@/modules/session-share/services/share-tunnel.service.js';
+export type { ShareTunnelStatus } from '@/modules/session-share/services/share-tunnel.service.js';

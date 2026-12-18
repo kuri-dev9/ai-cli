@@ -321,7 +321,8 @@ describe('InviteParticipantModal with several invitees', () => {
     fillInvitee('로컬이', '보조');
     fireEvent.click(screen.getByRole('button', { name: /로컬/ }));
     expect(screen.queryByLabelText('Claude 계정')).toBeNull();
-    expect(within(screen.getByLabelText('모델')).getByRole('option', { name: 'Qwen 로컬' })).toBeTruthy();
+    // 로컬 모델이 하나뿐이면 목록이 아니라 이름만 보인다.
+    expect(screen.getByLabelText('모델').textContent).toBe('Qwen 로컬');
 
     fireEvent.click(screen.getByRole('button', { name: '초대' }));
     await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));

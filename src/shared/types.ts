@@ -1374,7 +1374,7 @@ export type AgentContext = {
 };
 
 /** Identifier of a top-level section in the settings dialog; use it whenever a tab is stored, compared or requested so deep links, the sidebar and the command palette all agree on the same set of names. */
-export type SettingsMainTab = 'agents' | 'appearance' | 'git' | 'api' | 'voice' | 'usage' | 'tasks' | 'browser' | 'notifications' | 'telegram' | 'plugins' | 'skills' | 'update';
+export type SettingsMainTab = 'agents' | 'appearance' | 'git' | 'api' | 'voice' | 'usage' | 'tasks' | 'browser' | 'notifications' | 'telegram' | 'plugins' | 'skills' | 'update' | 'remote';
 
 /** The coding-agent CLI a settings screen is configuring, aliasing LLMProvider so agent-scoped settings read as being about an agent rather than a chat model. */
 export type AgentProvider = LLMProvider;
@@ -2212,3 +2212,23 @@ export type AppUpdateStatus = {
 };
 
 // ---------------------------
+
+/**
+ * 설정의 "외부 연결" 화면이 보는 상태. ai-cli 전체를 cloudflared 임시 터널로 바깥에 연다.
+ * 세션 공유와 같은 터널을 쓴다.
+ */
+export type RemoteAccessState = {
+  /** 켜 두기로 했는지. 켜 두면 서버를 다시 띄워도, 터널이 끊겨도 다시 연다. */
+  enabled: boolean;
+  /** 주소가 바뀌면 텔레그램 봇으로 알릴지. */
+  notifyTelegram: boolean;
+  /** 텔레그램 봇이 연결돼 있어 알림을 보낼 수 있는지. */
+  telegramReady: boolean;
+  tunnel: {
+    state: 'off' | 'starting' | 'on' | 'error';
+    url: string | null;
+    error: string | null;
+  };
+  /** 끊겨서 다시 열 예정이면 그 시각(ms). */
+  retryAt: number | null;
+};

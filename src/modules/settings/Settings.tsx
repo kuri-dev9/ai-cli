@@ -16,6 +16,7 @@ import BrowserUseSettingsTab from '@/modules/settings/tabs/browser-use-settings/
 import NotificationsSettingsTab from '@/modules/settings/tabs/NotificationsSettingsTab';
 import TelegramTab from '@/modules/settings/tabs/TelegramTab';
 import UpdateSettingsTab from '@/modules/settings/tabs/UpdateSettingsTab';
+import RemoteAccessSettingsTab from '@/modules/settings/tabs/RemoteAccessSettingsTab';
 import TasksSettingsTab from '@/modules/settings/tabs/tasks-settings/TasksSettingsTab';
 import { PluginSettingsTab } from '@/modules/plugins';
 import { useSettingsController } from '@/modules/settings/hooks/useSettingsController';
@@ -233,6 +234,7 @@ function Settings({ isOpen, onClose, projects = [], initialTab = 'agents' }: Set
 
               {activeTab === 'plugins' && <PluginSettingsTab />}
 
+              {activeTab === 'remote' && <RemoteAccessSettingsTab />}
               {activeTab === 'update' && <UpdateSettingsTab />}
             </div>
           </main>

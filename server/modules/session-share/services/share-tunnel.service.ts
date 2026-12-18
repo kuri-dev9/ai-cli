@@ -66,12 +66,24 @@ export function createShareTunnelService(dependencies: Partial<ShareTunnelDepend
   let child: ChildProcess | null = null;
   let status: ShareTunnelStatus = { state: 'off', url: null, error: null };
   let pending: Promise<ShareTunnelStatus> | null = null;
+  // 상태가 바뀔 때마다 알린다. 외부 연결 화면이 끊김을 보고 다시 켜고, 새 주소를 알린다.
+  const listeners = new Set<(next: ShareTunnelStatus) => void>();
+  const setStatus = (next: ShareTunnelStatus) => {
+    status = next;
+    for (const listener of listeners) {
+      try {
+        listener(status);
+      } catch (error) {
+        console.error('[ShareTunnel] status listener failed', error);
+      }
+    }
+  };
 
   const stop = (): ShareTunnelStatus => {
     const current = child;
     child = null;
     pending = null;
-    status = { state: 'off', url: null, error: null };
+    setStatus({ state: 'off', url: null, error: null });
     current?.kill();
     return status;
   };
@@ -92,14 +104,14 @@ export function createShareTunnelService(dependencies: Partial<ShareTunnelDepend
         return pending;
       }
 
-      status = { state: 'starting', url: null, error: null };
+      setStatus({ state: 'starting', url: null, error: null });
       pending = new Promise<ShareTunnelStatus>((resolve) => {
         let tunnel: ChildProcess;
         try {
           tunnel = spawnTunnel(target);
         } catch (error) {
-          status = { state: 'error', url: null, error: error instanceof Error ? error.message : String(error) };
           pending = null;
+          setStatus({ state: 'error', url: null, error: error instanceof Error ? error.message : String(error) });
           resolve(status);
           return;
         }
@@ -110,7 +122,7 @@ export function createShareTunnelService(dependencies: Partial<ShareTunnelDepend
           if (child !== tunnel) {
             return; // 그 사이 꺼졌거나 다시 켜졌다.
           }
-          status = next;
+          setStatus(next);
           if (!settled) {
             settled = true;
             clearTimeout(timer);
@@ -160,6 +172,12 @@ export function createShareTunnelService(dependencies: Partial<ShareTunnelDepend
     },
 
     stop,
+
+    /** 상태가 바뀔 때마다 부른다. 돌려준 함수를 부르면 그만 듣는다. */
+    subscribe(listener: (next: ShareTunnelStatus) => void): () => void {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
   };
 }
 

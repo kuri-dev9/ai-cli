@@ -67,6 +67,7 @@ import {
 import { roomsRoutes, roomTurnEngine } from './modules/rooms/index.js';
 import { projectLockGate, projectLocksRoutes } from './modules/project-locks/index.js';
 import { createGuestShareRouter, sessionShareRoutes } from './modules/session-share/index.js';
+import { remoteAccessRoutes, remoteAccessService } from './modules/remote-access/index.js';
 import { abortRunsForShutdown, beginShutdown, resumeInterruptedWork } from './modules/run-recovery/index.js';
 import browserUseRoutes from './modules/browser-use/browser-use.routes.js';
 import { assetsRoutes } from './modules/assets/index.js';
@@ -288,6 +289,9 @@ app.use('/api/telegram', authenticateToken, telegramRoutes);
 // 세션 공유 링크를 만들고 끊는 주인 쪽.
 app.use('/api/session-shares', authenticateToken, sessionShareRoutes);
 
+// ai-cli 전체를 바깥에 여는 터널 (설정 → 외부 연결)
+app.use('/api/remote-access', authenticateToken, remoteAccessRoutes);
+
 // Serve public files (like api-docs.html)
 app.use(express.static(path.join(APP_ROOT, 'public')));
 
@@ -469,6 +473,8 @@ async function startServer() {
             // 설정이 있을 때만 켜진다. 텔레그램 쪽으로 나가는 연결만 쓰므로
             // 인바운드 포트는 열지 않는다.
             initializeTelegramBridge(providerRuntimeService);
+            // 외부 연결을 켜 두었으면 터널을 다시 연다. 새 주소는 위 텔레그램 봇으로 알린다.
+            remoteAccessService.initialize(`${SERVER_PROTOCOL}://localhost:${SERVER_PORT}`);
             // 룸의 차례는 소켓 없이 도는 턴이라 런타임을 직접 받아 둔다.
             roomTurnEngine.initialize(providerRuntimeService);
             // 브라우저 밖에서 시작된 턴(텔레그램·예약 메시지)도 열려 있는

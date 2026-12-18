@@ -125,7 +125,8 @@
     "notifications": "알림",
     "telegram": "텔레그램",
     "plugins": "플러그인",
-    "update": "업데이트"
+    "update": "업데이트",
+    "remote": "외부 연결"
   },
   "notifications": {
     "title": "알림",
@@ -1168,5 +1169,30 @@
     "restartManually": "서버 폴더에서 ./ac.sh restart 로 재시작해 주세요.",
     "changes": "바뀐 내용",
     "upToDate": "최신 버전을 쓰고 있습니다."
+  },
+  "remoteAccess": {
+    "title": "외부 연결",
+    "description": "ai-cli 전체를 인터넷 어디서나 열 수 있는 임시 주소(cloudflared)로 엽니다. 세션 공유와 같은 터널을 씁니다.",
+    "enable": "외부에서 접속 허용",
+    "status": {
+      "off": "꺼져 있습니다.",
+      "starting": "터널을 여는 중... (최대 45초)",
+      "on": "켜져 있습니다. 아래 주소로 열고 로그인하세요.",
+      "error": "터널을 열지 못했습니다: {{error}}",
+      "retrying": "끊겼습니다. 곧 다시 엽니다. ({{error}})"
+    },
+    "copy": "복사",
+    "copied": "복사됨",
+    "open": "열기",
+    "warning": "이 주소를 아는 사람은 누구나 로그인 화면까지 옵니다. 로그인하면 이 Mac에서 명령을 실행할 수 있으니 비밀번호를 강하게 두고, 쓰지 않을 때는 꺼 두세요. 켜 두면 서버를 다시 띄우거나 끊겨도 자동으로 다시 열리고, 그때마다 주소가 바뀝니다.",
+    "notifyTitle": "주소 알림",
+    "notifyDescription": "임시 터널은 다시 열 때마다 주소가 바뀝니다. 바뀐 주소를 텔레그램 봇으로 받습니다.",
+    "notifyTelegram": "주소가 바뀌면 텔레그램으로 알리기",
+    "notifyTelegramHint": "설정 → 텔레그램에 연결한 봇이 허용된 대화방으로 보냅니다.",
+    "telegramNotReady": "텔레그램 봇이 연결돼 있지 않아 보낼 수 없습니다. 설정 → 텔레그램에서 먼저 연결하세요.",
+    "testNotify": "시험 알림",
+    "testNotifyHint": "지금 주소를 텔레그램으로 한 번 보내 봅니다.",
+    "testNotifyButton": "보내기",
+    "testSent": "보냈습니다. 텔레그램을 확인하세요."
   }
 }

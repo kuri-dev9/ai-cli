@@ -797,6 +797,15 @@ export const api = {
     tts: (text: string, options: ApiRequestOptions = {}) => post('/api/voice/tts', { text }, options),
   },
 
+  // 설정 → 외부 연결. ai-cli 전체를 cloudflared 임시 터널로 바깥에 연다.
+  remoteAccess: {
+    state: () => get('/api/remote-access'),
+    start: () => post('/api/remote-access/start', {}),
+    stop: () => post('/api/remote-access/stop', {}),
+    updateSettings: (settings: { notifyTelegram: boolean }) => put('/api/remote-access/settings', settings),
+    testNotify: () => post('/api/remote-access/test-notify', {}),
+  },
+
   system: {
     update: () => post('/api/system/update'),
     // 설치된 버전과 저장소(origin/main) 버전, 그 사이의 커밋. refresh 면 저장소를 다시 받아 본다.

@@ -1,5 +1,6 @@
 import {
   ArrowUpCircle,
+  Globe,
   Bell,
   Bot,
   GitBranch,
@@ -69,6 +70,7 @@ export const SETTINGS_MAIN_TABS: SettingsMainTabMeta[] = [
   { id: 'notifications', label: 'Notifications', keywords: 'notifications alerts push', icon: Bell },
   { id: 'telegram', label: 'Telegram', keywords: 'telegram bot bridge chat', icon: Send },
   { id: 'plugins', label: 'Plugins', keywords: 'plugins extensions integrations', icon: Plug },
+  { id: 'remote', label: 'Remote access', keywords: 'remote tunnel cloudflared external 외부 연결 터널', icon: Globe },
   { id: 'update', label: 'Update', keywords: 'update version upgrade release 업데이트 버전', icon: ArrowUpCircle },
 ];
 

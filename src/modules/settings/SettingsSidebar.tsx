@@ -1,4 +1,4 @@
-import { ArrowUpCircle, Bell, Bot, Gauge, GitBranch, Palette, Puzzle, Send, Sparkles } from 'lucide-react';
+import { ArrowUpCircle, Bell, Bot, Gauge, GitBranch, Globe, Palette, Puzzle, Send, Sparkles } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
 import { cn } from '@/shared/utils';
@@ -26,6 +26,7 @@ const NAV_ITEMS: NavItem[] = [
   { id: 'plugins', labelKey: 'mainTabs.plugins', icon: Puzzle },
   { id: 'notifications', labelKey: 'mainTabs.notifications', icon: Bell },
   { id: 'telegram', labelKey: 'mainTabs.telegram', icon: Send },
+  { id: 'remote', labelKey: 'mainTabs.remote', icon: Globe },
   { id: 'update', labelKey: 'mainTabs.update', icon: ArrowUpCircle },
 ];
 

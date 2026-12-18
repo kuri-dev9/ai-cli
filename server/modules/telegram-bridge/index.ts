@@ -8,6 +8,7 @@ export {
   isTelegramBridgeRunning,
   notifyTelegramRoundFinished,
   restartTelegramBridge,
+  sendTelegramNotice,
   shouldRelayCompletion,
   // startTelegramBridge: the lower-level constructor `initializeTelegramBridge`
   // wraps. Exposed for other modules' integration tests (e.g. rooms, which

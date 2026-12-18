@@ -218,6 +218,18 @@ function summarizeRoomReplies(roomId: string, afterMessageId: number): string[] 
 }
 
 /**
+ * 허용된 대화방 모두에게 짧은 알림 한 줄을 보낸다. 외부 연결 주소가 바뀐 것처럼
+ * 대화와 상관없는 소식을 알릴 때 쓴다. 브리지가 안 떠 있으면 보내지 않고 false 를 돌려준다.
+ */
+export async function sendTelegramNotice(text: string): Promise<boolean> {
+  if (!activeBroadcast) {
+    return false;
+  }
+  await activeBroadcast(text);
+  return true;
+}
+
+/**
  * 룸 라운드가 완전히 끝났을 때(참가자 한 명의 답이 아니라 전체) 한 줄로 알린다.
  *
  * `room-turn-engine.service.ts` 가 라운드가 더 돌지 않고 멈추는 순간에만 부른다.

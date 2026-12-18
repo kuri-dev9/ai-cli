@@ -105,7 +105,8 @@
     "computer": "電腦使用",
     "notifications": "通知",
     "plugins": "外掛",
-    "update": "更新"
+    "update": "更新",
+    "remote": "Remote access"
   },
   "notifications": {
     "title": "通知",
@@ -696,5 +697,30 @@
     "restartManually": "請在伺服器資料夾中執行 ./ac.sh restart。",
     "changes": "更新內容",
     "upToDate": "已是最新版本。"
+  },
+  "remoteAccess": {
+    "title": "Remote access",
+    "description": "Open the whole ai-cli on a temporary address (cloudflared) reachable from anywhere. Uses the same tunnel as session sharing.",
+    "enable": "Allow access from outside",
+    "status": {
+      "off": "Off.",
+      "starting": "Opening the tunnel... (up to 45s)",
+      "on": "On. Open the address below and sign in.",
+      "error": "Could not open the tunnel: {{error}}",
+      "retrying": "Disconnected. Reopening shortly. ({{error}})"
+    },
+    "copy": "Copy",
+    "copied": "Copied",
+    "open": "Open",
+    "warning": "Anyone with this address reaches the sign-in page. Once signed in, commands can run on this Mac, so use a strong password and turn this off when not in use. While on, it reopens automatically after a server restart or a drop, and the address changes each time.",
+    "notifyTitle": "Address alerts",
+    "notifyDescription": "A temporary tunnel gets a new address each time it reopens. Receive the new address through your Telegram bot.",
+    "notifyTelegram": "Send the new address to Telegram",
+    "notifyTelegramHint": "Sent by the bot connected in Settings → Telegram to its allowed chats.",
+    "telegramNotReady": "No Telegram bot is connected. Connect one in Settings → Telegram first.",
+    "testNotify": "Test alert",
+    "testNotifyHint": "Send the current address to Telegram once.",
+    "testNotifyButton": "Send",
+    "testSent": "Sent. Check Telegram."
   }
 }

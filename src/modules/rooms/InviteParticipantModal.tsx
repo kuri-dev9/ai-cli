@@ -121,7 +121,13 @@ function EngineRow({ value, onChange, providers, modelCatalogs, claudeAccounts, 
           </button>
         ))}
       </div>
-      {kind === 'local' ? (
+      {kind === 'local' && localAccounts.length === 1 ? (
+        // 고를 것이 하나뿐이면 목록 대신 이름만 보인다. macOS 는 항목이 하나인 목록을 칸 위에
+        // 반투명하게 겹쳐 띄워, 글자가 두 번 찍힌 것처럼 보인다.
+        <span aria-label={labels.model} className={cn(QUEUE_FIELD_CLASS, 'min-w-0 flex-1 truncate')}>
+          {localAccounts[0].local?.name ?? localAccounts[0].label}
+        </span>
+      ) : kind === 'local' ? (
         <select
           value={value.claudeAccountId ?? ''}
           onChange={(event) => onChange({ provider: 'claude', model: null, claudeAccountId: event.target.value || null })}
