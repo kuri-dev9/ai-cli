@@ -46,22 +46,23 @@ test('a switch made in this tab reaches the panel', () => {
   const { result } = renderHook(() => useSelectedProvider());
 
   act(() => {
-    writeSelectedProvider('cursor');
+    writeSelectedProvider('codex');
   });
 
-  assert.equal(result.current, 'cursor');
+  assert.equal(result.current, 'codex');
 });
 
 test('a switch made elsewhere reaches the panel', () => {
   // Previously a cross-tab `storage` event. The selection lives in auth.db now,
   // so the same path also carries a switch made on another device.
+  writeSelectedProvider('codex');
   const { result } = renderHook(() => useSelectedProvider());
 
   act(() => {
-    writeUserPreference('selectedProvider', 'opencode');
+    writeUserPreference('selectedProvider', 'claude');
   });
 
-  assert.equal(result.current, 'opencode');
+  assert.equal(result.current, 'claude');
 });
 
 test('an unrelated preference change does not change the reported provider', () => {

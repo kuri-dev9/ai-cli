@@ -409,14 +409,20 @@
       "renameFailed": "Der Name konnte nicht geändert werden.",
       "nameHint": "Leer lassen, um den Modellnamen anzuzeigen.",
       "instructions": "Standardanweisungen",
-      "instructionsDescription": "Lokale Modelle lesen dies zu Beginn jeder Unterhaltung. Änderungen gelten ab deiner nächsten Nachricht. Ein Modell erhält die Anweisungen für alle Modelle, für seinen Server und seine eigenen zusammen.",
-      "instructionsScope": "Gilt für",
-      "scopeAll": "Alle lokalen Modelle",
-      "scopeServer": "Alle {{server}}-Modelle",
+      "instructionsDescription": "Jedes verbundene lokale Modell liest dies zuerst in jedem Gespräch. Gespeicherter Text gilt ab deiner nächsten Nachricht. Server- und Modellanweisungen folgen danach.",
       "instructionsPlaceholder": "Beispiel: Antworte auf Deutsch. Sag kurz, was du vorhast, bevor du anfängst.",
       "instructionsSaved": "Gespeichert.",
       "instructionsFailed": "Die Anweisungen konnten nicht geladen oder gespeichert werden.",
-      "instructionsChanged": "Die Anweisungen wurden anderswo geändert und daher nicht gespeichert. Speichere erneut, um sie durch deinen Text zu ersetzen."
+      "instructionsChanged": "Die Anweisungen wurden anderswo geändert und daher nicht gespeichert. Speichere erneut, um sie durch deinen Text zu ersetzen.",
+      "serverDescription": "Findet die Modelle, die {{server}} bereitstellt, und verbindet sie mit Claude Code.",
+      "serverModels": "Über {{server}} verbundene Modelle",
+      "serverInstructions": "{{server}}-Anweisungen",
+      "serverInstructionsDescription": "Alle über {{server}} verbundenen Modelle lesen dies, nach den gemeinsamen Anweisungen.",
+      "modelInstructions": "Anweisungen für dieses Modell",
+      "modelInstructionsDescription": "Nur dieses Modell liest dies, nach den gemeinsamen und den Server-Anweisungen.",
+      "emptyHint": "Noch keine Modelle verbunden. Verbinde eines im Tab oMLX oder Ollama / llama.cpp.",
+      "contextSize": "Kontextgröße (K)",
+      "llamacppHint": "Starte llama-server mit --jinja, damit Werkzeuge funktionieren. Gib ihm 64K Kontext oder mehr, etwa -c 65536, und trage diesen Wert oben ein."
     }
   },
   "permissions": {

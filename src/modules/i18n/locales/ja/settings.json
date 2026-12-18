@@ -409,14 +409,20 @@
       "renameFailed": "名前を変更できませんでした。",
       "nameHint": "空にするとモデル名を表示します。",
       "instructions": "基本の指示",
-      "instructionsDescription": "ローカルモデルが会話のたびに最初に読む文章です。保存すると次のメッセージから反映されます。各モデルには、全体、サーバー、モデルごとの指示がまとめて渡されます。",
-      "instructionsScope": "対象",
-      "scopeAll": "すべてのローカルモデル",
-      "scopeServer": "{{server}} のすべてのモデル",
+      "instructionsDescription": "接続したすべてのローカルモデルが会話ごとに最初に読む文です。保存すると次に送るメッセージから反映されます。サーバーとモデルの指示はこの後に追加されます。",
       "instructionsPlaceholder": "例: 日本語で答える。作業を始める前に、何をするかを短く伝える。",
       "instructionsSaved": "保存しました。",
       "instructionsFailed": "指示を読み込めないか、保存できませんでした。",
-      "instructionsChanged": "別の場所で指示が変更されたため、保存しませんでした。もう一度保存すると、今の文章に置き換わります。"
+      "instructionsChanged": "別の場所で指示が変更されたため、保存しませんでした。もう一度保存すると、今の文章に置き換わります。",
+      "serverDescription": "{{server}} で動いているモデルを探して Claude Code に接続します。",
+      "serverModels": "{{server}} で接続したモデル",
+      "serverInstructions": "{{server}} の指示",
+      "serverInstructionsDescription": "{{server}} で接続したすべてのモデルが読みます。共通の指示の後に追加されます。",
+      "modelInstructions": "このモデルの指示",
+      "modelInstructionsDescription": "このモデルだけが読みます。共通の指示とサーバーの指示の後に追加されます。",
+      "emptyHint": "接続したモデルはまだありません。oMLX または Ollama / llama.cpp タブから接続してください。",
+      "contextSize": "コンテキストサイズ (K)",
+      "llamacppHint": "ツールを使うには llama-server を --jinja 付きで起動してください。コンテキストは -c 65536 のように 64K 以上にし、その値を上に入力してください。"
     }
   },
   "permissions": {

@@ -21,8 +21,13 @@ import { readUserPreference, writeUserPreference } from '@/shared/userSettings';
  * 모두 받으므로, API 를 직접 호출하면 감춘 것도 동작한다.
  */
 
-/** 백엔드가 지원하는 provider 전체. 화면에 그릴 때의 표준 순서이기도 하다. */
-export const ALL_PROVIDERS: readonly LLMProvider[] = ['claude', 'cursor', 'codex', 'opencode'];
+/**
+ * 화면에 내보이는 provider 전체. 화면에 그릴 때의 표준 순서이기도 하다.
+ *
+ * Cursor·OpenCode 는 쓰지 않아 화면에서 뺐다. 서버 코드는 업스트림과 맞추려고 남겨 두었고,
+ * 그 대화가 남아 있어도 목록에는 나오지 않는다. 다시 보이려면 여기에 이름을 넣는다.
+ */
+export const ALL_PROVIDERS: readonly LLMProvider[] = ['claude', 'codex'];
 
 /** 사용자 설정에 저장하는 키. */
 const PREFERENCE_KEY = 'disabledProviders';
@@ -56,7 +61,7 @@ export function readEnabledProviders(): LLMProvider[] {
 }
 
 export function isProviderEnabled(provider: LLMProvider): boolean {
-  return !readDisabledProviders().includes(provider);
+  return readEnabledProviders().includes(provider);
 }
 
 /**

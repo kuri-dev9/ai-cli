@@ -25,37 +25,35 @@ beforeEach(() => {
   resetUserPreferences();
 });
 
-test('설정한 적이 없으면 네 provider 가 모두 켜져 있다', () => {
+test('설정한 적이 없으면 화면의 provider 가 모두 켜져 있다', () => {
   assert.deepEqual(readDisabledProviders(), []);
-  assert.deepEqual(readEnabledProviders(), [...ALL_PROVIDERS]);
-  assert.equal(isProviderEnabled('opencode'), true);
+  assert.deepEqual(readEnabledProviders(), ['claude', 'codex']);
+  assert.equal(isProviderEnabled('codex'), true);
 });
 
-test('하나를 끄면 그것만 목록에서 빠진다', () => {
-  assert.equal(setProviderEnabled('cursor', false), true);
-
+test('화면에서 뺀 Cursor·OpenCode 는 저장값에 있어도 다루지 않는다', () => {
+  writeUserPreference('disabledProviders', ['cursor', 'opencode']);
+  assert.deepEqual(readDisabledProviders(), []);
   assert.equal(isProviderEnabled('cursor'), false);
-  assert.deepEqual(readEnabledProviders(), ['claude', 'codex', 'opencode']);
 });
 
-test('다시 켜면 표준 순서 그대로 돌아온다', () => {
-  setProviderEnabled('claude', false);
-  setProviderEnabled('claude', true);
+test('하나를 끄면 그것만 목록에서 빠지고, 다시 켜면 표준 순서로 돌아온다', () => {
+  assert.equal(setProviderEnabled('codex', false), true);
+  assert.deepEqual(readEnabledProviders(), ['claude']);
 
+  setProviderEnabled('codex', true);
   assert.deepEqual(readEnabledProviders(), [...ALL_PROVIDERS]);
 });
 
 test('마지막으로 남은 하나는 끌 수 없다', () => {
-  setProviderEnabled('cursor', false);
   setProviderEnabled('codex', false);
-  setProviderEnabled('opencode', false);
 
   assert.equal(canDisableProvider('claude'), false);
   assert.equal(setProviderEnabled('claude', false), false);
   assert.deepEqual(readEnabledProviders(), ['claude']);
 });
 
-test('저장값이 네 개를 전부 끄고 있으면 무시하고 전부 켠다', () => {
+test('저장값이 전부 끄고 있으면 무시하고 전부 켠다', () => {
   // UI 로는 나올 수 없는 상태지만, 손상된 값 하나로 앱이 잠기면 안 된다.
   writeUserPreference('disabledProviders', ['claude', 'cursor', 'codex', 'opencode']);
 
@@ -63,11 +61,11 @@ test('저장값이 네 개를 전부 끄고 있으면 무시하고 전부 켠다
 });
 
 test('배열이 아니거나 모르는 이름이 든 저장값은 걸러진다', () => {
-  writeUserPreference('disabledProviders', 'cursor');
+  writeUserPreference('disabledProviders', 'codex');
   assert.deepEqual(readEnabledProviders(), [...ALL_PROVIDERS]);
 
-  writeUserPreference('disabledProviders', ['cursor', 'gemini', 'cursor']);
-  assert.deepEqual(readDisabledProviders(), ['cursor']);
+  writeUserPreference('disabledProviders', ['codex', 'gemini', 'codex']);
+  assert.deepEqual(readDisabledProviders(), ['codex']);
 });
 
 test('꺼 둔 provider 가 선택돼 있으면 켜져 있는 것을 대신 주되 저장값은 남긴다', () => {
@@ -86,5 +84,5 @@ test('꺼 둔 provider 가 선택돼 있으면 켜져 있는 것을 대신 주�
 test('claude 가 꺼져 있으면 켜져 있는 것 중 첫 번째로 되돌아간다', () => {
   setProviderEnabled('claude', false);
 
-  assert.equal(readSelectedProvider(), 'cursor');
+  assert.equal(readSelectedProvider(), 'codex');
 });

@@ -188,6 +188,36 @@ export function announceRelayHandoff(enabled: boolean): void {
 }
 
 /**
+ * 텔레그램에서 룸에 올린 글. 룸 id → 그 라운드에서 처음 올린 글의 id.
+ *
+ * 라운드가 끝나면 이 글 뒤에 나온 참가자들의 답을 폰으로 돌려준다. 폰에서 말을 걸었으면
+ * 답을 기다리고 있으므로, 방의 "라운드 끝" 알림을 꺼 두었어도 보낸다.
+ */
+const telegramRoomPosts = new Map<string, number>();
+
+/** 텔레그램에서 룸에 글을 올렸다고 적어 둔다. 라운드가 끝나기 전에 또 올리면 처음 글을 지킨다. */
+export function rememberTelegramRoomPost(roomId: string, messageId: number): void {
+  if (!telegramRoomPosts.has(roomId)) {
+    telegramRoomPosts.set(roomId, messageId);
+  }
+}
+
+/** 텔레그램 한 통에 담을 참가자 답의 길이. 넘치면 잘라 "…"를 붙인다. */
+const ROOM_REPLY_PREVIEW_CHARS = 1500;
+
+/** 그 글 뒤에 나온 참가자들의 답을 "이름: 마지막 말" 로 묶는다. */
+function summarizeRoomReplies(roomId: string, afterMessageId: number): string[] {
+  const names = new Map(roomsDb.listParticipants(roomId).map((row) => [row.participant_id, row.display_name]));
+  return roomsDb.listMessagesAfter(roomId, afterMessageId - 1)
+    .filter((row) => row.speaker !== 'user' && row.status === 'complete')
+    .map((row) => {
+      const text = (row.final_text || row.text || '').trim();
+      const clipped = text.length > ROOM_REPLY_PREVIEW_CHARS ? `${text.slice(0, ROOM_REPLY_PREVIEW_CHARS)}…` : text;
+      return `💬 ${names.get(row.speaker) ?? row.speaker}\n${clipped || '(남긴 말 없음)'}`;
+    });
+}
+
+/**
  * 룸 라운드가 완전히 끝났을 때(참가자 한 명의 답이 아니라 전체) 한 줄로 알린다.
  *
  * `room-turn-engine.service.ts` 가 라운드가 더 돌지 않고 멈추는 순간에만 부른다.
@@ -204,12 +234,27 @@ export function notifyTelegramRoundFinished(roomId: string): void {
   }
 
   const room = roomsDb.getRoom(roomId);
-  if (!room || !room.notify_telegram) {
+  const postedMessageId = telegramRoomPosts.get(roomId);
+  telegramRoomPosts.delete(roomId);
+  if (!room) {
     return;
   }
 
   const roomLabel = sessionsDb.getSessionById(room.host_session_id)?.custom_name || roomId;
-  void activeBroadcast(`🏁 방 "${roomLabel}" 라운드가 끝났습니다.`);
+  if (postedMessageId !== undefined) {
+    const broadcast = activeBroadcast;
+    const replies = summarizeRoomReplies(roomId, postedMessageId);
+    void (async () => {
+      await broadcast(`🏁 방 "${roomLabel}" 라운드가 끝났습니다.${replies.length === 0 ? ' (남긴 답 없음)' : ''}`);
+      for (const reply of replies) {
+        await broadcast(reply);
+      }
+    })();
+    return;
+  }
+  if (room.notify_telegram) {
+    void activeBroadcast(`🏁 방 "${roomLabel}" 라운드가 끝났습니다.`);
+  }
 }
 
 /**

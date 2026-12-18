@@ -151,3 +151,52 @@ test('실제 파일과 서버로: 키가 틀리면 알려 주고, 연결한 내�
   assert.equal(readClaudeLocalModel(null, homesDir), null);
   assert.equal(readClaudeLocalModel('/somewhere/.claude-work', homesDir), null);
 });
+
+test('llama.cpp 는 8080 번을 기본으로 쓰고, 실제 컨텍스트 크기를 /props 에서 읽는다', async () => {
+  const fetched: string[] = [];
+  const service = createClaudeLocalEndpointService({
+    fetchJson: async (url) => {
+      fetched.push(url);
+      return url.endsWith('/props')
+        ? { default_generation_settings: { n_ctx: 65536 } }
+        : { data: [{ id: 'qwen4-35b-q4_k_m.gguf', meta: { n_ctx_train: 262144 } }] };
+    },
+    writeSettings: async () => {},
+    listAccounts: () => [],
+    addAccount: (input) => ({ id: 'id-0', ...input }),
+    homesDir: '/homes',
+  });
+
+  const { models } = await service.listModels({ server: 'llamacpp' });
+  assert.deepEqual(fetched, ['http://127.0.0.1:8080/v1/models', 'http://127.0.0.1:8080/props']);
+  // 학습 때 크기(n_ctx_train)가 아니라 띄울 때 준 -c 값이어야 한다.
+  assert.deepEqual(models, [{ id: 'qwen4-35b-q4_k_m.gguf', contextWindow: 65536 }]);
+});
+
+test('llama.cpp 의 /props 를 읽지 못해도 모델 목록은 그대로 준다', async () => {
+  const service = createClaudeLocalEndpointService({
+    fetchJson: async (url) => {
+      if (url.endsWith('/props')) throw new Error('HTTP 404');
+      return { data: [{ id: 'qwen4' }] };
+    },
+  });
+  const { models } = await service.listModels({ server: 'llamacpp' });
+  assert.deepEqual(models, [{ id: 'qwen4', contextWindow: null }]);
+});
+
+test('llama.cpp 로 연결한 모델은 자기 집 이름으로 llama.cpp 인 줄 안다', async (t) => {
+  const homes = await mkdtemp(path.join(os.tmpdir(), 'llamacpp-home-'));
+  t.after(() => rm(homes, { recursive: true, force: true }));
+  const service = createClaudeLocalEndpointService({
+    listAccounts: () => [],
+    addAccount: (input) => ({ id: 'id-0', ...input }),
+    homesDir: homes,
+  });
+  const account = await service.connect({ server: 'llamacpp', baseUrl: 'http://10.0.0.5:8080', model: 'qwen4', contextWindow: 65536 });
+
+  assert.equal(path.basename(account.configDir ?? ''), 'llamacpp-qwen4');
+  assert.equal(account.label, 'llama.cpp · qwen4');
+  assert.deepEqual(readClaudeLocalModel(account.configDir, homes), {
+    server: 'llamacpp', baseUrl: 'http://10.0.0.5:8080', model: 'qwen4', contextWindow: 65536,
+  });
+});

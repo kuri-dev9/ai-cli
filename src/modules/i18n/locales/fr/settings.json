@@ -412,14 +412,20 @@
       "renameFailed": "Impossible de changer le nom.",
       "nameHint": "Laissez vide pour afficher le nom du modèle.",
       "instructions": "Instructions par défaut",
-      "instructionsDescription": "Les modèles locaux lisent ceci en premier dans chaque conversation. Les modifications s’appliquent dès votre prochain message. Un modèle reçoit ensemble les instructions générales, celles de son serveur et les siennes.",
-      "instructionsScope": "S’applique à",
-      "scopeAll": "Tous les modèles locaux",
-      "scopeServer": "Tous les modèles {{server}}",
+      "instructionsDescription": "Chaque modèle local connecté lit ceci en premier dans chaque conversation. Le texte enregistré s’applique à partir de votre prochain message. Les instructions du serveur et du modèle viennent ensuite.",
       "instructionsPlaceholder": "Exemple : Réponds en français. Dis brièvement ce que tu vas faire avant de commencer.",
       "instructionsSaved": "Enregistré.",
       "instructionsFailed": "Impossible de charger ou d’enregistrer les instructions.",
-      "instructionsChanged": "Les instructions ont été modifiées ailleurs ; rien n’a été enregistré. Enregistrez à nouveau pour les remplacer par votre texte."
+      "instructionsChanged": "Les instructions ont été modifiées ailleurs ; rien n’a été enregistré. Enregistrez à nouveau pour les remplacer par votre texte.",
+      "serverDescription": "Trouve les modèles fournis par {{server}} et les connecte à Claude Code.",
+      "serverModels": "Modèles connectés via {{server}}",
+      "serverInstructions": "Instructions {{server}}",
+      "serverInstructionsDescription": "Tous les modèles connectés via {{server}} lisent ceci, après les instructions communes.",
+      "modelInstructions": "Instructions de ce modèle",
+      "modelInstructionsDescription": "Seul ce modèle lit ceci, après les instructions communes et celles du serveur.",
+      "emptyHint": "Aucun modèle connecté pour le moment. Connectez-en un depuis l’onglet oMLX ou Ollama / llama.cpp.",
+      "contextSize": "Taille du contexte (K)",
+      "llamacppHint": "Lancez llama-server avec --jinja pour que les outils fonctionnent. Donnez-lui au moins 64K de contexte, par exemple -c 65536, et saisissez cette valeur ci-dessus."
     }
   },
   "permissions": {

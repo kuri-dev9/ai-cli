@@ -409,14 +409,20 @@
       "renameFailed": "Impossibile cambiare il nome.",
       "nameHint": "Lascia vuoto per mostrare il nome del modello.",
       "instructions": "Istruzioni predefinite",
-      "instructionsDescription": "I modelli locali leggono questo testo per primo in ogni conversazione. Le modifiche valgono dal prossimo messaggio. Ogni modello riceve insieme le istruzioni generali, quelle del suo server e le proprie.",
-      "instructionsScope": "Si applica a",
-      "scopeAll": "Tutti i modelli locali",
-      "scopeServer": "Tutti i modelli {{server}}",
+      "instructionsDescription": "Ogni modello locale collegato legge questo testo per primo in ogni conversazione. Il testo salvato vale dal tuo prossimo messaggio. Le istruzioni del server e del modello vengono dopo.",
       "instructionsPlaceholder": "Esempio: Rispondi in italiano. Di’ brevemente cosa farai prima di iniziare.",
       "instructionsSaved": "Salvato.",
       "instructionsFailed": "Impossibile caricare o salvare le istruzioni.",
-      "instructionsChanged": "Le istruzioni sono state modificate altrove, quindi non è stato salvato nulla. Salva di nuovo per sostituirle con il tuo testo."
+      "instructionsChanged": "Le istruzioni sono state modificate altrove, quindi non è stato salvato nulla. Salva di nuovo per sostituirle con il tuo testo.",
+      "serverDescription": "Trova i modelli offerti da {{server}} e collegali a Claude Code.",
+      "serverModels": "Modelli collegati tramite {{server}}",
+      "serverInstructions": "Istruzioni di {{server}}",
+      "serverInstructionsDescription": "Tutti i modelli collegati tramite {{server}} leggono questo testo, dopo le istruzioni comuni.",
+      "modelInstructions": "Istruzioni per questo modello",
+      "modelInstructionsDescription": "Solo questo modello legge questo testo, dopo le istruzioni comuni e del server.",
+      "emptyHint": "Nessun modello collegato. Collegane uno dalla scheda oMLX od Ollama / llama.cpp.",
+      "contextSize": "Dimensione del contesto (K)",
+      "llamacppHint": "Avvia llama-server con --jinja perché gli strumenti funzionino. Dagli almeno 64K di contesto, ad esempio -c 65536, e inserisci quel valore qui sopra."
     }
   },
   "permissions": {

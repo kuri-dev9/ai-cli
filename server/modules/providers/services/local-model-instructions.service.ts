@@ -1,7 +1,7 @@
 /**
  * 로컬 모델이 대화마다 읽는 기본 지침.
  *
- * 범위는 넷이다. 모든 로컬 모델, oMLX 모델 전체, Ollama 모델 전체, 모델 하나.
+ * 범위는 모든 로컬 모델, 서버(oMLX·Ollama·llama.cpp)마다 그 모델 전체, 모델 하나다.
  * 앞의 셋은 앱이 파일로 두고 턴마다 시스템 지시문에 붙인다 — 나중에 연결하는
  * 모델도 따로 손대지 않고 따르게 된다. 모델 하나의 지침은 그 모델 집의
  * `CLAUDE.md` 그대로다. Claude Code 가 스스로 읽고, 모델이나 사용자가 직접 고친
@@ -17,7 +17,7 @@ import { claudeAccountService, type ClaudeAccount } from '@/modules/providers/se
 import { readClaudeLocalModel, type ClaudeLocalModel } from '@/modules/providers/services/claude-local-endpoint.service.js';
 import { AppError } from '@/shared/utils.js';
 
-const SHARED_SCOPES = ['all', 'omlx', 'ollama'] as const;
+const SHARED_SCOPES = ['all', 'omlx', 'ollama', 'llamacpp'] as const;
 
 /** 지침은 턴마다 읽힌다. 길수록 로컬 모델의 첫 답이 늦어지므로 넉넉하되 끝은 둔다. */
 const MAX_LENGTH = 20_000;

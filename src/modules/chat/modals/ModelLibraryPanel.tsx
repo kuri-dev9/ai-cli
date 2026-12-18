@@ -19,11 +19,10 @@ import type {
   ProviderModelsDefinition,
 } from '@/shared/types';
 
+// 화면에 내보이는 provider 만 고를 수 있다.
 const PROVIDERS: Array<{ id: LLMProvider; label: string }> = [
   { id: 'claude', label: 'Claude' },
   { id: 'codex', label: 'Codex' },
-  { id: 'cursor', label: 'Cursor' },
-  { id: 'opencode', label: 'OpenCode' },
 ];
 
 type ModelLibraryPanelProps = {

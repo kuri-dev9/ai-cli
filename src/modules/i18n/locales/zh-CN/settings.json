@@ -438,14 +438,20 @@
       "renameFailed": "无法更改名称。",
       "nameHint": "留空则显示模型名称。",
       "instructions": "默认指令",
-      "instructionsDescription": "本地模型在每次对话中都会先读取这段内容。保存后从下一条消息开始生效。每个模型会同时收到全部模型、所属服务器和自身的指令。",
-      "instructionsScope": "适用范围",
-      "scopeAll": "所有本地模型",
-      "scopeServer": "所有 {{server}} 模型",
+      "instructionsDescription": "所有已连接的本地模型在每次对话中都会先读取这段内容。保存后从下一条消息开始生效。服务器和模型指令附加在其后。",
       "instructionsPlaceholder": "例如：用中文回答。开始之前先简短说明要做什么。",
       "instructionsSaved": "已保存。",
       "instructionsFailed": "无法加载或保存指令。",
-      "instructionsChanged": "指令已在别处更改，因此未保存。再次保存将替换为你现在的内容。"
+      "instructionsChanged": "指令已在别处更改，因此未保存。再次保存将替换为你现在的内容。",
+      "serverDescription": "查找 {{server}} 提供的模型并连接到 Claude Code。",
+      "serverModels": "通过 {{server}} 连接的模型",
+      "serverInstructions": "{{server}} 指令",
+      "serverInstructionsDescription": "通过 {{server}} 连接的所有模型都会读取，附加在通用指令之后。",
+      "modelInstructions": "此模型的指令",
+      "modelInstructionsDescription": "只有此模型会读取，附加在通用指令和服务器指令之后。",
+      "emptyHint": "还没有连接的模型。请在 oMLX 或 Ollama / llama.cpp 标签页中连接。",
+      "contextSize": "上下文大小 (K)",
+      "llamacppHint": "llama-server 需要加上 --jinja 启动才能使用工具。上下文请设为 64K 以上（例如 -c 65536），并在上方填写该值。"
     }
   },
   "permissions": {

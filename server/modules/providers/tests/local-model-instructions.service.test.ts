@@ -39,7 +39,7 @@ async function withService(run: (context: {
 test('모델 지침은 그 집의 CLAUDE.md 이고, 로그인 계정은 대상이 아니다', async () => {
   await withService(async ({ service, omlxHome }) => {
     await writeFile(path.join(omlxHome, 'CLAUDE.md'), '직접 쓴 글\n');
-    assert.deepEqual(service.readAll(), { all: '', omlx: '', ollama: '', qwen: '직접 쓴 글', gemma: '' });
+    assert.deepEqual(service.readAll(), { all: '', omlx: '', ollama: '', llamacpp: '', qwen: '직접 쓴 글', gemma: '' });
 
     await service.write({ scope: 'qwen', text: '고친 글', previous: '직접 쓴 글' });
     assert.equal(await readFile(path.join(omlxHome, 'CLAUDE.md'), 'utf8'), '고친 글\n');

@@ -1351,7 +1351,7 @@ export type AgentProvider = LLMProvider;
 export type AgentSettingsTarget = AgentProvider | 'local';
 
 /** Local model servers the settings screen knows how to connect. */
-export type LocalServerKind = 'omlx' | 'ollama';
+export type LocalServerKind = 'omlx' | 'ollama' | 'llamacpp';
 
 /** A model on a local server that was connected as a Claude account; `contextWindow` is null when the server does not report it. */
 export type ClaudeLocalModel = {
@@ -1374,6 +1374,10 @@ export type ClaudeAccount = {
 
 /** One category of per-agent configuration in the agents settings tab (account, permissions, MCP servers or skills); use it to key which panel the tab renders. */
 export type AgentCategory = 'account' | 'permissions' | 'mcp' | 'skills';
+
+/** One tab of the local-model settings: the connected models, one per server to connect and tune its models, and the shared instructions. */
+export type LocalModelCategory = 'models' | LocalServerKind | 'instructions';
+
 
 /** How much Codex may do without asking, from prompting on every edit to bypassing permission checks entirely; persisted as the Codex agent's permission setting. */
 export type CodexPermissionMode = 'default' | 'acceptEdits' | 'bypassPermissions';

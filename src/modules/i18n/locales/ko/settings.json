@@ -604,14 +604,20 @@
       "renameFailed": "이름을 바꾸지 못했습니다.",
       "nameHint": "비워 두면 모델 이름으로 보입니다.",
       "instructions": "기본 지침",
-      "instructionsDescription": "로컬 모델이 대화마다 먼저 읽는 글입니다. 저장하면 다음에 보내는 글부터 따릅니다. 고른 모델에는 전체, 서버, 모델 지침이 함께 들어갑니다.",
-      "instructionsScope": "적용할 대상",
-      "scopeAll": "모든 로컬 모델",
-      "scopeServer": "{{server}} 모델 전체",
+      "instructionsDescription": "연결한 로컬 모델이 모두 대화마다 먼저 읽는 글입니다. 저장하면 다음에 보내는 글부터 따릅니다. 서버 지침과 모델 지침은 이 글 뒤에 붙습니다.",
       "instructionsPlaceholder": "예: 한국어로 답한다. 한자는 쓰지 않는다. 작업하기 전에 무엇을 할지 먼저 짧게 알린다.",
       "instructionsSaved": "저장했습니다.",
       "instructionsFailed": "기본 지침을 불러오거나 저장하지 못했습니다.",
-      "instructionsChanged": "그사이 다른 곳에서 지침이 바뀌어 저장하지 않았습니다. 다시 저장하면 지금 쓴 글로 바뀝니다."
+      "instructionsChanged": "그사이 다른 곳에서 지침이 바뀌어 저장하지 않았습니다. 다시 저장하면 지금 쓴 글로 바뀝니다.",
+      "serverDescription": "{{server}}에서 도는 모델을 찾아 Claude Code에 연결합니다.",
+      "serverModels": "{{server}}로 연결한 모델",
+      "serverInstructions": "{{server}} 지침",
+      "serverInstructionsDescription": "{{server}}로 연결한 모델이 모두 읽습니다. 전체 지침 뒤에 붙습니다.",
+      "modelInstructions": "이 모델의 지침",
+      "modelInstructionsDescription": "이 모델만 읽습니다. 전체 지침과 서버 지침 뒤에 붙습니다.",
+      "emptyHint": "아직 연결한 모델이 없습니다. oMLX, Ollama, llama.cpp 탭에서 연결해 주세요.",
+      "contextSize": "컨텍스트 크기 (K)",
+      "llamacppHint": "llama-server 는 --jinja 를 붙여 띄워야 도구를 쓸 수 있습니다. 컨텍스트는 -c 65536 처럼 64K 이상으로 두고, 그 값을 위에 넣어 주세요."
     }
   },
   "permissions": {

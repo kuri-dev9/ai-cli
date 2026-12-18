@@ -604,14 +604,20 @@
       "renameFailed": "Could not change the name.",
       "nameHint": "Leave empty to show the model name.",
       "instructions": "Default instructions",
-      "instructionsDescription": "Local models read this first in every conversation. Saved changes apply from your next message. A model gets the instructions for all models, for its server and its own together.",
-      "instructionsScope": "Applies to",
-      "scopeAll": "All local models",
-      "scopeServer": "All {{server}} models",
+      "instructionsDescription": "Every connected local model reads this first in each conversation. Saved text applies from your next message. Server and model instructions come after it.",
       "instructionsPlaceholder": "Example: Answer in English. Say briefly what you are going to do before you start.",
       "instructionsSaved": "Saved.",
       "instructionsFailed": "Could not load or save the instructions.",
-      "instructionsChanged": "The instructions were changed elsewhere, so nothing was saved. Save again to replace them with your text."
+      "instructionsChanged": "The instructions were changed elsewhere, so nothing was saved. Save again to replace them with your text.",
+      "serverDescription": "Find the models {{server}} serves and connect them to Claude Code.",
+      "serverModels": "Models connected through {{server}}",
+      "serverInstructions": "{{server}} instructions",
+      "serverInstructionsDescription": "Every model connected through {{server}} reads this, after the shared instructions.",
+      "modelInstructions": "Instructions for this model",
+      "modelInstructionsDescription": "Only this model reads this, after the shared and server instructions.",
+      "emptyHint": "No models connected yet. Connect one from the oMLX or Ollama / llama.cpp tab.",
+      "contextSize": "Context size (K)",
+      "llamacppHint": "Start llama-server with --jinja so tools work. Give it 64K or more of context, such as -c 65536, and enter that size above."
     }
   },
   "permissions": {

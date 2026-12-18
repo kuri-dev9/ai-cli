@@ -172,6 +172,9 @@ export function buildPastedFileName(text: string): string {
   return `pasted-${text.split('\n').length}-lines.txt`;
 }
 
+/** 턴이 끝나거나 시작된 뒤 대기열을 다시 확인하는 시점들. 서버가 꺼내 가는 데 걸리는 틈을 덮는다. */
+const QUEUE_SETTLE_RECHECK_DELAYS_MS = [0, 600, 1_500];
+
 const restoreQueuedDrafts = (sessionKey: string): QueuedDraft[] =>
   // 브라우저 File 객체는 이 컴포저에서만 살아 있다. 업로드된 기술자만 되살아나고,
   // 그것만으로도 다른 기기에서 큐를 이어받아 보낼 수 있다.
@@ -1117,33 +1120,63 @@ export function useChatComposerState({
 
   // The VPS dispatcher owns sending. While cards are visible, periodically
   // reconcile only their removal so the UI notices what the server has claimed.
+  //
+  // 서버는 앞선 턴이 끝나는 바로 그 순간 다음 대기 글을 꺼내 보낸다. 5초 주기만
+  // 기다리면 이미 보낸 글의 카드가 "완료되면 전송됩니다"로 몇 초씩 남아 헷갈린다.
+  // 그래서 턴이 끝나거나 새로 시작될 때(isLoading 이 바뀔 때) 곧바로, 그리고 서버가
+  // 꺼내 갈 틈을 두고 몇 번 더 확인한다. 주기 확인은 놓친 경우를 위한 안전망이다.
+  const hasQueuedDrafts = queuedDrafts.length > 0;
+  const queuedDraftCountRef = useRef(queuedDrafts.length);
+  queuedDraftCountRef.current = queuedDrafts.length;
+  const reconcileQueuedDrafts = useCallback(async (isCancelled: () => boolean) => {
+    if (!sessionKey) {
+      return;
+    }
+    await hydrateChatDrafts();
+    if (isCancelled()) {
+      return;
+    }
+
+    const pending = readQueuedMessages(sessionKey);
+    if (pending.length >= queuedDraftCountRef.current) {
+      return;
+    }
+
+    // 서버는 큐를 앞에서부터 꺼내간다. 줄어든 만큼을 앞에서 덜어내면 남은
+    // 카드들이 브라우저 File 객체를 그대로 유지한 채 순서도 지킨다.
+    queuedDraftSessionRef.current = sessionKey;
+    setQueuedDrafts((previous) => previous.slice(Math.max(0, previous.length - pending.length)));
+  }, [sessionKey]);
+
   useEffect(() => {
-    if (!sessionKey || queuedDrafts.length === 0) {
+    if (!sessionKey || !hasQueuedDrafts) {
       return;
     }
     let cancelled = false;
-    const reconcile = async () => {
-      await hydrateChatDrafts();
-      if (cancelled) {
-        return;
-      }
-
-      const pending = readQueuedMessages(sessionKey);
-      if (pending.length >= queuedDrafts.length) {
-        return;
-      }
-
-      // 서버는 큐를 앞에서부터 꺼내간다. 줄어든 만큼을 앞에서 덜어내면 남은
-      // 카드들이 브라우저 File 객체를 그대로 유지한 채 순서도 지킨다.
-      queuedDraftSessionRef.current = sessionKey;
-      setQueuedDrafts((previous) => previous.slice(previous.length - pending.length));
-    };
-    const timer = setInterval(() => void reconcile(), 5_000);
+    const timer = setInterval(() => void reconcileQueuedDrafts(() => cancelled), 5_000);
     return () => {
       cancelled = true;
       clearInterval(timer);
     };
-  }, [queuedDrafts, sessionKey]);
+  }, [hasQueuedDrafts, reconcileQueuedDrafts, sessionKey]);
+
+  const previousIsLoadingRef = useRef(isLoading);
+  useEffect(() => {
+    const changed = previousIsLoadingRef.current !== isLoading;
+    previousIsLoadingRef.current = isLoading;
+    if (!changed || !sessionKey || queuedDraftCountRef.current === 0) {
+      return;
+    }
+    let cancelled = false;
+    const timers = QUEUE_SETTLE_RECHECK_DELAYS_MS.map((delay) => setTimeout(
+      () => void reconcileQueuedDrafts(() => cancelled),
+      delay,
+    ));
+    return () => {
+      cancelled = true;
+      timers.forEach(clearTimeout);
+    };
+  }, [isLoading, reconcileQueuedDrafts, sessionKey]);
 
   /** 대기 중인 한 건을 입력창으로 되가져온다. 큐에서는 빠진다. */
   const editQueuedDraft = useCallback((index: number) => {

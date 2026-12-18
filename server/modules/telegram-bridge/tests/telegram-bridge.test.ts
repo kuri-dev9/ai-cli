@@ -19,6 +19,12 @@ import {
   truncateForTelegram,
 } from '@/modules/telegram-bridge/index.js';
 import {
+  notifyTelegramRoundFinished,
+  rememberTelegramRoomPost,
+  startTelegramBridge,
+} from '@/modules/telegram-bridge/services/telegram-bridge.service.js';
+import type { TelegramClient } from '@/modules/telegram-bridge/services/telegram-client.service.js';
+import {
   handleTelegramButton,
   resolveRoomLeaderSessionId,
 } from '@/modules/telegram-bridge/services/telegram-commands.service.js';
@@ -320,8 +326,11 @@ test('룸이 가장 최근이면 /watch 는 마지막에 말한 참가자가 아
 
     await handleTelegramCommand('/watch 1', { userId, runtime });
     assert.equal(readBridgeState(userId).watchedSessionId, SESSION_ID);
-    await handleTelegramCommand('방장에게', { userId, runtime });
-    assert.deepEqual(runs.map((run) => run.command), ['방장에게']);
+    // 룸에 속한 대화로 보낸 글은 그 세션 하나가 아니라 룸에 올라가 룸 화면에 보인다.
+    const reply = await handleTelegramCommand('방장에게', { userId, runtime });
+    assert.match(replyText(reply), /방 "Bridge session"에 올렸습니다/);
+    const posted = roomsDb.listMessages('room-1').filter((row) => row.speaker === 'user');
+    assert.deepEqual(posted.map((row) => row.text), ['방장에게']);
 
     // 방장을 다른 참가자에게 넘겼으면 그 참가자다.
     roomsDb.setLeader('room-1', 'member');
@@ -395,4 +404,45 @@ test('긴 메시지는 텔레그램 한도에 맞춰 잘린다', () => {
 
   assert.ok(truncated.length <= 4_096);
   assert.match(truncated, /잘림/);
+});
+
+test('텔레그램에서 룸에 올린 글은 라운드가 끝나면 참가자들의 답을 폰으로 돌려준다', async () => {
+  await withIsolatedDatabase(async ({ projectPath }) => {
+    roomsDb.createRoom(
+      { roomId: 'room-1', hostSessionId: SESSION_ID, projectPath, permissionMode: 'ask', maxAutoTurns: 3 },
+      [{
+        participant_id: 'kay', session_id: SESSION_ID, provider: 'claude', model: null, claude_account_id: null,
+        display_name: '케이', role_name: '', role_prompt: '', persona: '', status: 'active', position: 0,
+      }],
+    );
+    const sent: string[] = [];
+    const bridge = startTelegramBridge({
+      botToken: 'token',
+      allowedChatIds: [1],
+      runtime: createRuntime([]),
+      client: {
+        getUpdates: (_offset: number, signal?: AbortSignal) => new Promise((resolve) => {
+          signal?.addEventListener('abort', () => resolve([]), { once: true });
+        }),
+        sendMessage: async (_chatId: number, text: string) => { sent.push(text); },
+      } as unknown as TelegramClient,
+    });
+    try {
+      const posted = roomsDb.insertMessage({ roomId: 'room-1', speaker: 'user', text: '장애 넣어줘', status: 'complete', sessionId: null });
+      rememberTelegramRoomPost('room-1', posted.id);
+      roomsDb.insertMessage({ roomId: 'room-1', speaker: 'kay', text: '전체 글', finalText: '장애 2개를 넣었어요.', status: 'complete', sessionId: SESSION_ID });
+
+      notifyTelegramRoundFinished('room-1');
+      await new Promise((resolve) => { setTimeout(resolve, 20); });
+      // 방의 "라운드 끝" 알림을 꺼 두었어도 폰에서 말을 걸었으면 답을 보낸다.
+      assert.deepEqual(sent, ['🏁 방 "Bridge session" 라운드가 끝났습니다.', '💬 케이\n장애 2개를 넣었어요.']);
+
+      // 한 번 돌려준 뒤에는 다음 라운드(웹에서 시작한 것)에 끼지 않는다.
+      notifyTelegramRoundFinished('room-1');
+      await new Promise((resolve) => { setTimeout(resolve, 20); });
+      assert.equal(sent.length, 2);
+    } finally {
+      bridge.stop();
+    }
+  });
 });

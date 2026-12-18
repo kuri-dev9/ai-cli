@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 
-import type { AgentCategory, AgentContextByProvider, AgentProvider, AgentSettingsProject, AgentSettingsTarget, ClaudePermissionsState, CodexPermissionMode, CursorPermissionsState, ProviderAuthStatus } from '@/shared/types';
+import type { AgentCategory, LocalModelCategory, AgentContextByProvider, AgentProvider, AgentSettingsProject, AgentSettingsTarget, ClaudePermissionsState, CodexPermissionMode, CursorPermissionsState, ProviderAuthStatus } from '@/shared/types';
 import AgentCategoryContentSection from '@/modules/settings/tabs/agents-settings/sections/AgentCategoryContentSection';
 import AgentCategoryTabsSection from '@/modules/settings/tabs/agents-settings/sections/AgentCategoryTabsSection';
 import AgentSelectorSection from '@/modules/settings/tabs/agents-settings/sections/AgentSelectorSection';
@@ -35,7 +36,17 @@ export default function AgentsSettingsTab({
   projects,
 }: AgentsSettingsTabProps) {
   const [selectedAgent, setSelectedAgent] = useState<AgentSettingsTarget>('claude');
+  const { t } = useTranslation('settings');
   const [selectedCategory, setSelectedCategory] = useState<AgentCategory>('account');
+  // 로컬 모델의 탭. 다른 에이전트를 보고 돌아와도 보던 탭이 남는다.
+  const [localCategory, setLocalCategory] = useState<LocalModelCategory>('models');
+  const localTabs = useMemo<{ id: LocalModelCategory; label: string }[]>(() => [
+    { id: 'models', label: t('agents.localModels.connected') },
+    { id: 'omlx', label: 'oMLX' },
+    { id: 'ollama', label: 'Ollama' },
+    { id: 'llamacpp', label: 'llama.cpp' },
+    { id: 'instructions', label: t('agents.localModels.instructions') },
+  ], [t]);
   const visibleCategories = useMemo<AgentCategory[]>(() => (
     // Claude·Codex 스킬은 설정의 '스킬' 탭에서 함께 관리하고, opencode 는 올릴 자리가 없다.
     selectedAgent === 'cursor'
@@ -79,6 +90,16 @@ export default function AgentsSettingsTab({
     providerAuthStatus.opencode,
   ]);
 
+  const categoryTabs = useMemo(() => visibleCategories.map((category) => ({
+    id: category,
+    label: {
+      account: t('tabs.account'),
+      permissions: t('tabs.permissions'),
+      mcp: t('tabs.mcpServers'),
+      skills: t('tabs.skills'),
+    }[category],
+  })), [t, visibleCategories]);
+
   useEffect(() => {
     if (!visibleCategories.includes(selectedCategory)) {
       setSelectedCategory(visibleCategories[0] ?? 'account');
@@ -96,17 +117,15 @@ export default function AgentsSettingsTab({
       />
 
       {selectedAgent === 'local' ? (
-        <div className="min-w-0 flex-1 overflow-y-auto overflow-x-hidden p-3 md:p-4">
-          <LocalModelsContent />
+        <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
+          <AgentCategoryTabsSection tabs={localTabs} selected={localCategory} onSelect={setLocalCategory} />
+          <div className="min-w-0 flex-1 overflow-y-auto overflow-x-hidden p-3 md:p-4">
+            <LocalModelsContent category={localCategory} />
+          </div>
         </div>
       ) : (
       <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
-        <AgentCategoryTabsSection
-          categories={visibleCategories}
-          selectedAgent={selectedAgent}
-          selectedCategory={selectedCategory}
-          onSelectCategory={setSelectedCategory}
-        />
+        <AgentCategoryTabsSection tabs={categoryTabs} selected={selectedCategory} onSelect={setSelectedCategory} />
 
         <AgentCategoryContentSection
           selectedAgent={selectedAgent}

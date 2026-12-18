@@ -19,12 +19,14 @@ import { claudeAccountService, type ClaudeAccount } from '@/modules/providers/se
 import type { SessionLocalModel } from '@/shared/types.js';
 import { AppError } from '@/shared/utils.js';
 
-export type LocalServerKind = 'omlx' | 'ollama';
+export type LocalServerKind = 'omlx' | 'ollama' | 'llamacpp';
 
 /** `homePrefix` 는 집 이름 앞에 붙는다. `local-` 은 Ollama 만 있던 때부터 쓰던 이름이다. */
 const LOCAL_SERVERS: Record<LocalServerKind, { name: string; baseUrl: string; homePrefix: string }> = {
   omlx: { name: 'oMLX', baseUrl: 'http://127.0.0.1:8000', homePrefix: 'omlx-' },
   ollama: { name: 'Ollama', baseUrl: 'http://127.0.0.1:11434', homePrefix: 'local-' },
+  // llama.cpp 의 llama-server. Ollama 를 쓸 수 없는 서버(예: CentOS 7)에서 쓴다.
+  llamacpp: { name: 'llama.cpp', baseUrl: 'http://127.0.0.1:8080', homePrefix: 'llamacpp-' },
 };
 
 /** 계정으로 등록된 로컬 모델 하나. API 키는 담지 않는다 — 화면으로 나가는 값이다. */
@@ -49,7 +51,26 @@ type ClaudeLocalEndpointDependencies = {
   homesDir: string;
 };
 
-const readServerKind = (value: unknown): LocalServerKind => (value === 'omlx' ? 'omlx' : 'ollama');
+const readServerKind = (value: unknown): LocalServerKind => (
+  typeof value === 'string' && Object.hasOwn(LOCAL_SERVERS, value) ? value as LocalServerKind : 'ollama'
+);
+
+/** 모델 집 이름의 앞머리로 어느 서버인지 안다. 앞머리가 없던 옛 집은 Ollama 다. */
+const serverOfHome = (configDir: string): LocalServerKind => {
+  const name = path.basename(configDir);
+  const kind = (Object.keys(LOCAL_SERVERS) as LocalServerKind[])
+    .find((candidate) => name.startsWith(LOCAL_SERVERS[candidate].homePrefix));
+  return kind ?? 'ollama';
+};
+
+/**
+ * llama-server 가 실제로 쓰는 컨텍스트 크기(`-c`). `/v1/models` 에는 학습 때 크기만 있어
+ * `/props` 를 따로 읽는다. 읽지 못하면 null 이고 화면에서 직접 넣는다.
+ */
+const readLlamaCppContext = (payload: unknown): number | null => {
+  const props = payload as { n_ctx?: unknown; default_generation_settings?: { n_ctx?: unknown } } | null;
+  return readPositiveInteger(props?.default_generation_settings?.n_ctx ?? props?.n_ctx);
+};
 
 const readApiKey = (value: unknown): string => (typeof value === 'string' ? value.trim() : '');
 
@@ -162,7 +183,7 @@ export function readClaudeLocalModel(
     const baseUrl = env?.ANTHROPIC_BASE_URL;
     if (typeof model !== 'string' || typeof baseUrl !== 'string') return null;
     return {
-      server: path.basename(configDir).startsWith(LOCAL_SERVERS.omlx.homePrefix) ? 'omlx' : 'ollama',
+      server: serverOfHome(configDir),
       baseUrl,
       model,
       contextWindow: readPositiveInteger(env?.CLAUDE_CODE_MAX_CONTEXT_TOKENS),
@@ -228,12 +249,13 @@ export function createClaudeLocalEndpointService(
   } = dependencies;
 
   return {
-    /** OpenAI 호환 `/v1/models` 로 설치된 모델을 읽는다 (oMLX·Ollama 공통). */
+    /** OpenAI 호환 `/v1/models` 로 설치된 모델을 읽는다 (oMLX·Ollama·llama.cpp 공통). */
     async listModels(input: { server?: unknown; baseUrl?: unknown; apiKey?: unknown }): Promise<{
       baseUrl: string;
       models: LocalModelOption[];
     }> {
-      const baseUrl = normalizeBaseUrl(input.baseUrl, readServerKind(input.server));
+      const server = readServerKind(input.server);
+      const baseUrl = normalizeBaseUrl(input.baseUrl, server);
       let payload: unknown;
       try {
         payload = await fetchJson(`${baseUrl}/v1/models`, readApiKey(input.apiKey));
@@ -249,6 +271,11 @@ export function createClaudeLocalEndpointService(
       const models = Array.isArray(data)
         ? data.map(readModelOption).filter((option): option is LocalModelOption => option !== null)
         : [];
+      if (server === 'llamacpp' && models.some((option) => option.contextWindow === null)) {
+        const contextWindow = await fetchJson(`${baseUrl}/props`, readApiKey(input.apiKey))
+          .then(readLlamaCppContext, () => null);
+        return { baseUrl, models: models.map((option) => ({ ...option, contextWindow: option.contextWindow ?? contextWindow })) };
+      }
       return { baseUrl, models };
     },
 

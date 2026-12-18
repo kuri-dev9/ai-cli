@@ -7,7 +7,7 @@ import {
   sessionsDb,
 } from '@/modules/database/index.js';
 import { providerAuthService, sessionsService } from '@/modules/providers/index.js';
-import { isSessionHandedToTelegram } from '@/modules/telegram-bridge/services/telegram-bridge.service.js';
+import { isSessionHandedToTelegram, rememberTelegramRoomPost } from '@/modules/telegram-bridge/services/telegram-bridge.service.js';
 import { chatRunRegistry, runDetachedChatTurn } from '@/modules/websocket/index.js';
 import type { ProviderRuntimeGateway } from '@/modules/websocket/index.js';
 import type { ChatAttachmentDescriptor } from '@/shared/image-attachments.js';
@@ -602,7 +602,17 @@ async function abortRunningTurn(runtime: ProviderRuntimeGateway, sessionId: stri
   return true;
 }
 
-/** 구독 중인 세션에 한 턴을 밀어넣는다. */
+/** 이 세션이 방장이거나 참가자인 룸. 룸이 아니면 null. */
+function findRoomOfSession(sessionId: string) {
+  const hosted = roomsDb.getRoomByHostSession(sessionId);
+  if (hosted) {
+    return hosted;
+  }
+  const participant = roomsDb.getParticipantBySession(sessionId);
+  return participant ? roomsDb.getRoom(participant.room_id) : null;
+}
+
+/** 구독 중인 세션에 한 턴을 밀어넣는다. 룸에 속한 세션이면 룸에 올린다. */
 async function sendPrompt(
   text: string,
   context: CommandContext,
@@ -630,6 +640,22 @@ async function sendPrompt(
   }
 
   const prompt = text || describeAttachedFiles(files);
+
+  // 룸에 속한 대화면 그 세션 하나에 보내지 않고 룸에 올린다. 화면에서 룸에 쓴 글과
+  // 같은 길이라 룸 타임라인에 남고, 이름을 부른 참가자가 받는다. 예약 메시지도 이렇게 한다.
+  const room = findRoomOfSession(watchedSessionId);
+  if (room) {
+    // rooms 모듈은 이 모듈을 거꾸로 불러 쓴다(라운드 끝 알림). 순환을 피하려고 쓸 때 읽는다.
+    const { roomsService } = await import('@/modules/rooms/index.js');
+    const { message } = roomsService.postUserMessage(
+      room.room_id,
+      { content: prompt, attachments },
+      context.userId,
+    );
+    rememberTelegramRoomPost(room.room_id, message.id);
+    const roomLabel = sessionsDb.getSessionById(room.host_session_id)?.custom_name || '룸';
+    return `🗣 방 "${roomLabel}"에 올렸습니다. 라운드가 끝나면 답을 보내 드립니다.`;
+  }
 
   // 작업 중이면 거절하지 않고 줄을 세운다. 브라우저에서 실행 중인 턴 뒤에
   // 메시지를 넣는 것과 같은 길을 쓰므로, 디스패처가 턴이 끝나는 즉시 보낸다.
