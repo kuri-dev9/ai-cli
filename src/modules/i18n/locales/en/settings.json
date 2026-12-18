@@ -124,7 +124,8 @@
     "browser": "Browser",
     "notifications": "Notifications",
     "telegram": "Telegram",
-    "plugins": "Plugins"
+    "plugins": "Plugins",
+    "update": "Update"
   },
   "notifications": {
     "title": "Notifications",
@@ -1133,5 +1134,39 @@
       "who": "Which AI uses it",
       "close": "Close"
     }
+  },
+  "update": {
+    "versions": "Versions",
+    "description": "Compare the version you are running with the latest one in the repository (GitHub main).",
+    "screenVersion": "Screen version",
+    "screenVersionHint": "Version of the UI this browser loaded",
+    "runningVersion": "Running server",
+    "runningVersionHint": "Version of the server process running now",
+    "installedVersion": "Installed version",
+    "installedVersionHint": "Version downloaded into the server folder",
+    "latestVersion": "Latest in repository",
+    "latestVersionHint": "Version pushed to GitHub main",
+    "checkedAt": "Last checked {{time}}",
+    "checkNow": "Check again",
+    "unsupported": "Not installed with git, so the repository version cannot be checked.",
+    "checkFailed": "Could not check the repository: {{error}}",
+    "restartNeeded": "v{{version}} is downloaded but the server still runs the old version. Restart to apply it.",
+    "restartNow": "Restart server",
+    "newVersion": "New version",
+    "recommend": "A new version v{{version}} is available. We recommend updating.",
+    "recommendHint": "{{count}} commits to pull. Restart the server after updating to apply them.",
+    "skipped": "You skipped v{{version}}.",
+    "skippedHint": "This version will not be announced. You will be notified again when a newer one comes out.",
+    "skip": "Skip this version",
+    "unskip": "Notify me again",
+    "updateNow": "Update now",
+    "updating": "Updating…",
+    "updated": "Update downloaded. Restart the server to apply it.",
+    "failed": "Update failed.",
+    "restartFailed": "Could not restart the server.",
+    "restarting": "Restarting the server. The page will reload when it is back.",
+    "restartManually": "Run ./ac.sh restart in the server folder.",
+    "changes": "What's new",
+    "upToDate": "You are on the latest version."
   }
 }

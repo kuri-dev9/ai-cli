@@ -9,6 +9,7 @@ import {
   CommandResultModal,
   MessageComponent,
   ProjectRootProvider,
+  QuoteSelectionMenu,
   SESSION_SETTINGS_SLOT_ID,
   createCachedDiffCalculator,
   grantClaudeToolPermission,
@@ -17,6 +18,7 @@ import {
   resolveScrolledUpAfterScroll,
   useChatComposerState,
   useChatProviderState,
+  useQuoteActions,
   useScheduledMessages,
 } from '@/modules/chat';
 import type { ScrollSample } from '@/modules/chat';
@@ -488,6 +490,13 @@ export function RoomInterface({
     setIsUserScrolledUp: noop,
     setPendingPermissionRequests: ignorePermissionRequests,
     submitOverride: submitToRoom,
+  });
+
+  // 참가자 답에서 고른 글을 룸 입력창에 인용한다. 룸에는 "새 세션에 인용"을
+  // 두지 않으므로 newSession 을 넘기지 않는다.
+  const { handleQuoteInReply } = useQuoteActions({
+    setInput: composer.setInput,
+    textareaRef: composer.textareaRef,
   });
 
   /*
@@ -1391,6 +1400,7 @@ export function RoomInterface({
           </ProjectRootProvider>
         </div>
       </div>
+      <QuoteSelectionMenu containerRef={scrollRef} onQuoteInReply={handleQuoteInReply} />
 
       {/* 타임라인 바닥 위에 뜨는 "맨 아래로" 버튼. 높이 0 칸에 걸어 두어 레이아웃을 밀지 않는다. */}
       <div className="relative h-0">

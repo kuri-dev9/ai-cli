@@ -1094,7 +1094,8 @@ Generate the commit message:`;
       await queryClaudeSDK(prompt, {
         cwd: projectPath,
         permissionMode: 'bypassPermissions',
-        model: 'sonnet'
+        model: 'sonnet',
+        unattended: true, // 지켜보는 사람이 없어 MCP 서버의 입력 요청에 답할 수 없다
       }, writer);
     } else if (provider === 'cursor') {
       await spawnCursor(prompt, {

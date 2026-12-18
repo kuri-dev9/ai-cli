@@ -37,7 +37,9 @@
     "showRecentOnly": "최근 세션만 보기",
     "settings": "세션 설정",
     "nameLabel": "이름",
-    "awaitingAnswer": "답변 대기"
+    "awaitingAnswer": "답변 대기",
+    "expandForks": "{{session}}의 포크 펼치기",
+    "collapseForks": "{{session}}의 포크 접기"
   },
   "tooltips": {
     "viewEnvironments": "환경 보기",
@@ -280,5 +282,11 @@
     "question": "질문에 답해 주세요",
     "permission": "승인이 필요합니다",
     "body": "답변을 기다리는 대화가 있습니다"
+  },
+  "pinned": {
+    "title": "고정",
+    "pin": "대화 고정",
+    "unpin": "고정 해제",
+    "error": "고정한 대화를 불러오거나 저장하지 못했습니다."
   }
 }

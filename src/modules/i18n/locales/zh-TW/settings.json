@@ -104,7 +104,8 @@
     "tasks": "任務",
     "computer": "電腦使用",
     "notifications": "通知",
-    "plugins": "外掛"
+    "plugins": "外掛",
+    "update": "更新"
   },
   "notifications": {
     "title": "通知",
@@ -661,5 +662,39 @@
       "who": "使用的 AI",
       "close": "關閉"
     }
+  },
+  "update": {
+    "versions": "版本",
+    "description": "比較目前使用的版本與儲存庫（GitHub main）中的最新版本。",
+    "screenVersion": "介面版本",
+    "screenVersionHint": "此瀏覽器載入的介面版本",
+    "runningVersion": "執行中的伺服器",
+    "runningVersionHint": "目前執行的伺服器程序版本",
+    "installedVersion": "已安裝版本",
+    "installedVersionHint": "已下載到伺服器資料夾的版本",
+    "latestVersion": "儲存庫最新版本",
+    "latestVersionHint": "發佈到 GitHub main 的版本",
+    "checkedAt": "上次檢查 {{time}}",
+    "checkNow": "重新檢查",
+    "unsupported": "未透過 git 安裝，無法檢查儲存庫版本。",
+    "checkFailed": "無法檢查儲存庫：{{error}}",
+    "restartNeeded": "已下載 v{{version}}，但伺服器仍在執行舊版本。重新啟動後生效。",
+    "restartNow": "重新啟動伺服器",
+    "newVersion": "新版本",
+    "recommend": "有新版本 v{{version}}，建議更新。",
+    "recommendHint": "需拉取 {{count}} 個提交。更新後重新啟動伺服器即可生效。",
+    "skipped": "已略過 v{{version}}。",
+    "skippedHint": "不再提醒此版本。有更新的版本時會再次提醒。",
+    "skip": "略過此版本",
+    "unskip": "重新提醒",
+    "updateNow": "立即更新",
+    "updating": "正在更新…",
+    "updated": "更新已下載。重新啟動伺服器後生效。",
+    "failed": "更新失敗。",
+    "restartFailed": "無法重新啟動伺服器。",
+    "restarting": "正在重新啟動伺服器。恢復後頁面將自動重新整理。",
+    "restartManually": "請在伺服器資料夾中執行 ./ac.sh restart。",
+    "changes": "更新內容",
+    "upToDate": "已是最新版本。"
   }
 }

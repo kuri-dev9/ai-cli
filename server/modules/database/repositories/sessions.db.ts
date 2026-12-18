@@ -2,6 +2,7 @@ import { getConnection } from '@/modules/database/connection.js';
 import { projectsDb } from '@/modules/database/repositories/projects.db.js';
 import { DEFAULT_SESSION_AUTO_COMPACT_TOKENS } from '@/shared/auto-compact.js';
 import { normalizeProjectPath } from '@/shared/utils.js';
+import type { LLMProvider, SessionForkAncestor } from '@/shared/types.js';
 
 type SessionRow = {
   session_id: string;
@@ -18,10 +19,44 @@ type SessionRow = {
   claude_account_id: string | null;
   /** The app session this one was branched from; NULL unless it is a fork. */
   forked_from_session_id: string | null;
+  /** 사이드바에 고정한 시각(ISO). NULL 이면 고정하지 않았다. */
+  pinned_at: string | null;
   isArchived: number;
   created_at: string;
   updated_at: string;
 };
+
+/** 고정 목록 한 줄. 프로젝트가 지워졌으면 프로젝트 칸은 NULL 이다. */
+type PinnedSessionRow = SessionRow & {
+  project_id: string | null;
+  custom_project_name: string | null;
+};
+
+/**
+ * 같은 대화의 중복 행을 지우기 전에 그 행의 고정 시각을 읽는다.
+ *
+ * 감시기가 먼저 만든 행(provider id 로 된 행)을 앱 행으로 합칠 때 쓴다. 지워질 행에서
+ * 고정했던 대화가 합쳐진 뒤에 고정에서 빠지지 않도록, 남는 행이 그 값을 이어받는다.
+ */
+function readPinnedAtOfReplacedRow(replacedSessionId: string, keptSessionId: string): string | null {
+  if (replacedSessionId === keptSessionId) {
+    return null;
+  }
+  const row = getConnection()
+    .prepare('SELECT pinned_at FROM sessions WHERE session_id = ?')
+    .get(replacedSessionId) as { pinned_at: string | null } | undefined;
+  return row?.pinned_at ?? null;
+}
+
+/** 남는 행이 아직 고정되지 않았을 때만 지워진 행의 고정 시각을 옮긴다. */
+function carryPinnedAt(keptSessionId: string, pinnedAt: string | null): void {
+  if (!pinnedAt) {
+    return;
+  }
+  getConnection()
+    .prepare('UPDATE sessions SET pinned_at = COALESCE(pinned_at, ?) WHERE session_id = ?')
+    .run(pinnedAt, keptSessionId);
+}
 
 /**
  * 폴더 목록을 "그 폴더와 그 아래가 아닌 세션" 조건으로 바꾼다.
@@ -59,7 +94,7 @@ type RecentSessionsPage = {
 };
 
 const SESSION_ROW_COLUMNS =
-  'session_id, provider, provider_session_id, project_path, jsonl_path, custom_name, model, effort, claude_account_id, forked_from_session_id, isArchived, created_at, updated_at';
+  'session_id, provider, provider_session_id, project_path, jsonl_path, custom_name, model, effort, claude_account_id, forked_from_session_id, pinned_at, isArchived, created_at, updated_at';
 
 const SQLITE_UTC_TIMESTAMP_REGEX = /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/;
 
@@ -256,11 +291,13 @@ export const sessionsDb = {
     // id is the provider-native one, which is what this row claims, so replace
     // it rather than leaving two sidebar entries for one conversation.
     db.transaction(() => {
+      // 지울 행을 이미 고정해 두었다면 새 행이 그 고정을 이어받는다.
+      const replacedPinnedAt = readPinnedAtOfReplacedRow(input.providerSessionId, input.sessionId);
       db.prepare('DELETE FROM sessions WHERE session_id = ? AND session_id <> ?')
         .run(input.providerSessionId, input.sessionId);
       db.prepare(
-        `INSERT INTO sessions (session_id, provider, provider_session_id, custom_name, project_path, jsonl_path, model, effort, forked_from_session_id, auto_compact_tokens, isArchived, created_at, updated_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)`
+        `INSERT INTO sessions (session_id, provider, provider_session_id, custom_name, project_path, jsonl_path, model, effort, forked_from_session_id, auto_compact_tokens, pinned_at, isArchived, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)`
       ).run(
         input.sessionId,
         input.provider,
@@ -272,6 +309,7 @@ export const sessionsDb = {
         input.effort,
         input.forkedFromSessionId,
         DEFAULT_SESSION_AUTO_COMPACT_TOKENS,
+        replacedPinnedAt,
       );
     })();
 
@@ -307,9 +345,10 @@ export const sessionsDb = {
              provider_session_id = ?,
              jsonl_path = COALESCE(jsonl_path, ?),
              custom_name = COALESCE(custom_name, ?),
+             pinned_at = COALESCE(pinned_at, ?),
              updated_at = CURRENT_TIMESTAMP
            WHERE session_id = ?`
-        ).run(providerSessionId, duplicate.jsonl_path, duplicate.custom_name, sessionId);
+        ).run(providerSessionId, duplicate.jsonl_path, duplicate.custom_name, duplicate.pinned_at, sessionId);
         return;
       }
 
@@ -360,6 +399,7 @@ export const sessionsDb = {
         // The project is a foreign key of the session row.
         projectsDb.createProjectPath(projectPath);
       }
+      const replacedPinnedAt = readPinnedAtOfReplacedRow(input.providerSessionId, sessionId);
       db.prepare('DELETE FROM sessions WHERE session_id = ? AND session_id <> ?')
         .run(input.providerSessionId, sessionId);
       db.prepare(
@@ -370,6 +410,7 @@ export const sessionsDb = {
            updated_at = CURRENT_TIMESTAMP
          WHERE session_id = ?`
       ).run(input.providerSessionId, input.jsonlPath, projectPath, sessionId);
+      carryPinnedAt(sessionId, replacedPinnedAt);
     })();
   },
 
@@ -643,6 +684,74 @@ export const sessionsDb = {
       .get(provider, normalizedProjectPath) as SessionRow | undefined;
 
     return normalizeSessionRow(row) ?? null;
+  },
+
+  /**
+   * 한 대화의 포크 조상을 부모 쪽으로 거슬러 올라가며 모은다(자기 자신은 빼고).
+   *
+   * Projects 페이지와 WebSocket 요약이 페이지 밖의 부모까지 트리로 이어 그리는 데 쓴다.
+   * 보관됐거나 없는 부모, 프로젝트나 provider 가 다른 부모에서 멈춘다 — "다른 프로젝트로
+   * 옮기기"는 안에서 다른 프로젝트로의 포크라서 그 부모는 이 트리에 속하지 않는다.
+   * UNION 이 같은 행을 한 번만 넣으므로 메타데이터가 꼬여 순환이 있어도 끝난다.
+   */
+  getForkAncestors(sessionId: string): SessionForkAncestor[] {
+    const rows = getConnection().prepare(
+      `WITH RECURSIVE fork_ancestors AS (
+         SELECT * FROM sessions WHERE session_id = ? AND isArchived = 0
+         UNION
+         SELECT parent.* FROM sessions AS parent
+         JOIN fork_ancestors AS child
+           ON parent.session_id = child.forked_from_session_id
+          AND parent.project_path = child.project_path
+          AND parent.provider = child.provider
+         WHERE parent.isArchived = 0
+       )
+       SELECT ${SESSION_ROW_COLUMNS} FROM fork_ancestors WHERE session_id <> ?`
+    ).all(sessionId, sessionId) as SessionRow[];
+
+    return normalizeSessionRows(rows).map((row) => ({
+      id: row.session_id,
+      provider: row.provider as LLMProvider,
+      summary: row.custom_name || '',
+      lastActivity: row.updated_at ?? row.created_at,
+      forkedFromSessionId: row.forked_from_session_id,
+    }));
+  },
+
+  /**
+   * 고정 시각을 쓰거나(고정) 지운다(해제). 대화의 활동 시각(updated_at)은 건드리지
+   * 않아서 고정만으로 최근 목록 순서가 바뀌지 않는다. 바뀐 행이 있으면 true.
+   */
+  setSessionPinnedAt(sessionId: string, pinnedAt: string | null): boolean {
+    return getConnection()
+      .prepare('UPDATE sessions SET pinned_at = ? WHERE session_id = ?')
+      .run(pinnedAt, sessionId).changes > 0;
+  },
+
+  /**
+   * 사이드바에 보일 고정 대화를 최근에 고정한 것부터 돌려준다.
+   *
+   * 보관된 대화와 보관된 프로젝트의 대화는 뺀다. 고정 시각은 지우지 않으므로 되살리면
+   * 다시 고정 목록에 나타난다.
+   */
+  getPinnedSessions(): PinnedSessionRow[] {
+    const rows = getConnection()
+      .prepare(
+        `SELECT sessions.session_id, sessions.provider, sessions.provider_session_id, sessions.project_path,
+                sessions.jsonl_path, sessions.custom_name, sessions.model, sessions.effort,
+                sessions.claude_account_id, sessions.forked_from_session_id, sessions.pinned_at,
+                sessions.isArchived, sessions.created_at, sessions.updated_at,
+                projects.project_id, projects.custom_project_name
+         FROM sessions
+         LEFT JOIN projects ON projects.project_path = sessions.project_path
+         WHERE sessions.pinned_at IS NOT NULL
+           AND sessions.isArchived = 0
+           AND (projects.isArchived IS NULL OR projects.isArchived = 0)
+         ORDER BY sessions.pinned_at DESC, sessions.session_id DESC`
+      )
+      .all() as PinnedSessionRow[];
+
+    return rows.map((row) => ({ ...row, ...normalizeSessionRow(row as SessionRow) }));
   },
 
   getAllSessions(): SessionRow[] {

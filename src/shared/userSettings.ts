@@ -41,6 +41,8 @@ export type UserPreferences = {
   roomRolePresets: unknown;
   /** 답변 속 차트를 켤지와 빈도. 서버도 읽어 AI 안내를 정한다. */
   chartSettings: unknown;
+  /** 알리지 않기로 한 ai-cli 새 버전. 그보다 새 버전이 나오면 다시 알린다. */
+  skippedAppVersion: unknown;
   /** MCP 서버별로 알리지 않기로 한 버전. */
   skippedMcpVersions: unknown;
   /** MCP 서버 이름별로 사용자가 적은 설명. */
@@ -109,6 +111,8 @@ const LEGACY_STORAGE_KEYS: Record<UserPreferenceKey, string> = {
   roomRolePresets: '',
   // Unused: chart settings were introduced as a server-stored setting.
   chartSettings: '',
+  // Unused: the skipped app version was introduced as a server-stored setting.
+  skippedAppVersion: '',
   // Unused: skipped MCP versions were introduced as a server-stored setting.
   skippedMcpVersions: '',
   // Unused: MCP descriptions were introduced as a server-stored setting.

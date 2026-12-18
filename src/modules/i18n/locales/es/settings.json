@@ -122,7 +122,8 @@
     "tasks": "Tareas",
     "browser": "Navegador",
     "notifications": "Notificaciones",
-    "plugins": "Plugins"
+    "plugins": "Plugins",
+    "update": "Actualización"
   },
   "notifications": {
     "title": "Notificaciones",
@@ -752,5 +753,39 @@
       "who": "Qué IA la usa",
       "close": "Cerrar"
     }
+  },
+  "update": {
+    "versions": "Versiones",
+    "description": "Compara la versión en uso con la más reciente del repositorio (GitHub main).",
+    "screenVersion": "Versión de la interfaz",
+    "screenVersionHint": "Versión de la interfaz cargada en este navegador",
+    "runningVersion": "Servidor en ejecución",
+    "runningVersionHint": "Versión del proceso del servidor en ejecución",
+    "installedVersion": "Versión instalada",
+    "installedVersionHint": "Versión descargada en la carpeta del servidor",
+    "latestVersion": "Última en el repositorio",
+    "latestVersionHint": "Versión publicada en GitHub main",
+    "checkedAt": "Última comprobación {{time}}",
+    "checkNow": "Comprobar de nuevo",
+    "unsupported": "No se instaló con git, así que no se puede comprobar la versión del repositorio.",
+    "checkFailed": "No se pudo comprobar el repositorio: {{error}}",
+    "restartNeeded": "v{{version}} está descargada, pero el servidor sigue con la versión anterior. Reinícialo para aplicarla.",
+    "restartNow": "Reiniciar servidor",
+    "newVersion": "Nueva versión",
+    "recommend": "Hay una nueva versión v{{version}}. Recomendamos actualizar.",
+    "recommendHint": "{{count}} commits por descargar. Reinicia el servidor tras actualizar.",
+    "skipped": "Omitiste v{{version}}.",
+    "skippedHint": "No se avisará de esta versión. Te avisaremos cuando salga una más nueva.",
+    "skip": "Omitir esta versión",
+    "unskip": "Volver a avisar",
+    "updateNow": "Actualizar ahora",
+    "updating": "Actualizando…",
+    "updated": "Actualización descargada. Reinicia el servidor para aplicarla.",
+    "failed": "No se pudo actualizar.",
+    "restartFailed": "No se pudo reiniciar el servidor.",
+    "restarting": "Reiniciando el servidor. La página se recargará cuando vuelva.",
+    "restartManually": "Ejecuta ./ac.sh restart en la carpeta del servidor.",
+    "changes": "Novedades",
+    "upToDate": "Estás en la última versión."
   }
 }

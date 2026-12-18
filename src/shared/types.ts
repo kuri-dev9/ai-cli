@@ -106,6 +106,15 @@ export type ProjectSession = {
   __projectId?: string;
   /** 이 브라우저에서 잠겨 있으면 풀어야 할 잠금. 이때 서버는 이름만 준다. */
   lockKey?: string;
+  /** 사이드바에 고정한 대화인지(서버 요약 기준). 화면의 고정 상태는 고정 목록이 기준이다. */
+  isPinned?: boolean;
+  /** 갈라 낸 원래 대화의 앱 id. 포크가 아니면 없거나 null. */
+  forkedFromSessionId?: string | null;
+  /**
+   * 프로젝트 트리가 페이지 밖 부모까지 이어 그리도록 서버가 함께 주는 조상 대화.
+   * 같은 프로젝트·provider 의 보관 안 된 조상만 들어 있고, 페이지 개수에는 세지 않는다.
+   */
+  forkAncestors?: ProjectSession[];
   [key: string]: unknown;
 };
 
@@ -670,6 +679,29 @@ export type QueuedDraft = {
    */
   options?: QueuedSendOptions;
 };
+
+/**
+ * 실행 중인 턴에 끼워 넣었지만(steering) 에이전트가 아직 읽지 않은 대기 글. 컴포저가
+ * 메아리가 대화에 닿을 때까지 카드로 보여 준다. 서버가 턴에 넣었다고 확인하기 전에는
+ * `sending`, 그 뒤에는 `accepted`. 보낸 탭에만 있다. 받아 주지 않거나 읽지 않은 채 턴이
+ * 끝나면 `draft` 를 대기열 맨 앞으로 되돌린다.
+ */
+export type PendingSteer = {
+  /** 보낼 때 쓴 UUID. 기록 줄과 실시간 메아리도 이 id 를 단다. */
+  messageId: string;
+  /** 글을 넣은 턴의 세션. */
+  sessionKey: string;
+  /** 대기열에서 꺼낸 원래 글. 되돌릴 때 그대로 다시 넣는다. */
+  draft: QueuedDraft;
+  status: 'sending' | 'accepted';
+};
+
+/**
+ * 실시간 처리기가 컴포저에 알리는 끼워 넣은 글의 결과. `accepted`(서버가 턴에 넣음),
+ * `refused`(받을 턴이 없음 — 대기열로 되돌린다), `delivered`(에이전트가 읽어 메아리가
+ * 대화에 닿음). `delivered` 는 실시간 사용자 글마다 알리므로 컴포저가 제 id 와 맞춰 본다.
+ */
+export type SteerOutcome = 'accepted' | 'refused' | 'delivered';
 
 /** Viewport-relative placement box (right/bottom offsets plus max height and width) computed for a composer popover so the model and permission menus stay inside the window. */
 export type ComposerMenuAnchor = {
@@ -1342,7 +1374,7 @@ export type AgentContext = {
 };
 
 /** Identifier of a top-level section in the settings dialog; use it whenever a tab is stored, compared or requested so deep links, the sidebar and the command palette all agree on the same set of names. */
-export type SettingsMainTab = 'agents' | 'appearance' | 'git' | 'api' | 'voice' | 'usage' | 'tasks' | 'browser' | 'notifications' | 'telegram' | 'plugins' | 'skills';
+export type SettingsMainTab = 'agents' | 'appearance' | 'git' | 'api' | 'voice' | 'usage' | 'tasks' | 'browser' | 'notifications' | 'telegram' | 'plugins' | 'skills' | 'update';
 
 /** The coding-agent CLI a settings screen is configuring, aliasing LLMProvider so agent-scoped settings read as being about an agent rather than a chat model. */
 export type AgentProvider = LLMProvider;
@@ -1828,7 +1860,13 @@ export type ArchivedSessionListItem = {
 export type RecentConversationListItem = Pick<
   ArchivedSessionListItem,
   'sessionId' | 'provider' | 'localModel' | 'projectId' | 'projectDisplayName' | 'sessionTitle' | 'lastActivity'
->;
+> & Pick<ProjectSession, 'isPinned' | 'forkedFromSessionId'>;
+
+/**
+ * 고정 목록(`GET /api/providers/sessions/pinned`) 한 줄. 대화 탭의 "고정" 칸이 그대로
+ * 그리고, 프로젝트 트리는 페이지 밖의 고정 대화를 조상 정보로 제 부모 아래에 붙인다.
+ */
+export type PinnedConversationListItem = RecentConversationListItem & Pick<ProjectSession, 'forkAncestors'>;
 
 /**
  * The rename the sidebar currently has open, if any.
@@ -2142,6 +2180,35 @@ export type ChartSpec = {
   horizontal: boolean;
   /** false 면 계열이 너무 많아 색으로 구분되지 않으므로 표로만 보인다. */
   drawable: boolean;
+};
+
+// ---------------------------
+
+//----------------- APP UPDATE ------------
+
+/** 새 버전에 들어간 커밋 하나. 업데이트 탭이 무엇이 바뀌는지 미리 보여 준다. */
+export type AppUpdateChange = {
+  hash: string;
+  subject: string;
+  date: string;
+  /** 커밋 본문의 `- ` 줄들. 짧은 설명으로 쓴다. */
+  details: string[];
+};
+
+/**
+ * 설치된 버전과 저장소(`origin/main`)의 버전을 비교한 결과. `/api/system/update-status` 로 나간다.
+ * git 으로 설치하지 않았으면 `supported` 가 false 다.
+ */
+export type AppUpdateStatus = {
+  supported: boolean;
+  installedVersion: string | null;
+  latestVersion: string | null;
+  updateAvailable: boolean;
+  /** 받아야 할 커밋 수. 버전 커밋도 센다. */
+  behindCount: number;
+  changes: AppUpdateChange[];
+  checkedAt: string | null;
+  error: string | null;
 };
 
 // ---------------------------

@@ -312,5 +312,46 @@
   "questionAnswer": {
     "waiting": "In attesa della tua risposta",
     "unanswered": "Nessuna risposta"
+  },
+  "quote": {
+    "reply": "Cita nella risposta",
+    "replyInNewSession": "Cita in una nuova sessione",
+    "copy": "Copia",
+    "menuLabel": "Azioni sul testo selezionato",
+    "untitledSource": "sessione precedente"
+  },
+  "elicitation": {
+    "asks": "{{server}} richiede un tuo input",
+    "submit": "Invia",
+    "decline": "Rifiuta",
+    "openLink": "Apri link",
+    "unsafeUrl": "Da qui si possono aprire solo link http e https.",
+    "optional": "facoltativo",
+    "choose": "Scegli…",
+    "required": "Obbligatorio",
+    "notANumber": "Inserisci un numero",
+    "notAnInteger": "Inserisci un numero intero",
+    "tooSmall": "Almeno {{value}}",
+    "tooLarge": "Al massimo {{value}}",
+    "tooShort": "Almeno {{value}} caratteri",
+    "tooLong": "Al massimo {{value}} caratteri",
+    "tooFew": "Scegline almeno {{value}}",
+    "tooMany": "Scegline al massimo {{value}}",
+    "notAnEmail": "Inserisci un indirizzo email",
+    "notAUri": "Inserisci un indirizzo completo, ad esempio https://example.com",
+    "notADate": "Inserisci una data",
+    "notADateTime": "Inserisci data e ora",
+    "notTheFormat": "{{format}} non valido"
+  },
+  "steer": {
+    "queue": {
+      "action": "Inserisci ora",
+      "hint": "Invia questo messaggio nel turno in corso. Verrà letto alla prossima chiamata di strumento"
+    },
+    "card": {
+      "label": "Inserimento in corso",
+      "willRead": "Verrà letto alla prossima chiamata di strumento",
+      "attachments": "Allegati: {{count}}"
+    }
   }
 }

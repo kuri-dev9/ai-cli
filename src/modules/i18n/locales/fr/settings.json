@@ -103,7 +103,8 @@
     "apiTokens": "API & Tokens",
     "tasks": "Tâches",
     "notifications": "Notifications",
-    "plugins": "Plugins"
+    "plugins": "Plugins",
+    "update": "Mise à jour"
   },
   "notifications": {
     "title": "Notifications",
@@ -716,5 +717,39 @@
       "who": "IA concernées",
       "close": "Fermer"
     }
+  },
+  "update": {
+    "versions": "Versions",
+    "description": "Compare la version utilisée avec la plus récente du dépôt (GitHub main).",
+    "screenVersion": "Version de l'interface",
+    "screenVersionHint": "Version de l'interface chargée dans ce navigateur",
+    "runningVersion": "Serveur en cours",
+    "runningVersionHint": "Version du processus serveur en cours",
+    "installedVersion": "Version installée",
+    "installedVersionHint": "Version téléchargée dans le dossier du serveur",
+    "latestVersion": "Dernière du dépôt",
+    "latestVersionHint": "Version publiée sur GitHub main",
+    "checkedAt": "Dernière vérification {{time}}",
+    "checkNow": "Vérifier à nouveau",
+    "unsupported": "Non installé avec git : impossible de vérifier la version du dépôt.",
+    "checkFailed": "Impossible de vérifier le dépôt : {{error}}",
+    "restartNeeded": "v{{version}} est téléchargée mais le serveur utilise encore l'ancienne version. Redémarrez pour l'appliquer.",
+    "restartNow": "Redémarrer le serveur",
+    "newVersion": "Nouvelle version",
+    "recommend": "Une nouvelle version v{{version}} est disponible. Nous recommandons de mettre à jour.",
+    "recommendHint": "{{count}} commits à récupérer. Redémarrez le serveur après la mise à jour.",
+    "skipped": "Vous avez ignoré v{{version}}.",
+    "skippedHint": "Cette version ne sera pas signalée. Vous serez prévenu à la prochaine version.",
+    "skip": "Ignorer cette version",
+    "unskip": "Me prévenir à nouveau",
+    "updateNow": "Mettre à jour",
+    "updating": "Mise à jour…",
+    "updated": "Mise à jour téléchargée. Redémarrez le serveur pour l'appliquer.",
+    "failed": "La mise à jour a échoué.",
+    "restartFailed": "Impossible de redémarrer le serveur.",
+    "restarting": "Redémarrage du serveur. La page se rechargera à son retour.",
+    "restartManually": "Exécutez ./ac.sh restart dans le dossier du serveur.",
+    "changes": "Nouveautés",
+    "upToDate": "Vous utilisez la dernière version."
   }
 }

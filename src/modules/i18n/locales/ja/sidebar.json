@@ -35,7 +35,9 @@
     "showMore": "さらにセッションを表示",
     "settings": "セッション設定",
     "nameLabel": "名前",
-    "awaitingAnswer": "回答待ち"
+    "awaitingAnswer": "回答待ち",
+    "expandForks": "{{session}} のフォークを展開",
+    "collapseForks": "{{session}} のフォークを折りたたむ"
   },
   "tooltips": {
     "viewEnvironments": "環境を表示",
@@ -217,5 +219,11 @@
     "question": "質問に回答してください",
     "permission": "承認が必要です",
     "body": "回答を待っているセッションがあります"
+  },
+  "pinned": {
+    "title": "固定",
+    "pin": "会話を固定",
+    "unpin": "固定を解除",
+    "error": "固定した会話を読み込めないか、保存できませんでした。"
   }
 }

@@ -314,5 +314,46 @@
   "questionAnswer": {
     "waiting": "En attente de votre réponse",
     "unanswered": "Sans réponse"
+  },
+  "quote": {
+    "reply": "Citer dans la réponse",
+    "replyInNewSession": "Citer dans une nouvelle session",
+    "copy": "Copier",
+    "menuLabel": "Actions sur le texte sélectionné",
+    "untitledSource": "session précédente"
+  },
+  "elicitation": {
+    "asks": "{{server}} demande votre saisie",
+    "submit": "Envoyer",
+    "decline": "Refuser",
+    "openLink": "Ouvrir le lien",
+    "unsafeUrl": "Seuls les liens http et https peuvent être ouverts d'ici.",
+    "optional": "facultatif",
+    "choose": "Choisir…",
+    "required": "Obligatoire",
+    "notANumber": "Saisissez un nombre",
+    "notAnInteger": "Saisissez un nombre entier",
+    "tooSmall": "Au moins {{value}}",
+    "tooLarge": "Au plus {{value}}",
+    "tooShort": "Au moins {{value}} caractères",
+    "tooLong": "Au plus {{value}} caractères",
+    "tooFew": "Choisissez-en au moins {{value}}",
+    "tooMany": "Choisissez-en au plus {{value}}",
+    "notAnEmail": "Saisissez une adresse e-mail",
+    "notAUri": "Saisissez une adresse complète, par exemple https://example.com",
+    "notADate": "Saisissez une date",
+    "notADateTime": "Saisissez une date et une heure",
+    "notTheFormat": "{{format}} non valide"
+  },
+  "steer": {
+    "queue": {
+      "action": "Insérer maintenant",
+      "hint": "Envoyer ce message dans le tour en cours. Il sera lu au prochain appel d'outil"
+    },
+    "card": {
+      "label": "Insertion en cours",
+      "willRead": "Lu au prochain appel d'outil",
+      "attachments": "Pièces jointes : {{count}}"
+    }
   }
 }

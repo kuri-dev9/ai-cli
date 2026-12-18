@@ -355,4 +355,31 @@ describe('RoomInterface', () => {
     fireEvent.pointerDown(document.body);
     await waitFor(() => expect(screen.queryByRole('dialog', { name: '예약 1개' })).toBeNull());
   });
+
+  it('quotes text selected in a participant reply into the room composer, without a new-session action', async () => {
+    await renderRoom();
+    // jsdom 은 배치를 하지 않으므로 고른 범위에 상자를 하나 준다.
+    const selectionRect = { left: 0, right: 10, top: 0, bottom: 0, width: 10, height: 0 } as DOMRect;
+    Range.prototype.getClientRects = () => [selectionRect] as unknown as DOMRectList;
+    Range.prototype.getBoundingClientRect = () => selectionRect;
+
+    const reply = screen.getByText('설계안입니다');
+    const firePointer = (type: 'pointerdown' | 'pointerup') => {
+      const event = new MouseEvent(type, { bubbles: true, cancelable: true });
+      Object.defineProperty(event, 'pointerType', { value: 'mouse' });
+      fireEvent(reply, event);
+    };
+    firePointer('pointerdown');
+    window.getSelection()?.selectAllChildren(reply);
+    firePointer('pointerup');
+
+    const toolbar = await screen.findByRole('toolbar', { name: '선택한 텍스트 작업' });
+    expect(within(toolbar).getAllByRole('button').map((button) => button.textContent)).toEqual(['답장에 인용']);
+
+    fireEvent.click(within(toolbar).getByText('답장에 인용'));
+    const textarea = screen.getByPlaceholderText('메시지를 입력하세요 (@이름으로 지정)') as HTMLTextAreaElement;
+    // 앞선 테스트가 남긴 초안이 있을 수 있으니 끝에 붙었는지만 본다.
+    await waitFor(() => expect(textarea.value.endsWith('> 설계안입니다\n\n')).toBe(true));
+    window.getSelection()?.removeAllRanges();
+  });
 });

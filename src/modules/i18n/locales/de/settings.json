@@ -103,7 +103,8 @@
     "apiTokens": "API & Token",
     "tasks": "Aufgaben",
     "notifications": "Benachrichtigungen",
-    "plugins": "Plugins"
+    "plugins": "Plugins",
+    "update": "Update"
   },
   "notifications": {
     "title": "Benachrichtigungen",
@@ -660,5 +661,39 @@
       "who": "Verwendet von",
       "close": "Schließen"
     }
+  },
+  "update": {
+    "versions": "Versionen",
+    "description": "Vergleicht die laufende Version mit der neuesten im Repository (GitHub main).",
+    "screenVersion": "Oberflächenversion",
+    "screenVersionHint": "Version der Oberfläche in diesem Browser",
+    "runningVersion": "Laufender Server",
+    "runningVersionHint": "Version des aktuell laufenden Serverprozesses",
+    "installedVersion": "Installierte Version",
+    "installedVersionHint": "Im Serverordner heruntergeladene Version",
+    "latestVersion": "Neueste im Repository",
+    "latestVersionHint": "Auf GitHub main veröffentlichte Version",
+    "checkedAt": "Zuletzt geprüft {{time}}",
+    "checkNow": "Erneut prüfen",
+    "unsupported": "Nicht mit git installiert, daher kann die Repository-Version nicht geprüft werden.",
+    "checkFailed": "Repository konnte nicht geprüft werden: {{error}}",
+    "restartNeeded": "v{{version}} ist heruntergeladen, aber der Server läuft noch mit der alten Version. Zum Übernehmen neu starten.",
+    "restartNow": "Server neu starten",
+    "newVersion": "Neue Version",
+    "recommend": "Neue Version v{{version}} verfügbar. Wir empfehlen ein Update.",
+    "recommendHint": "{{count}} Commits zu holen. Nach dem Update den Server neu starten.",
+    "skipped": "v{{version}} wurde übersprungen.",
+    "skippedHint": "Diese Version wird nicht angekündigt. Bei einer neueren Version erhalten Sie wieder einen Hinweis.",
+    "skip": "Diese Version überspringen",
+    "unskip": "Wieder benachrichtigen",
+    "updateNow": "Jetzt aktualisieren",
+    "updating": "Wird aktualisiert…",
+    "updated": "Update heruntergeladen. Server neu starten, um es anzuwenden.",
+    "failed": "Update fehlgeschlagen.",
+    "restartFailed": "Server konnte nicht neu gestartet werden.",
+    "restarting": "Server wird neu gestartet. Die Seite lädt neu, sobald er wieder läuft.",
+    "restartManually": "Führen Sie im Serverordner ./ac.sh restart aus.",
+    "changes": "Neuerungen",
+    "upToDate": "Sie verwenden die neueste Version."
   }
 }

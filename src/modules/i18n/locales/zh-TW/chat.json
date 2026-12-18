@@ -348,5 +348,46 @@
   "questionAnswer": {
     "waiting": "正在等待回答",
     "unanswered": "未回答"
+  },
+  "quote": {
+    "reply": "在回覆中引用",
+    "replyInNewSession": "在新工作階段中引用",
+    "copy": "複製",
+    "menuLabel": "所選文字操作",
+    "untitledSource": "先前的工作階段"
+  },
+  "elicitation": {
+    "asks": "{{server}} 請求你輸入資訊",
+    "submit": "提交",
+    "decline": "拒絕",
+    "openLink": "開啟連結",
+    "unsafeUrl": "此處只能開啟 http 和 https 連結。",
+    "optional": "選填",
+    "choose": "請選擇…",
+    "required": "必填",
+    "notANumber": "請輸入數字",
+    "notAnInteger": "請輸入整數",
+    "tooSmall": "不能小於 {{value}}",
+    "tooLarge": "不能大於 {{value}}",
+    "tooShort": "至少 {{value}} 個字元",
+    "tooLong": "最多 {{value}} 個字元",
+    "tooFew": "至少選擇 {{value}} 項",
+    "tooMany": "最多選擇 {{value}} 項",
+    "notAnEmail": "請輸入電子郵件地址",
+    "notAUri": "請輸入完整網址，例如 https://example.com",
+    "notADate": "請輸入日期",
+    "notADateTime": "請輸入日期和時間",
+    "notTheFormat": "不是有效的 {{format}}"
+  },
+  "steer": {
+    "queue": {
+      "action": "立即插入",
+      "hint": "將此訊息傳送到進行中的回合。將在下一次工具呼叫時讀取"
+    },
+    "card": {
+      "label": "正在插入",
+      "willRead": "將在下一次工具呼叫時讀取",
+      "attachments": "附件 {{count}} 個"
+    }
   }
 }

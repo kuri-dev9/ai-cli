@@ -259,10 +259,38 @@ export type SessionUpsertedEvent = {
     summary: string;
     messageCount: number;
     lastActivity: string;
+    /** 사이드바에 고정한 대화인지. */
+    isPinned: boolean;
+    /** 이 대화를 갈라 낸 원래 대화의 앱 id. 포크가 아니면 null. */
+    forkedFromSessionId: string | null;
+    /** 프로젝트 트리에 붙일 조상 대화. 페이지에는 들어가지 않는다. */
+    forkAncestors: SessionForkAncestor[];
   };
   project: SessionUpsertedProject | null;
   timestamp: string;
 };
+
+//----------------- SESSION FORK TREE ------------
+
+/**
+ * 사이드바 프로젝트 트리가 페이지 밖의 부모 대화까지 이어 그리도록 함께 내려 주는
+ * 조상 대화 요약. Database 모듈이 만들고 Projects·WebSocket·Providers 모듈이
+ * 세션 요약에 싣는다.
+ *
+ * - id 는 앱 세션 id 다.
+ * - 같은 프로젝트·같은 provider 이고 보관되지 않은 조상만 담는다. "다른 프로젝트로
+ *   옮기기"가 안에서는 다른 프로젝트로의 포크라서, 프로젝트가 다른 부모는 끊는다.
+ * - 프로젝트 세션 페이지의 행이 아니므로 페이지 offset·total 에 세지 않는다.
+ */
+export type SessionForkAncestor = {
+  id: string;
+  provider: LLMProvider;
+  summary: string;
+  lastActivity: string;
+  forkedFromSessionId: string | null;
+};
+
+// ---------------------------
 
 /**
  * Provider-neutral message envelope used in REST responses and realtime channels.
@@ -460,6 +488,14 @@ export type ProviderRuntimeContext = {
   getProviderModels(): Promise<ProviderModelsDefinition>;
   normalizeMessage(raw: unknown, sessionId: string | null): NormalizedMessage[];
   isProviderInstalled(): Promise<boolean>;
+  /**
+   * SDK `query()` 대신 쓸 함수. 테스트가 CLI 없이 정해 둔 스트림으로 실행을 몰 때만 넣는다.
+   * 넣지 않으면 런타임은 SDK 의 `query()` 를 그대로 쓴다. 반환값은 비동기 반복자이면서
+   * `interrupt()` 를 가진 SDK Query 와 같은 모양이어야 한다.
+   */
+  createQuery?(params: { prompt: AsyncIterable<unknown>; options: AnyRecord }): AsyncIterable<AnyRecord> & {
+    interrupt(): Promise<void>;
+  };
 };
 
 export type ProviderRunFunction = (
@@ -1748,6 +1784,35 @@ export type AgentSdkUpdate = {
 export type ServerRestartState = {
   available: boolean;
   status: 'idle' | 'running' | 'failed';
+};
+
+// ---------------------------
+
+//----------------- APP UPDATE ------------
+
+/** 새 버전에 들어간 커밋 하나. 업데이트 탭이 무엇이 바뀌는지 미리 보여 준다. */
+export type AppUpdateChange = {
+  hash: string;
+  subject: string;
+  date: string;
+  /** 커밋 본문의 `- ` 줄들. 짧은 설명으로 쓴다. */
+  details: string[];
+};
+
+/**
+ * 설치된 버전과 저장소(`origin/main`)의 버전을 비교한 결과. `/api/system/update-status` 로 나간다.
+ * git 으로 설치하지 않았으면 `supported` 가 false 다.
+ */
+export type AppUpdateStatus = {
+  supported: boolean;
+  installedVersion: string | null;
+  latestVersion: string | null;
+  updateAvailable: boolean;
+  /** 받아야 할 커밋 수. 버전 커밋도 센다. */
+  behindCount: number;
+  changes: AppUpdateChange[];
+  checkedAt: string | null;
+  error: string | null;
 };
 
 // ---------------------------

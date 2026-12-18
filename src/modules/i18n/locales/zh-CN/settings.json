@@ -122,7 +122,8 @@
     "tasks": "任务",
     "browser": "浏览器",
     "notifications": "通知",
-    "plugins": "插件"
+    "plugins": "插件",
+    "update": "更新"
   },
   "notifications": {
     "title": "通知",
@@ -746,5 +747,39 @@
       "who": "使用的 AI",
       "close": "关闭"
     }
+  },
+  "update": {
+    "versions": "版本",
+    "description": "比较当前使用的版本与仓库（GitHub main）中的最新版本。",
+    "screenVersion": "界面版本",
+    "screenVersionHint": "此浏览器加载的界面版本",
+    "runningVersion": "运行中的服务器",
+    "runningVersionHint": "当前运行的服务器进程版本",
+    "installedVersion": "已安装版本",
+    "installedVersionHint": "已下载到服务器文件夹的版本",
+    "latestVersion": "仓库最新版本",
+    "latestVersionHint": "发布到 GitHub main 的版本",
+    "checkedAt": "上次检查 {{time}}",
+    "checkNow": "重新检查",
+    "unsupported": "未通过 git 安装，无法检查仓库版本。",
+    "checkFailed": "无法检查仓库：{{error}}",
+    "restartNeeded": "已下载 v{{version}}，但服务器仍在运行旧版本。重启后生效。",
+    "restartNow": "重启服务器",
+    "newVersion": "新版本",
+    "recommend": "有新版本 v{{version}}，建议更新。",
+    "recommendHint": "需拉取 {{count}} 个提交。更新后重启服务器即可生效。",
+    "skipped": "已跳过 v{{version}}。",
+    "skippedHint": "不再提醒此版本。有更新的版本时会再次提醒。",
+    "skip": "跳过此版本",
+    "unskip": "重新提醒",
+    "updateNow": "立即更新",
+    "updating": "正在更新…",
+    "updated": "更新已下载。重启服务器后生效。",
+    "failed": "更新失败。",
+    "restartFailed": "无法重启服务器。",
+    "restarting": "正在重启服务器。恢复后页面将自动刷新。",
+    "restartManually": "请在服务器文件夹中运行 ./ac.sh restart。",
+    "changes": "更新内容",
+    "upToDate": "已是最新版本。"
   }
 }

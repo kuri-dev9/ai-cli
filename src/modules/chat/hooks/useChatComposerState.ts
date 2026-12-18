@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type {
   ChangeEvent,
   ClipboardEvent,
@@ -16,7 +16,7 @@ import { notifyScheduledMessagesChanged } from '@/modules/chat/composer/useSched
 import { PROVIDER_PERMISSION_PREFERENCE_KEYS } from '@/shared/constants';
 import { readUserPreference } from '@/shared/userSettings';
 import { isImageAttachment } from '@/shared/utils';
-import type { CommandModalPayload, CostCommandData, HelpCommandData, MarkSessionProcessing, ModelCommandData, QueuedDraft, SessionActivityMap, StatusCommandData,QueuedSendOptions,ChatAttachment,ChatMessage,PendingPermissionRequest,PermissionMode,SessionEstablishedContext,Project,ProjectSession,LLMProvider,SlashCommand } from '@/shared/types';
+import type { CommandModalPayload, CostCommandData, HelpCommandData, MarkSessionProcessing, ModelCommandData, PendingSteer, QueuedDraft, SessionActivityMap, SteerOutcome, StatusCommandData,QueuedSendOptions,ChatAttachment,ChatMessage,PendingPermissionRequest,PermissionMode,SessionEstablishedContext,Project,ProjectSession,LLMProvider,SlashCommand } from '@/shared/types';
 import { grantClaudeToolPermission } from '@/modules/chat/utils/chatPermissions';
 import {
   appendQueuedMessage,
@@ -51,6 +51,8 @@ type UseChatComposerStateArgs = {
   /** Claude 계정 id. 새 대화(세션 없음)에서 고른 값만 뜻이 있다 — 세션이 있으면 이미 정해졌다. */
   currentClaudeAccountId?: string;
   isLoading: boolean;
+  /** 프로바이더 능력표의 값. 실행 중인 턴에 대기 글을 끼워 넣을 수 있는지(`chat.steer`). */
+  supportsSteering?: boolean;
   processingSessions?: SessionActivityMap;
   canAbortSession: boolean;
   tokenBudget: Record<string, unknown> | null;
@@ -194,6 +196,30 @@ const toStoredQueuedMessage = (draft: QueuedDraft) => ({
 const isSendableQueuedDraft = (draft: QueuedDraft): boolean =>
   Boolean(draft.content.trim() || (draft.uploadedAttachments?.length ?? 0) > 0);
 
+/**
+ * 끼워 넣을 글의 v4 UUID. 이 id 가 기록의 uuid 가 되므로 진짜 UUID 여야 한다.
+ * `crypto.randomUUID` 는 보안 컨텍스트에서만 있어, 같은 망의 폰처럼 http 로 열면
+ * `getRandomValues` 로 만든다.
+ */
+const createSteerMessageId = (): string => {
+  if (typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID();
+  }
+  const bytes = crypto.getRandomValues(new Uint8Array(16));
+  bytes[6] = (bytes[6] & 0x0f) | 0x40;
+  bytes[8] = (bytes[8] & 0x3f) | 0x80;
+  const hex = Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('');
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+};
+
+/** 실시간 사용자 글이 이 id 로 끼워 넣은 글의 메아리인지. 이미지가 있으면 `<id>_text_<n>` 처럼 갈라진다. */
+const isEchoOfSteer = (echoId: string, messageId: string): boolean =>
+  echoId === messageId || echoId.startsWith(`${messageId}_`);
+
+/** 슬래시 명령은 그 자체로 한 턴이라 끼워 넣을 수 없다. */
+const isSteerableQueuedDraft = (draft: QueuedDraft): boolean =>
+  isSendableQueuedDraft(draft) && !draft.content.trimStart().startsWith('/');
+
 const getNotificationSessionSummary = (
   selectedSession: ProjectSession | null,
   fallbackInput: string,
@@ -229,6 +255,7 @@ export function useChatComposerState({
   currentProviderEffort,
   currentClaudeAccountId,
   isLoading,
+  supportsSteering = false,
   canAbortSession,
   tokenBudget,
   sendMessage,
@@ -1196,6 +1223,157 @@ export function useChatComposerState({
     setQueuedDrafts((previous) => previous.filter((_, position) => position !== index));
   }, []);
 
+  // 이 탭이 실행 중인 턴에 끼워 넣었지만 에이전트가 아직 읽지 않은 글. 메아리가 대화에
+  // 닿을 때까지 카드로 보이고, 거절되거나 읽히지 않은 채 턴이 끝나면 대기열 맨 앞으로 돌아간다.
+  const [pendingSteers, setPendingSteers] = useState<PendingSteer[]>([]);
+  // 실시간 처리기는 렌더 사이에 결과를 알린다(받음 직후 거절 등). 그래서 최신 목록을
+  // ref 로도 들고, 바꿀 때는 언제나 `updatePendingSteers` 로 둘을 함께 바꾼다.
+  const pendingSteersRef = useRef(pendingSteers);
+  const updatePendingSteers = useCallback((update: (current: PendingSteer[]) => PendingSteer[]) => {
+    const next = update(pendingSteersRef.current);
+    pendingSteersRef.current = next;
+    setPendingSteers(next);
+  }, []);
+
+  /** 끼워 넣지 못한 글을 그 세션의 대기열 맨 앞으로 되돌린다. 보통 대기열 경로와 같다. */
+  const returnSteerToQueue = useCallback((steer: PendingSteer) => {
+    if (sessionKeyRef.current === steer.sessionKey) {
+      queuedDraftSessionRef.current = steer.sessionKey;
+      setQueuedDrafts((previous) => [steer.draft, ...previous]);
+      return;
+    }
+    // 다른 세션을 보는 중이면 저장된 대기열에 직접 넣는다. 서버 디스패처가 거기서 꺼낸다.
+    writeQueuedMessages(steer.sessionKey, [
+      toStoredQueuedMessage(steer.draft),
+      ...readQueuedMessages(steer.sessionKey),
+    ]);
+  }, []);
+
+  const canSteerQueuedDrafts = supportsSteering && isLoading && Boolean(sessionKey) && !submitOverride;
+
+  /**
+   * 대기 중인 한 건을 지금 돌고 있는 턴에 끼워 넣는다(`chat.steer`). 대기열에서 빠지고,
+   * 에이전트가 다음 도구 호출 때 읽을 때까지 카드로 남는다. 첨부는 대기열에 넣을 때 이미 올렸다.
+   */
+  const steerQueuedDraft = useCallback((index: number) => {
+    const target = queuedDrafts[index];
+    if (!target || !sessionKey || !canSteerQueuedDrafts || !isSteerableQueuedDraft(target)) {
+      return;
+    }
+    const messageId = createSteerMessageId();
+    queuedDraftSessionRef.current = sessionKey;
+    setQueuedDrafts((previous) => previous.filter((_, position) => position !== index));
+    updatePendingSteers((current) => [...current, {
+      messageId,
+      sessionKey,
+      draft: target,
+      status: 'sending',
+    }]);
+    const sent = sendMessage({
+      type: 'chat.steer',
+      sessionId: sessionKey,
+      messageId,
+      content: target.content,
+      options: { attachments: target.uploadedAttachments ?? [] },
+    });
+    if (!sent) {
+      // 소켓이 닫혀 있어 나가지 못했다. 그대로 대기열로 되돌린다.
+      updatePendingSteers((current) => current.filter((steer) => steer.messageId !== messageId));
+      setQueuedDrafts((previous) => [target, ...previous]);
+    }
+  }, [canSteerQueuedDrafts, queuedDrafts, sendMessage, sessionKey, updatePendingSteers]);
+
+  /**
+   * 끼워 넣은 글의 결과를 실시간 처리기에서 받아 정리한다. ChatInterface 가 실시간 처리기에 넘긴다.
+   */
+  const handleSteerOutcome = useCallback(
+    (_sessionId: string, messageId: string, outcome: SteerOutcome) => {
+      if (outcome === 'delivered') {
+        if (pendingSteersRef.current.some((steer) => isEchoOfSteer(messageId, steer.messageId))) {
+          updatePendingSteers((current) => current.filter((steer) => !isEchoOfSteer(messageId, steer.messageId)));
+        }
+        return;
+      }
+
+      const steer = pendingSteersRef.current.find((candidate) => candidate.messageId === messageId);
+      if (!steer) {
+        return;
+      }
+      if (outcome === 'accepted') {
+        // 이미 다른 세션을 보고 있으면 지켜볼 수 없으니 걷는다. 글은 실행이 받았다.
+        if (steer.sessionKey !== sessionKeyRef.current) {
+          updatePendingSteers((current) => current.filter((candidate) => candidate.messageId !== messageId));
+          return;
+        }
+        updatePendingSteers((current) => current.map((candidate) => (
+          candidate.messageId === messageId ? { ...candidate, status: 'accepted' } : candidate
+        )));
+        return;
+      }
+
+      // 거절: 받을 턴이 이미 없었다. 다음 턴으로 나가도록 대기열 맨 앞으로 돌린다.
+      updatePendingSteers((current) => current.filter((candidate) => candidate.messageId !== messageId));
+      returnSteerToQueue(steer);
+    },
+    [returnSteerToQueue, updatePendingSteers],
+  );
+
+  // 서버가 받았지만 에이전트가 읽지 않은 채 턴이 끝났다(중지·실패 등). 서버는 읽지 않은
+  // 글이 있으면 다음 턴을 기다린 뒤에야 끝을 알리므로, 여기까지 남았다면 전달되지 않은 것이다.
+  // 사라지지 않게 대기열 맨 앞으로 되돌린다.
+  const wasLoadingForSteerRef = useRef(isLoading);
+  // 사용자가 중지를 누른 세션. 그 턴이 끝날 때 읽히지 않은 글을 입력창으로 돌린다.
+  const abortRequestedSessionRef = useRef<string | null>(null);
+  useEffect(() => {
+    const wasLoading = wasLoadingForSteerRef.current;
+    wasLoadingForSteerRef.current = isLoading;
+    if (!wasLoading || isLoading || !sessionKey) {
+      return;
+    }
+    // 중지 표시는 이 턴 하나에만 쓴다. 읽히지 않은 글이 없어도 여기서 지워 다음 턴에 남지 않게 한다.
+    const wasAborted = abortRequestedSessionRef.current === sessionKey;
+    abortRequestedSessionRef.current = null;
+    const unread = pendingSteersRef.current.filter(
+      (steer) => steer.sessionKey === sessionKey && steer.status === 'accepted',
+    );
+    if (unread.length === 0) {
+      return;
+    }
+    updatePendingSteers((current) => current.filter((steer) => !unread.includes(steer)));
+    // 사용자가 중지했으면 대기열에 넣지 않는다. 대기열은 서버가 곧바로 보내므로, 멈추라고 한
+    // 직후에 글이 나가 버린다. 입력창으로 돌려 두고 다시 보낼지는 사용자가 정한다.
+    if (wasAborted) {
+      const restoredText = unread.map((steer) => steer.draft.content).filter(Boolean).join('\n\n');
+      if (restoredText) {
+        const base = inputValueRef.current.trim();
+        const next = base ? `${base}\n\n${restoredText}` : restoredText;
+        setInput(next);
+        inputValueRef.current = next;
+      }
+      const files = unread.flatMap((steer) => steer.draft.attachments);
+      if (files.length > 0) {
+        setAttachedFiles((previous) => [...previous, ...files]);
+      }
+      return;
+    }
+    queuedDraftSessionRef.current = sessionKey;
+    setQueuedDrafts((previous) => [...unread.map((steer) => steer.draft), ...previous]);
+  }, [isLoading, sessionKey, setInput, updatePendingSteers]);
+
+  // 카드는 글을 넣은 세션의 것이다. 다른 세션으로 가면 서버가 받은 것은 걷는다(글은 이미
+  // 실행의 몫이다). 아직 답을 기다리는 것은 남겨, 거절되면 그 세션의 대기열로 돌려보낸다.
+  useEffect(() => {
+    const isStale = (steer: PendingSteer) => steer.sessionKey !== sessionKey && steer.status === 'accepted';
+    if (pendingSteersRef.current.some(isStale)) {
+      updatePendingSteers((current) => current.filter((steer) => !isStale(steer)));
+    }
+  }, [sessionKey, updatePendingSteers]);
+
+  const visiblePendingSteers = useMemo(
+    () => pendingSteers.filter((steer) => steer.sessionKey === sessionKey),
+    [pendingSteers, sessionKey],
+  );
+
   // A voice transcript either fills the input (to edit before sending) or, when the
   // user tapped "stop and send", is submitted straight away. Mirror the value into
   // inputValueRef synchronously so handleSubmit reads the new text, not the stale state.
@@ -1462,6 +1640,7 @@ export function useChatComposerState({
 
     // The backend resolves the provider from the session row, so no provider
     // field is needed here.
+    abortRequestedSessionRef.current = sessionKeyRef.current;
     sendMessage({
       type: 'chat.abort',
       sessionId: targetSessionId,
@@ -1566,6 +1745,12 @@ export function useChatComposerState({
   const cancelEditMessage = useCallback(() => {
     setEditingAnchorId(null);
     setEditingMode('edit');
+    // 저장된 초안도 여기서 바로 비운다. 인용을 새 세션으로 가져가며 편집을
+    // 끝내면 곧바로 스코프가 바뀌는데, `setInput` 의 상태 기록이 저장되기 전에
+    // 바뀌어 버리면 고치던 글이 이 세션의 초안으로 남아 돌아왔을 때 다시 뜬다.
+    if (draftScopeRef.current) {
+      writeDraftText(draftScopeRef.current, '');
+    }
     setInput('');
     inputValueRef.current = '';
   }, [setInput]);
@@ -1608,6 +1793,10 @@ export function useChatComposerState({
     queuedDrafts,
     editQueuedDraft,
     deleteQueuedDraft,
+    canSteerQueuedDrafts,
+    steerQueuedDraft,
+    pendingSteers: visiblePendingSteers,
+    handleSteerOutcome,
     handleVoiceTranscript,
     handleInputChange,
     handleKeyDown,

@@ -158,6 +158,10 @@ CREATE TABLE IF NOT EXISTS sessions (
     -- 1 이면 줄인 뒤 아직 한 턴도 돌지 않았다. 트랜스크립트의 토큰 사용량은
     -- 다음 턴이 돌기 전까지 줄이기 전 값으로 남으므로, 이때는 다시 줄이지 않는다.
     compacted_awaiting_turn INTEGER NOT NULL DEFAULT 0,
+    -- 사이드바에 고정한 시각. NULL 이면 고정하지 않은 대화다. 혼자 쓰는 앱이라
+    -- 사용자별 표 없이 세션 행에 바로 둔다(projects.isStarred 와 같은 방식).
+    -- 고정 목록은 이 값이 최근인 것부터 보여 준다.
+    pinned_at TEXT,
     isArchived BOOLEAN DEFAULT 0,
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
     updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,

@@ -312,5 +312,46 @@
   "questionAnswer": {
     "waiting": "Yanıtınız bekleniyor",
     "unanswered": "Yanıtlanmadı"
+  },
+  "quote": {
+    "reply": "Yanıtta alıntıla",
+    "replyInNewSession": "Yeni oturumda alıntıla",
+    "copy": "Kopyala",
+    "menuLabel": "Seçili metin işlemleri",
+    "untitledSource": "önceki oturum"
+  },
+  "elicitation": {
+    "asks": "{{server}} girdiğiniz bilgiyi istiyor",
+    "submit": "Gönder",
+    "decline": "Reddet",
+    "openLink": "Bağlantıyı aç",
+    "unsafeUrl": "Buradan yalnızca http ve https bağlantıları açılabilir.",
+    "optional": "isteğe bağlı",
+    "choose": "Seçin…",
+    "required": "Zorunlu",
+    "notANumber": "Bir sayı girin",
+    "notAnInteger": "Bir tam sayı girin",
+    "tooSmall": "En az {{value}}",
+    "tooLarge": "En fazla {{value}}",
+    "tooShort": "En az {{value}} karakter",
+    "tooLong": "En fazla {{value}} karakter",
+    "tooFew": "En az {{value}} seçin",
+    "tooMany": "En fazla {{value}} seçin",
+    "notAnEmail": "Bir e-posta adresi girin",
+    "notAUri": "https://example.com gibi tam bir adres girin",
+    "notADate": "Bir tarih girin",
+    "notADateTime": "Bir tarih ve saat girin",
+    "notTheFormat": "Geçerli bir {{format}} değil"
+  },
+  "steer": {
+    "queue": {
+      "action": "Şimdi araya ekle",
+      "hint": "Bu mesajı devam eden tura gönderir. Bir sonraki araç çağrısında okunur"
+    },
+    "card": {
+      "label": "Araya ekleniyor",
+      "willRead": "Bir sonraki araç çağrısında okunur",
+      "attachments": "Ekler: {{count}}"
+    }
   }
 }

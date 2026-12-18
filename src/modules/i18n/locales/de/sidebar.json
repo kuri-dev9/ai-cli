@@ -35,7 +35,9 @@
     "showMore": "Weitere Sitzungen anzeigen",
     "settings": "Sitzungseinstellungen",
     "nameLabel": "Name",
-    "awaitingAnswer": "Antwort nötig"
+    "awaitingAnswer": "Antwort nötig",
+    "expandForks": "Forks von {{session}} ausklappen",
+    "collapseForks": "Forks von {{session}} einklappen"
   },
   "tooltips": {
     "viewEnvironments": "Umgebungen anzeigen",
@@ -233,5 +235,11 @@
     "question": "Eine Frage wartet auf deine Antwort",
     "permission": "Deine Freigabe ist erforderlich",
     "body": "Eine Sitzung wartet auf deine Antwort"
+  },
+  "pinned": {
+    "title": "Angeheftet",
+    "pin": "Unterhaltung anheften",
+    "unpin": "Unterhaltung lösen",
+    "error": "Angeheftete Unterhaltungen konnten nicht geladen oder gespeichert werden."
   }
 }

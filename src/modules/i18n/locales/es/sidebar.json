@@ -35,7 +35,9 @@
     "showMore": "Mostrar más sesiones",
     "settings": "Ajustes de la sesión",
     "nameLabel": "Nombre",
-    "awaitingAnswer": "Espera respuesta"
+    "awaitingAnswer": "Espera respuesta",
+    "expandForks": "Expandir bifurcaciones de {{session}}",
+    "collapseForks": "Contraer bifurcaciones de {{session}}"
   },
   "tooltips": {
     "viewEnvironments": "Ver entornos",
@@ -233,5 +235,11 @@
     "question": "Una pregunta espera tu respuesta",
     "permission": "Se necesita tu aprobación",
     "body": "Una sesión espera tu respuesta"
+  },
+  "pinned": {
+    "title": "Fijadas",
+    "pin": "Fijar conversación",
+    "unpin": "Desfijar conversación",
+    "error": "No se pudieron cargar ni guardar las conversaciones fijadas."
   }
 }

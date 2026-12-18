@@ -1,7 +1,7 @@
 // @ts-nocheck -- JWT request augmentation is narrowed by Auth route contracts.
 import jwt from 'jsonwebtoken';
 
-import { IS_PLATFORM } from '@/shared/utils.js';
+import { IS_PLATFORM, secretsMatch } from '@/shared/utils.js';
 
 import { userDb, appConfigDb } from '../database/index.js';
 
@@ -15,8 +15,7 @@ const validateApiKey = (req, res, next) => {
     return next();
   }
   
-  const apiKey = req.headers['x-api-key'];
-  if (apiKey !== process.env.API_KEY) {
+  if (!secretsMatch(req.headers['x-api-key'], process.env.API_KEY)) {
     return res.status(401).json({ error: 'Invalid API key' });
   }
   next();
@@ -102,6 +101,27 @@ const authenticateToken = async (req, res, next) => {
   }
 };
 
+/**
+ * 이 요청이 로그인한 사용자의 것인지만 본다. 응답에는 아무것도 쓰지 않는다.
+ * 본문을 읽기 전에 부른다 — 로그인하지 않은 요청에 큰 본문을 읽어 주지 않으려는 것이다.
+ */
+const hasAuthenticatedSession = (req) => {
+  if (IS_PLATFORM) {
+    return true;
+  }
+  const authHeader = req.headers['authorization'];
+  const token = (authHeader && authHeader.split(' ')[1]) || req.query?.token;
+  if (!token || typeof token !== 'string') {
+    return false;
+  }
+  try {
+    const decoded = jwt.verify(token, JWT_SECRET);
+    return Boolean(userDb.getUserById(decoded.userId));
+  } catch {
+    return false;
+  }
+};
+
 // Generate JWT token
 const generateToken = (user) => {
   return jwt.sign(
@@ -157,6 +177,7 @@ const authenticateWebSocket = (token) => {
 export {
   validateApiKey,
   authenticateToken,
+  hasAuthenticatedSession,
   generateToken,
   authenticateWebSocket,
   JWT_SECRET

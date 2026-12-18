@@ -104,7 +104,8 @@
     "tasks": "Görevler",
     "computer": "Bilgisayar Kullanımı",
     "notifications": "Bildirimler",
-    "plugins": "Eklentiler"
+    "plugins": "Eklentiler",
+    "update": "Güncelleme"
   },
   "notifications": {
     "title": "Bildirimler",
@@ -667,5 +668,39 @@
       "who": "Hangi yapay zekâ kullanacak",
       "close": "Kapat"
     }
+  },
+  "update": {
+    "versions": "Sürümler",
+    "description": "Kullandığınız sürümü depodaki (GitHub main) en yeni sürümle karşılaştırır.",
+    "screenVersion": "Arayüz sürümü",
+    "screenVersionHint": "Bu tarayıcının yüklediği arayüzün sürümü",
+    "runningVersion": "Çalışan sunucu",
+    "runningVersionHint": "Şu anda çalışan sunucu işleminin sürümü",
+    "installedVersion": "Kurulu sürüm",
+    "installedVersionHint": "Sunucu klasörüne indirilen sürüm",
+    "latestVersion": "Depodaki en yeni",
+    "latestVersionHint": "GitHub main üzerinde yayımlanan sürüm",
+    "checkedAt": "Son kontrol {{time}}",
+    "checkNow": "Yeniden kontrol et",
+    "unsupported": "git ile kurulmadığı için depo sürümü kontrol edilemiyor.",
+    "checkFailed": "Depo kontrol edilemedi: {{error}}",
+    "restartNeeded": "v{{version}} indirildi ancak sunucu hâlâ eski sürümle çalışıyor. Uygulamak için yeniden başlatın.",
+    "restartNow": "Sunucuyu yeniden başlat",
+    "newVersion": "Yeni sürüm",
+    "recommend": "Yeni sürüm v{{version}} mevcut. Güncellemenizi öneririz.",
+    "recommendHint": "Çekilecek {{count}} commit var. Güncellemeden sonra sunucuyu yeniden başlatın.",
+    "skipped": "v{{version}} atlandı.",
+    "skippedHint": "Bu sürüm bildirilmeyecek. Daha yeni bir sürüm çıktığında yeniden bildirilecek.",
+    "skip": "Bu sürümü atla",
+    "unskip": "Yeniden bildir",
+    "updateNow": "Şimdi güncelle",
+    "updating": "Güncelleniyor…",
+    "updated": "Güncelleme indirildi. Uygulamak için sunucuyu yeniden başlatın.",
+    "failed": "Güncelleme başarısız oldu.",
+    "restartFailed": "Sunucu yeniden başlatılamadı.",
+    "restarting": "Sunucu yeniden başlatılıyor. Geri geldiğinde sayfa yenilenecek.",
+    "restartManually": "Sunucu klasöründe ./ac.sh restart çalıştırın.",
+    "changes": "Yenilikler",
+    "upToDate": "En yeni sürümü kullanıyorsunuz."
   }
 }

@@ -34,6 +34,11 @@ type ProviderCapabilities = {
    * Whether a session's transcript can be branched into an independent one.
    */
   supportsSessionForking: boolean;
+  /**
+   * 실행 중인 턴에 글을 끼워 넣을 수 있는지(`chat.steer`). 모델은 턴을 멈추지 않고 다음
+   * 도구 호출 때 읽는다. 턴 동안 CLI 입력을 열어 두는 런타임이어야 한다.
+   */
+  supportsSteering: boolean;
 };
 
 /**
@@ -57,6 +62,8 @@ const PROVIDER_CAPABILITIES: Record<LLMProvider, ProviderCapabilities> = {
     // `forkSession` copies a transcript prefix into a new session file.
     supportsMessageEditing: true,
     supportsSessionForking: true,
+    // 스트리밍 입력이 실행 내내 열려 있고, 우선순위 `next` 로 쓴 사용자 글이 돌고 있는 턴에 합류한다.
+    supportsSteering: true,
   },
   cursor: {
     provider: 'cursor',
@@ -70,6 +77,7 @@ const PROVIDER_CAPABILITIES: Record<LLMProvider, ProviderCapabilities> = {
     supportsEffort: false,
     supportsMessageEditing: false,
     supportsSessionForking: false,
+    supportsSteering: false,
   },
   codex: {
     provider: 'codex',
@@ -87,6 +95,8 @@ const PROVIDER_CAPABILITIES: Record<LLMProvider, ProviderCapabilities> = {
     // which is how Codex's own IDE clients do it.
     supportsMessageEditing: true,
     supportsSessionForking: true,
+    // `codex exec` 는 턴 도중 입력을 받지 않는다.
+    supportsSteering: false,
   },
   opencode: {
     provider: 'opencode',
@@ -103,6 +113,7 @@ const PROVIDER_CAPABILITIES: Record<LLMProvider, ProviderCapabilities> = {
     supportsEffort: true,
     supportsMessageEditing: false,
     supportsSessionForking: false,
+    supportsSteering: false,
   },
 };
 

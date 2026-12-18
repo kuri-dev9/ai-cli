@@ -35,7 +35,9 @@
     "showMore": "Daha fazla oturum göster",
     "settings": "Oturum ayarları",
     "nameLabel": "Ad",
-    "awaitingAnswer": "Yanıt bekliyor"
+    "awaitingAnswer": "Yanıt bekliyor",
+    "expandForks": "{{session}} dallarını genişlet",
+    "collapseForks": "{{session}} dallarını daralt"
   },
   "tooltips": {
     "viewEnvironments": "Ortamları Görüntüle",
@@ -233,5 +235,11 @@
     "question": "Bir soru yanıtınızı bekliyor",
     "permission": "Onayınız gerekiyor",
     "body": "Bir oturum yanıtınızı bekliyor"
+  },
+  "pinned": {
+    "title": "Sabitlenenler",
+    "pin": "Konuşmayı sabitle",
+    "unpin": "Sabitlemeyi kaldır",
+    "error": "Sabitlenen konuşmalar yüklenemedi veya kaydedilemedi."
   }
 }

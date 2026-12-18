@@ -121,3 +121,11 @@ test('대기 목록이 바뀌었다는 신호를 받으면 바로 다시 읽는�
   listener?.({ kind: 'status' } as ServerEvent);
   assert.equal(refreshRunningSessions.mock.calls.length, 1);
 });
+
+test('MCP 서버의 입력 요청은 승인이 아니라 질문으로 알린다', async () => {
+  pendingApprovals = new Map([['s1', [{ requestId: 'r-mcp', toolName: 'McpElicitation' }]]]) as PendingApprovalsBySession;
+  mount('other');
+
+  await waitFor(() => assert.equal(showNotification.mock.calls.length, 1));
+  assert.equal(showNotification.mock.calls[0][0], '질문에 답해 주세요');
+});

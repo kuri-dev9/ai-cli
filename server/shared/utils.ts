@@ -1,4 +1,4 @@
-import { createHash, randomUUID } from 'node:crypto';
+import { createHash, randomUUID, timingSafeEqual } from 'node:crypto';
 import fs from 'node:fs';
 import {
   access,
@@ -40,6 +40,22 @@ import type {
  * Environment variables must be loaded before this module is evaluated.
  */
 export const IS_PLATFORM = process.env.VITE_IS_PLATFORM === 'true';
+
+// ---------------------------
+//----------------- SECRET COMPARISON UTILITIES ------------
+/**
+ * 사용자가 보낸 비밀값을 기대값과 늘 같은 시간에 비교한다. `!==` 는 다른 글자를 만나는 순간
+ * 돌아오므로 응답 시간으로 비밀이 한 글자씩 새어 나갈 수 있다. 두 값을 먼저 해시해 길이도
+ * 드러나지 않게 한다. 문자열이 아니면(헤더 없음, 배열로 읽힌 쿼리) 맞지 않는다.
+ */
+export function secretsMatch(candidate: unknown, expected: string): boolean {
+  if (typeof candidate !== 'string') {
+    return false;
+  }
+  const candidateDigest = createHash('sha256').update(candidate).digest();
+  const expectedDigest = createHash('sha256').update(expected).digest();
+  return timingSafeEqual(candidateDigest, expectedDigest);
+}
 
 // ---------------------------
 //----------------- CLAUDE CONFIG DIRECTORY UTILITIES ------------

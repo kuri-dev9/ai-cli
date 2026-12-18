@@ -672,5 +672,46 @@
   "questionAnswer": {
     "waiting": "Waiting for your answer",
     "unanswered": "Not answered"
+  },
+  "quote": {
+    "reply": "Quote in reply",
+    "replyInNewSession": "Quote in new session",
+    "copy": "Copy",
+    "menuLabel": "Selected text actions",
+    "untitledSource": "earlier session"
+  },
+  "elicitation": {
+    "asks": "{{server}} asks for your input",
+    "submit": "Submit",
+    "decline": "Decline",
+    "openLink": "Open link",
+    "unsafeUrl": "Only http and https links can be opened from here.",
+    "optional": "optional",
+    "choose": "Choose…",
+    "required": "Required",
+    "notANumber": "Enter a number",
+    "notAnInteger": "Enter a whole number",
+    "tooSmall": "At least {{value}}",
+    "tooLarge": "At most {{value}}",
+    "tooShort": "At least {{value}} characters",
+    "tooLong": "At most {{value}} characters",
+    "tooFew": "Pick at least {{value}}",
+    "tooMany": "Pick at most {{value}}",
+    "notAnEmail": "Enter an email address",
+    "notAUri": "Enter a full address, such as https://example.com",
+    "notADate": "Enter a date",
+    "notADateTime": "Enter a date and time",
+    "notTheFormat": "Not a valid {{format}}"
+  },
+  "steer": {
+    "queue": {
+      "action": "Steer now",
+      "hint": "Send this into the running turn. It is read at the next tool call"
+    },
+    "card": {
+      "label": "Steering",
+      "willRead": "Read at the next tool call",
+      "attachments": "Attachments: {{count}}"
+    }
   }
 }

@@ -500,6 +500,14 @@ const addAutoCompactColumns = (db: Database): void => {
   }
 };
 
+/**
+ * 사이드바 고정 시각 `pinned_at`. 기존 행은 NULL(고정 안 함)로 둔다.
+ */
+const addSessionPinnedAtColumn = (db: Database): void => {
+  const sessionColumns = getTableInfo(db, 'sessions').map((column) => column.name);
+  addColumnToTableIfNotExists(db, 'sessions', sessionColumns, 'pinned_at', 'TEXT');
+};
+
 const ensureProjectsForSessionPaths = (db: Database): void => {
   if (!tableExists(db, 'sessions')) {
     return;
@@ -680,6 +688,7 @@ export const runMigrations = (db: Database) => {
     addRoomSettingsColumns(db);
     addClaudeAccountIdColumns(db);
     addAutoCompactColumns(db);
+    addSessionPinnedAtColumn(db);
     stripRoomPrefixFromSessionNames(db);
     // 서버가 내려갔다 떠도 하던 일을 이어 가기 위한 기록.
     db.exec(ACTIVE_RUNS_TABLE_SCHEMA_SQL);

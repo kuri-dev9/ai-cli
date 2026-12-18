@@ -90,6 +90,11 @@ const APPROVAL_TIMED_OUT_MESSAGE = [
 // forever. The timer resets on every message, so it measures silence, not total time.
 const BG_WAIT_CEILING_MS = 30 * 60 * 1000;
 
+// 끼워 넣은 글을 읽지 않은 채 턴이 끝났을 때, CLI 가 그 글로 잇는 다음 턴을 기다리는 시간.
+// 보통은 `result` 뒤 곧바로 시작한다. 글을 버린 CLI 때문에 실행이 "작업중"으로 남지 않게만 막는다.
+// 테스트가 짧게 줄일 수 있게 실행마다 환경 변수를 읽는다.
+const readSteerFollowUpGraceMs = () => parseInt(process.env.CLAUDE_STEER_FOLLOW_UP_GRACE_MS, 10) || 30 * 1000;
+
 // 앱 예약 쓰는 법. 실행이 끝나면 앱(scheduled-messages)이 답에서 이 줄을 읽어
 // 이 대화 앞으로 예약을 건다. 시각이 되면 할 일이 이 대화의 다음 메시지로 온다.
 //
@@ -224,6 +229,115 @@ function resolveToolApproval(requestId, decision) {
   if (resolver) {
     resolver(decision);
   }
+}
+
+// MCP 서버가 사람에게 입력을 묻는 요청(elicitation)을 화면에 보낼 때 쓰는 이름.
+// 모델이 부르는 도구가 아니다. 이 이름으로 화면의 McpElicitation 패널이 뜨고,
+// 대기 중 승인 목록에도 실려 새로 고침 뒤에도 다시 보인다.
+// 화면 쪽 src/shared/constants.ts 의 MCP_ELICITATION_TOOL_NAME 과 같아야 한다.
+const MCP_ELICITATION_TOOL_NAME = 'McpElicitation';
+
+/**
+ * 화면의 답을 MCP elicitation 결과로 바꾼다. queryClaudeSDK 의 onElicitation 과 테스트가 쓴다.
+ * - 답이 없음(10분 만료, 중단, 실행 종료) → `cancel`. 절대 null 을 돌려주지 않는다.
+ *   SDK 에서 null 은 "다른 곳에서 답했다"는 뜻이라 서버가 답을 못 받는다.
+ * - 거절(allow:false) → `decline`
+ * - URL 모드 수락 → 내용 없는 `accept` (페이지를 여는 데 동의한 것뿐이다)
+ * - 폼 수락 → `accept` + 내용. 값은 원시값과 문자열 배열만 남긴다.
+ * @param {{ allow?: boolean, cancelled?: boolean, updatedInput?: unknown } | null | undefined} decision
+ * @param {'form' | 'url' | undefined} mode
+ * @returns {{ action: 'accept' | 'decline' | 'cancel', content?: Record<string, string | number | boolean | string[]> }}
+ */
+export function toElicitationResult(decision, mode) {
+  if (!decision || decision.cancelled) {
+    return { action: 'cancel' };
+  }
+  if (!decision.allow) {
+    return { action: 'decline' };
+  }
+  if (mode === 'url') {
+    return { action: 'accept' };
+  }
+  const updatedInput = decision.updatedInput;
+  const content = updatedInput && typeof updatedInput === 'object' ? updatedInput.content : undefined;
+  const fields = {};
+  if (content && typeof content === 'object' && !Array.isArray(content)) {
+    for (const [key, value] of Object.entries(content)) {
+      // 폼 필드는 평평한 원시값이거나, 여러 개 고르기의 문자열 목록이다.
+      const isPrimitive = typeof value === 'string' || (typeof value === 'number' && Number.isFinite(value)) || typeof value === 'boolean';
+      const isStringList = Array.isArray(value) && value.every((item) => typeof item === 'string');
+      if (isPrimitive || isStringList) {
+        fields[key] = value;
+      }
+    }
+  }
+  return { action: 'accept', content: fields };
+}
+
+/**
+ * SDK `onElicitation` 콜백을 만든다. queryClaudeSDK 와 테스트가 쓴다.
+ * 요청은 다른 승인과 같은 `permission_request` 로 보내므로 열린 모든 탭에 뜨고,
+ * 새로 고침 뒤에도 다시 보이며, 사이드바 표시와 알림도 그대로 따라온다.
+ * 다른 승인처럼 10분이 지나면 닫고 `cancel` 로 답한다.
+ * @param {{
+ *   ws: { send: (message: unknown) => void },
+ *   emitNotification: (event: unknown) => void,
+ *   getSessionIds: () => { appSessionId: string | null, streamSessionId: string | null },
+ *   sessionSummary?: string,
+ *   timeoutMs?: number,
+ * }} params
+ */
+export function createElicitationHandler({ ws, emitNotification, getSessionIds, sessionSummary, timeoutMs = TOOL_APPROVAL_TIMEOUT_MS }) {
+  return async (request, elicitationOptions) => {
+    const requestId = createRequestId();
+    const mode = request?.mode === 'url' ? 'url' : 'form';
+    const input = {
+      serverName: request?.serverName,
+      message: request?.message,
+      mode,
+      requestedSchema: request?.requestedSchema,
+      url: request?.url,
+      elicitationId: request?.elicitationId,
+      title: request?.title,
+      displayName: request?.displayName,
+      description: request?.description,
+    };
+    const { appSessionId, streamSessionId } = getSessionIds();
+    const expiresAt = timeoutMs > 0 ? new Date(Date.now() + timeoutMs).toISOString() : undefined;
+    const serverLabel = request?.displayName || request?.serverName || 'MCP';
+
+    ws.send(createNormalizedMessage({ kind: 'permission_request', requestId, toolName: MCP_ELICITATION_TOOL_NAME, input, expiresAt, sessionId: streamSessionId, provider: 'claude' }));
+    emitNotification(createNotificationEvent({
+      provider: 'claude',
+      sessionId: appSessionId,
+      kind: 'action_required',
+      code: 'agent.notification',
+      meta: { message: `${serverLabel}: ${request?.message ?? ''}`, sessionName: sessionSummary },
+      severity: 'warning',
+      requiresUserAction: true,
+      dedupeKey: `claude:elicitation:${appSessionId || 'none'}:${requestId}`
+    }));
+
+    const decision = await waitForToolApproval(requestId, {
+      timeoutMs,
+      signal: elicitationOptions?.signal,
+      metadata: {
+        _sessionId: appSessionId,
+        _toolName: MCP_ELICITATION_TOOL_NAME,
+        _input: input,
+        _receivedAt: new Date(),
+        _expiresAt: expiresAt,
+      },
+      onCancel: (reason) => {
+        ws.send(createNormalizedMessage({ kind: 'permission_cancelled', requestId, reason, sessionId: streamSessionId, provider: 'claude' }));
+      }
+    });
+    if (decision && !decision.cancelled) {
+      // canUseTool 과 같다. 답한 요청을 다른 탭과 재생 버퍼에서 거둔다.
+      ws.send(createNormalizedMessage({ kind: 'permission_resolved', requestId, sessionId: streamSessionId, provider: 'claude' }));
+    }
+    return toElicitationResult(decision, mode);
+  };
 }
 
 // Match stored permission entries against a tool + input combo.
@@ -459,8 +573,9 @@ export async function stopSupersededQuery(instance, releaseInput, { sessionId, t
  * @param {Object} queryInstance - SDK query instance
  * @param {Object} writer - WebSocket writer for reconnect support
  * @param {Function} releaseInput - Closes the held stdin stream so the CLI can exit
+ * @param {Function} steerInput - 실행 중인 턴에 사용자 글을 끼워 넣는다(steerClaudeSDKSession)
  */
-function addSession(sessionId, queryInstance, writer = null, releaseInput = null) {
+function addSession(sessionId, queryInstance, writer = null, releaseInput = null, steerInput = null) {
   const existing = activeSessions.get(sessionId);
   // A different live instance under the same key means an earlier run was
   // superseded without being stopped (e.g. an abort that raced run setup and
@@ -483,7 +598,9 @@ function addSession(sessionId, queryInstance, writer = null, releaseInput = null
     status: 'active',
     writer,
     // Re-registered mid-run once the provider session id lands; keep the closer.
-    releaseInput: releaseInput || carried?.releaseInput || null
+    releaseInput: releaseInput || carried?.releaseInput || null,
+    // 닫는 함수처럼 끼워 넣는 입구도 다시 등록할 때 이어 받는다.
+    steerInput: steerInput || carried?.steerInput || null
   });
 }
 
@@ -753,22 +870,53 @@ async function buildPromptMessages(command, images, files, cwd) {
  * of the run and kills anything still going in the background, so the iterable
  * has to stay pending until we actually want the process gone.
  *
+ * 멈춰 있는 동안 `push` 로 같은 stdin 에 글을 하나 더 쓴다. 턴 도중 보낸 글이 실행이
+ * 끝나기를 기다리지 않고 돌고 있는 CLI 에 닿는 길(끼워 넣기)이다. `release` 뒤의 push 는
+ * 거절한다 — CLI 가 이미 내려가는 중이라 읽지 않는다.
+ *
  * @param {Array<Object>} messages - SDKUserMessage records to send
- * @returns {{ stream: AsyncIterable, release: () => void }} Stream plus its closer
+ * @returns {{ stream: AsyncIterable, release: () => void, push: (message: Object) => boolean }}
  */
 function createHeldPromptStream(messages) {
-  let release;
-  const held = new Promise((resolve) => { release = resolve; });
+  // push 됐지만 아직 CLI 로 넘기지 않은 글.
+  const pending = [];
+  let released = false;
+  // 멈춰 있는 생성기를 push 나 release 로 깨운다.
+  let wake = null;
+
+  const release = () => {
+    released = true;
+    wake?.();
+  };
+
+  const push = (message) => {
+    if (released) {
+      return false;
+    }
+    pending.push(message);
+    wake?.();
+    return true;
+  };
 
   const stream = (async function* () {
+    // 턴의 원래 글은 끼워 넣기와 상관없이 언제나 먼저 나간다.
     for (const message of messages) {
       yield message;
     }
-    // Keeps stdin open — the CLI stays alive until release() is called.
-    await held;
+    for (;;) {
+      while (pending.length > 0 && !released) {
+        yield pending.shift();
+      }
+      // Keeps stdin open — the CLI stays alive until release() is called.
+      if (released) {
+        return;
+      }
+      await new Promise((resolve) => { wake = resolve; });
+      wake = null;
+    }
   })();
 
-  return { stream, release };
+  return { stream, release, push };
 }
 
 /**
@@ -860,6 +1008,17 @@ async function queryClaudeSDK(command, options = {}, ws, context) {
   // Closes the held stdin stream so the CLI can wind down. Replaced once the
   // stream exists; the finally block calls it no matter how the run ends.
   let releasePromptStream = () => {};
+  // 붙잡아 둔 stdin 에 글을 하나 더 쓴다(끼워 넣기). 스트림이 생기기 전과 닫힌 뒤에는 거절한다.
+  let pushPromptMessage = () => false;
+  // 이 실행에 끼워 넣은 글의 uuid. CLI 는 stdin 에서 읽은 글을 읽는 순간 다시 흘리는데
+  // (replay), 그중 이 글들만 화면에 보낸다 — 턴의 원래 글은 이미 화면에 있다.
+  const steeredMessageIds = new Set();
+  // 끼워 넣었지만 CLI 가 아직 읽지 않은 글. 남아 있으면 `result` 가 와도 실행이 끝나지
+  // 않는다 — CLI 가 같은 프로세스에서 다음 턴으로 읽는다.
+  const pendingSteerIds = new Set();
+  // 읽지 않은 글을 남기고 끝난 턴의 `result`. 다음 턴이 끝내 시작하지 않으면 이것으로 정리한다.
+  let deferredSteerResult = null;
+  let steerFollowUpTimer = null;
   let idleReleaseTimer = null;
   // Set when a turn starts background work, cleared when the run settles —
   // only turns with work still outstanding hold their process open.
@@ -935,6 +1094,56 @@ async function queryClaudeSDK(command, options = {}, ws, context) {
     },
   });
 
+  // 턴이 도는 동안 이 실행에 글을 넣는다. 우선순위 `next` 라 CLI 는 턴을 멈추지 않고
+  // 다음 도구 호출 때 읽는다. 그 전에 턴이 끝나면 같은 프로세스에서 다음 턴으로 읽는다.
+  // 턴이 끝났다고 이미 알렸으면 거절한다 — 클라이언트가 대기열로 되돌린다.
+  const steerIntoTurn = async ({ command: steerCommand, images, files, messageId }) => {
+    if (!turnTracker.isOpen() || !ownsSession()) {
+      return false;
+    }
+    const [steerMessage] = await buildPromptMessages(steerCommand, images, files, options.cwd);
+    // 첨부를 읽는 사이에 턴이 끝났을 수 있다.
+    if (!steerMessage || !turnTracker.isOpen() || !ownsSession()) {
+      return false;
+    }
+    pendingSteerIds.add(messageId);
+    steeredMessageIds.add(messageId);
+    const pushed = pushPromptMessage({ ...steerMessage, priority: 'next', uuid: messageId });
+    if (!pushed) {
+      pendingSteerIds.delete(messageId);
+      steeredMessageIds.delete(messageId);
+    }
+    return pushed;
+  };
+
+  const cancelSteerFollowUp = () => {
+    if (steerFollowUpTimer) {
+      clearTimeout(steerFollowUpTimer);
+      steerFollowUpTimer = null;
+    }
+    deferredSteerResult = null;
+  };
+
+  // 읽지 않은 글을 남기고 끝난 턴은 CLI 가 그 글로 여는 다음 턴을 기다린다. 보통 곧바로
+  // `init` 이 온다. 시간 안에 오지 않으면 미뤄 둔 `result` 로 턴을 끝낸다.
+  const awaitSteerFollowUp = (resultMessage) => {
+    if (steerFollowUpTimer) {
+      clearTimeout(steerFollowUpTimer);
+    }
+    deferredSteerResult = resultMessage;
+    steerFollowUpTimer = setTimeout(() => {
+      steerFollowUpTimer = null;
+      const deferred = deferredSteerResult;
+      deferredSteerResult = null;
+      console.warn(`[Claude SDK] 끼워 넣은 글로 다음 턴이 시작되지 않아 실행을 끝냅니다: ${sessionKey()}`);
+      pendingSteerIds.clear();
+      if (deferred) {
+        turnTracker.observe(deferred);
+      }
+    }, readSteerFollowUpGraceMs());
+    steerFollowUpTimer.unref?.();
+  };
+
   try {
     const resolvedModel = await context.resolveResumeModel(sessionId, options.model);
     let effortModels = CLAUDE_PREDEFINED_MODELS;
@@ -989,6 +1198,11 @@ async function queryClaudeSDK(command, options = {}, ws, context) {
     // own stream because an async generator cannot be replayed once consumed.
     const promptMessages = await buildPromptMessages(command, options.images, options.files, options.cwd);
 
+    // CLI 가 stdin 에서 읽은 글을 읽는 순간 다시 흘리게 한다(`isReplay`). 끼워 넣은 글은
+    // 그 메아리가 Claude 가 언제 — 그리고 정말 — 읽었는지 알 유일한 단서다. 아래 루프는
+    // 다른 메아리를 모두 버리므로 화면에 달라지는 것은 없다.
+    sdkOptions.extraArgs = { ...(sdkOptions.extraArgs || {}), 'replay-user-messages': null };
+
     sdkOptions.hooks = {
       Notification: [{
         matcher: '',
@@ -1009,6 +1223,22 @@ async function queryClaudeSDK(command, options = {}, ws, context) {
         }]
       }]
     };
+
+    // MCP 서버가 도구 실행 중에 사람에게 입력을 묻는 요청(elicitation). 콜백이 없으면
+    // SDK 가 스스로 `decline` 으로 답해, 아무도 못 봤는데 서버는 사람이 거절한 줄 안다.
+    // 권한 모드와 상관없이 붙인다. 다만 지켜보는 사람이 없는 실행(agent API, 커밋 메시지
+    // 생성)은 `unattended` 로 들어오고, 그때는 붙이지 않아 SDK 가 곧바로 거절하게 둔다.
+    if (!options.unattended) {
+      sdkOptions.onElicitation = createElicitationHandler({
+        ws,
+        emitNotification,
+        getSessionIds: () => ({
+          appSessionId: sessionId || capturedSessionId || null,
+          streamSessionId: capturedSessionId || sessionId || null,
+        }),
+        sessionSummary,
+      });
+    }
 
     // Caveat: in 'auto' and 'bypassPermissions' modes the SDK resolves approval
     // at the permission-mode step and skips this callback, so interactive tools
@@ -1098,10 +1328,13 @@ async function queryClaudeSDK(command, options = {}, ws, context) {
       return { behavior: 'deny', message: decision.message ?? 'User denied tool use' };
     };
 
+    // 테스트는 CLI 없이 정해 둔 스트림으로 실행을 몬다.
+    const createQuery = context.createQuery ?? query;
     let heldPrompt = createHeldPromptStream(promptMessages);
     releasePromptStream = heldPrompt.release;
+    pushPromptMessage = heldPrompt.push;
     try {
-      queryInstance = query({
+      queryInstance = createQuery({
         prompt: heldPrompt.stream,
         options: sdkOptions
       });
@@ -1114,7 +1347,8 @@ async function queryClaudeSDK(command, options = {}, ws, context) {
       heldPrompt.release();
       heldPrompt = createHeldPromptStream(promptMessages);
       releasePromptStream = heldPrompt.release;
-      queryInstance = query({
+      pushPromptMessage = heldPrompt.push;
+      queryInstance = createQuery({
         prompt: heldPrompt.stream,
         options: sdkOptions
       });
@@ -1122,7 +1356,7 @@ async function queryClaudeSDK(command, options = {}, ws, context) {
 
     // Track the query instance for abort capability
     if (sessionKey()) {
-      addSession(sessionKey(), queryInstance, ws, releasePromptStream);
+      addSession(sessionKey(), queryInstance, ws, releasePromptStream, steerIntoTurn);
     }
 
     // Process streaming messages
@@ -1132,7 +1366,7 @@ async function queryClaudeSDK(command, options = {}, ws, context) {
       if (message.session_id && !capturedSessionId) {
 
         capturedSessionId = message.session_id;
-        addSession(sessionKey(), queryInstance, ws, releasePromptStream);
+        addSession(sessionKey(), queryInstance, ws, releasePromptStream, steerIntoTurn);
 
         // Set session ID on writer
         if (ws.setSessionId && typeof ws.setSessionId === 'function') {
@@ -1154,6 +1388,30 @@ async function queryClaudeSDK(command, options = {}, ws, context) {
       // it on the floor — hence the early continue.
       if (message.type === 'rate_limit_event') {
         claudeRateLimitService.record(message.rate_limit_info);
+        continue;
+      }
+
+      // 끼워 넣은 글로 CLI 가 다음 턴을 시작했다. 그 턴의 `result` 가 실행을 끝낸다.
+      if (steerFollowUpTimer && message.type === 'system' && message.subtype === 'init') {
+        cancelSteerFollowUp();
+      }
+
+      // CLI 가 stdin 에서 읽은 글의 메아리(`extraArgs` 참고). 끼워 넣은 글만 보내고 나머지
+      // (턴의 원래 글 등)는 버린다. 하위 에이전트 프롬프트 메아리는 replay 가 아니라 아래에서 걸러진다.
+      if (message.type === 'user' && message.isReplay === true) {
+        const echoedId = typeof message.uuid === 'string' ? message.uuid : '';
+        pendingSteerIds.delete(echoedId);
+        if (steeredMessageIds.has(echoedId)) {
+          if (steerFollowUpTimer && pendingSteerIds.size === 0) {
+            cancelSteerFollowUp();
+          }
+          // Claude 가 읽은 자리에, 실행을 보는 모든 탭에 보인다.
+          for (const steered of context.normalizeMessage(transformMessage(message), capturedSessionId || sessionId || null)) {
+            // 턴 도중 읽은 글은 기록에 그 턴의 attachment 로 남아 고치기 기준점이 아니다.
+            delete steered.transcriptAnchorId;
+            ws.send(steered);
+          }
+        }
         continue;
       }
 
@@ -1202,7 +1460,14 @@ async function queryClaudeSDK(command, options = {}, ws, context) {
         // 아직 할 일이 남았으면 여기서 끝나지 않는다. 끝내 소식이 없을 때
         // 프로세스가 남지 않게 시간 제한을 걸어 둔다.
         scheduleRelease();
-        turnTracker.observe(message);
+        const abortPending = sessionKey() ? abortedSessionIds.has(sessionKey()) : false;
+        if (pendingSteerIds.size > 0 && !abortPending) {
+          // 다음 도구 호출 전에 턴이 끝나 끼워 넣은 글이 CLI 안에 아직 남아 있다. CLI 는
+          // 같은 프로세스에서 그 글로 다음 턴을 돌린다. 클라이언트에게는 아직 끝난 것이 아니다.
+          awaitSteerFollowUp(message);
+        } else {
+          turnTracker.observe(message);
+        }
       } else if (idleReleaseTimer) {
         // Background activity after the turn — push the countdown back out.
         scheduleRelease();
@@ -1285,6 +1550,7 @@ async function queryClaudeSDK(command, options = {}, ws, context) {
     });
   } finally {
     turnTracker.dispose();
+    cancelSteerFollowUp();
     // Always close stdin — otherwise an aborted or failed run leaves the CLI
     // process (and its MCP servers) alive until the server exits.
     if (idleReleaseTimer) {
@@ -1351,6 +1617,29 @@ async function abortClaudeSDKSession(sessionId) {
 }
 
 /**
+ * 세션의 실행 중인 턴에 사용자 글을 끼워 넣는다(steering). Claude 는 다음 도구 호출 때
+ * 읽고 멈추지 않고 이어 간다. 그 전에 턴이 끝나면 같은 프로세스의 다음 턴에서 읽고, 그때까지
+ * 실행은 끝났다고 알리지 않는다.
+ *
+ * 세션에 살아 있는 실행이 없거나 턴이 끝났다고 이미 알렸으면 false — 그 글은 새 턴으로만
+ * 보낼 수 있고, 그것은 호출한 쪽의 몫이다.
+ * @param {string} sessionId - App session identifier
+ * @param {string} command - 글 내용
+ * @param {Object} options - `images`, `files`(검증된 첨부)와 `messageId`(UUID)
+ * @returns {Promise<boolean>} CLI 로 넘겼으면 true
+ */
+async function steerClaudeSDKSession(sessionId, command, options = {}) {
+  const session = getSession(sessionId);
+  if (!session || session.status !== 'active' || !session.steerInput) {
+    return false;
+  }
+  const messageId = typeof options.messageId === 'string' && options.messageId
+    ? options.messageId
+    : crypto.randomUUID();
+  return session.steerInput({ command, images: options.images, files: options.files, messageId });
+}
+
+/**
  * Checks if an SDK session is currently active
  * @param {string} sessionId - Session identifier
  * @returns {boolean} True if session is active
@@ -1409,6 +1698,7 @@ function reconnectSessionWriter(sessionId, newRawWs) {
 export const claudeRuntime = {
   run: queryClaudeSDK,
   abort: abortClaudeSDKSession,
+  steer: steerClaudeSDKSession,
   permissions: {
     resolve: resolveToolApproval,
     listPending: getPendingApprovalsForSession,
@@ -1420,6 +1710,7 @@ export {
   queryClaudeSDK,
   matchesToolPermission,
   abortClaudeSDKSession,
+  steerClaudeSDKSession,
   isClaudeSDKSessionActive,
   getActiveClaudeSDKSessions,
   resolveToolApproval,

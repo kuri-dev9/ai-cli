@@ -1,4 +1,5 @@
 import {
+  ArrowUpCircle,
   Bell,
   Bot,
   GitBranch,
@@ -68,6 +69,7 @@ export const SETTINGS_MAIN_TABS: SettingsMainTabMeta[] = [
   { id: 'notifications', label: 'Notifications', keywords: 'notifications alerts push', icon: Bell },
   { id: 'telegram', label: 'Telegram', keywords: 'telegram bot bridge chat', icon: Send },
   { id: 'plugins', label: 'Plugins', keywords: 'plugins extensions integrations', icon: Plug },
+  { id: 'update', label: 'Update', keywords: 'update version upgrade release 업데이트 버전', icon: ArrowUpCircle },
 ];
 
 // ---------------------------
@@ -144,6 +146,13 @@ export const MCP_SUPPORTED_TRANSPORTS: Record<McpProvider, McpTransport[]> = {
 
 /** Transports offered when configuring a global (provider-agnostic) MCP server. */
 export const MCP_GLOBAL_SUPPORTED_TRANSPORTS: McpTransport[] = ['stdio', 'http'];
+
+/**
+ * 서버가 MCP 서버의 입력 요청(elicitation)을 승인 요청으로 보낼 때 붙이는 도구 이름.
+ * 승인 배너는 이 이름으로 입력 패널을 띄우고, 입력창은 질문 때처럼 비켜 주며,
+ * 알림은 질문으로 다룬다. 서버 claude-runtime.provider.js 의 같은 이름과 맞춰야 한다.
+ */
+export const MCP_ELICITATION_TOOL_NAME = 'McpElicitation';
 
 /** Whether a provider honours an MCP server's working-directory setting; the form hides the field when it does not. */
 export const MCP_SUPPORTS_WORKING_DIRECTORY: Record<McpProvider, boolean> = {

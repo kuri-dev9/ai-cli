@@ -38,7 +38,9 @@
     "showRecentOnly": "Show recent only",
     "settings": "Session settings",
     "nameLabel": "Name",
-    "awaitingAnswer": "Needs answer"
+    "awaitingAnswer": "Needs answer",
+    "expandForks": "Expand forks of {{session}}",
+    "collapseForks": "Collapse forks of {{session}}"
   },
   "tooltips": {
     "viewEnvironments": "View Environments",
@@ -281,5 +283,11 @@
     "question": "A question needs your answer",
     "permission": "Your approval is needed",
     "body": "A session is waiting for your answer"
+  },
+  "pinned": {
+    "title": "Pinned",
+    "pin": "Pin conversation",
+    "unpin": "Unpin conversation",
+    "error": "Could not load or save pinned conversations."
   }
 }

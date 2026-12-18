@@ -12,6 +12,7 @@ import type {
   FetchHistoryResult,
   LLMProvider,
   NormalizedMessage,
+  SessionForkAncestor,
   SessionLocalModel,
 } from '@/shared/types.js';
 import { AUTO_COMPACT_MAX_EVERY_TURNS, AUTO_COMPACT_MAX_TOKENS, parseAutoCompactSetting } from '@/shared/auto-compact.js';
@@ -42,7 +43,20 @@ type ArchivedSessionListItem = {
 type RecentSessionListItem = Pick<
   ArchivedSessionListItem,
   'sessionId' | 'provider' | 'localModel' | 'projectId' | 'projectDisplayName' | 'sessionTitle' | 'lastActivity'
->;
+> & {
+  /** 사이드바에 고정한 대화인지. */
+  isPinned: boolean;
+  /** 갈라 낸 원래 대화의 앱 id. 포크가 아니면 null. */
+  forkedFromSessionId: string | null;
+};
+
+/**
+ * 고정 목록 한 줄. 프로젝트 트리가 페이지 밖의 고정 대화도 제 부모 아래에 붙일 수
+ * 있도록 조상까지 싣는다.
+ */
+type PinnedSessionListItem = RecentSessionListItem & {
+  forkAncestors: SessionForkAncestor[];
+};
 
 type RecentSessionsPage = {
   conversations: RecentSessionListItem[];
@@ -177,6 +191,8 @@ export const sessionsService = {
         projectDisplayName: resolveProjectDisplayName(projectPath, project?.custom_project_name),
         sessionTitle: session.custom_name?.trim() || session.session_id,
         lastActivity: session.updated_at ?? session.created_at ?? null,
+        isPinned: Boolean(session.pinned_at),
+        forkedFromSessionId: session.forked_from_session_id ?? null,
       };
     });
 
@@ -918,5 +934,65 @@ export const sessionsService = {
     // 사이드바 밖(세션 설정 창, 다른 탭)에서 바꾼 이름도 목록과 헤더에 바로 반영되게 한다.
     void broadcastSessionUpserted(sessionId);
     return { sessionId, summary };
+  },
+
+  /**
+   * 사이드바 "고정" 목록. 최근에 고정한 것부터, 보관된 대화와 보관된 프로젝트는 뺀다.
+   * 대화 탭의 고정 칸과 프로젝트 트리(페이지 밖 고정 대화 포함)가 같은 목록을 쓴다.
+   */
+  listPinnedSessions(): PinnedSessionListItem[] {
+    return sessionsDb.getPinnedSessions().map((session) => {
+      const projectPath = session.project_path?.trim() ? session.project_path : null;
+      return {
+        sessionId: session.session_id,
+        provider: session.provider as LLMProvider,
+        ...localModelField(session.claude_account_id),
+        projectId: session.project_id ?? null,
+        projectDisplayName: resolveProjectDisplayName(projectPath, session.custom_project_name),
+        sessionTitle: session.custom_name?.trim() || session.session_id,
+        lastActivity: session.updated_at ?? session.created_at ?? null,
+        isPinned: true,
+        forkedFromSessionId: session.forked_from_session_id ?? null,
+        forkAncestors: session.forked_from_session_id ? sessionsDb.getForkAncestors(session.session_id) : [],
+      };
+    });
+  },
+
+  /**
+   * 대화를 고정하거나 해제한다.
+   *
+   * 같은 값으로 여러 번 불러도 결과가 같다 — 이미 고정한 대화를 다시 고정해도 고정
+   * 시각(순서)은 그대로다. 보관된 대화나 보관된 프로젝트의 대화는 고정할 수 없다(409).
+   * 해제는 보관 여부와 상관없이 받는다.
+   *
+   * 고정 목록을 함께 돌려주지 않는다. 이 요청은 대화 하나를 짚어서 잠금 문이 응답을
+   * 거르지 않으므로, 목록을 실으면 잠긴 다른 대화의 제목이 새어 나간다. 화면은 응답을
+   * 받은 뒤 고정 목록(GET)을 다시 읽는다.
+   */
+  setSessionPinned(sessionId: string, isPinned: boolean): { sessionId: string; isPinned: boolean } {
+    const session = sessionsDb.getSessionById(sessionId);
+    if (!session) {
+      throw new AppError(`Session "${sessionId}" was not found.`, {
+        code: 'SESSION_NOT_FOUND',
+        statusCode: 404,
+      });
+    }
+
+    if (isPinned) {
+      const project = session.project_path ? projectsDb.getProjectPath(session.project_path) : null;
+      if (session.isArchived || project?.isArchived) {
+        throw new AppError('Restore the archived session or project before pinning it.', {
+          code: 'SESSION_ARCHIVED',
+          statusCode: 409,
+        });
+      }
+      if (!session.pinned_at) {
+        sessionsDb.setSessionPinnedAt(sessionId, new Date().toISOString());
+      }
+    } else if (session.pinned_at) {
+      sessionsDb.setSessionPinnedAt(sessionId, null);
+    }
+
+    return { sessionId, isPinned };
   },
 };

@@ -754,7 +754,8 @@ export class ClaudeSessionsProvider implements IProviderSessions {
     // A synthesized id is useless as an anchor — it changes on every read — so
     // a row without its own uuid produces messages with no anchor at all.
     const raw = readObjectRecord(rawMessage);
-    const anchorId = typeof raw?.uuid === 'string' && raw.uuid ? raw.uuid : null;
+    // 실행 중인 턴에 끼워 넣은 글(attachment 줄)은 그 턴의 일부라 고치기 기준점이 되지 못한다.
+    const anchorId = raw?.type !== 'attachment' && typeof raw?.uuid === 'string' && raw.uuid ? raw.uuid : null;
     if (anchorId) {
       for (const message of messages) {
         if (message.role === 'user') {
@@ -804,6 +805,23 @@ export class ClaudeSessionsProvider implements IProviderSessions {
     const messages: NormalizedMessage[] = [];
     const ts = raw.timestamp || new Date().toISOString();
     const baseId = raw.uuid || generateMessageId('claude');
+
+    // 실행 중인 턴에 끼워 넣은 글을 Claude 가 도구 호출 사이에 읽으면, 기록에는 사용자 줄이
+    // 아니라 그 턴의 `queued_command` attachment 줄로 남는다. 보낼 때 쓴 id(`source_uuid`)로
+    // 사용자 글을 만든다 — 실시간 메아리가 같은 id 라 두 화면이 한 말풍선으로 맞춰진다.
+    // `commandMode` 가 `prompt` 가 아니면(작업 알림 등) CLI 가 스스로 넣은 글이라 보이지 않는다.
+    if (raw.type === 'attachment') {
+      const attachment = readObjectRecord(raw.attachment);
+      const commandMode = attachment?.commandMode ?? 'prompt';
+      if (attachment?.type === 'queued_command' && commandMode === 'prompt' && attachment.prompt) {
+        return this.normalizeMessageRows({
+          type: 'user',
+          uuid: typeof attachment.source_uuid === 'string' && attachment.source_uuid ? attachment.source_uuid : baseId,
+          timestamp: ts,
+          message: { role: 'user', content: attachment.prompt },
+        }, sessionId);
+      }
+    }
 
     if (raw.message?.role === 'user' && raw.message?.content && raw.isMeta !== true) {
       // 기록 파일의 `isMeta` 는 실행 중에는 `isSynthetic` 으로 온다. 사용자가 쓴 글이 아니므로

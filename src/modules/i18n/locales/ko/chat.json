@@ -670,5 +670,46 @@
   "questionAnswer": {
     "waiting": "답변을 기다리는 중",
     "unanswered": "답변 없음"
+  },
+  "quote": {
+    "reply": "답장에 인용",
+    "replyInNewSession": "새 세션에서 인용",
+    "copy": "복사",
+    "menuLabel": "선택한 텍스트 작업",
+    "untitledSource": "이전 세션"
+  },
+  "elicitation": {
+    "asks": "{{server}}에서 입력을 요청합니다",
+    "submit": "제출",
+    "decline": "거절",
+    "openLink": "링크 열기",
+    "unsafeUrl": "http와 https 링크만 여기서 열 수 있습니다.",
+    "optional": "선택",
+    "choose": "고르세요…",
+    "required": "필수 항목입니다",
+    "notANumber": "숫자를 입력하세요",
+    "notAnInteger": "정수를 입력하세요",
+    "tooSmall": "{{value}} 이상이어야 합니다",
+    "tooLarge": "{{value}} 이하여야 합니다",
+    "tooShort": "{{value}}자 이상 입력하세요",
+    "tooLong": "{{value}}자 이하로 입력하세요",
+    "tooFew": "{{value}}개 이상 고르세요",
+    "tooMany": "{{value}}개 이하로 고르세요",
+    "notAnEmail": "이메일 주소를 입력하세요",
+    "notAUri": "https://example.com 처럼 전체 주소를 입력하세요",
+    "notADate": "날짜를 입력하세요",
+    "notADateTime": "날짜와 시간을 입력하세요",
+    "notTheFormat": "올바른 {{format}} 형식이 아닙니다"
+  },
+  "steer": {
+    "queue": {
+      "action": "지금 끼워 넣기",
+      "hint": "진행 중인 턴에 이 글을 보냅니다. 다음 도구 호출 때 읽습니다"
+    },
+    "card": {
+      "label": "끼워 넣는 중",
+      "willRead": "다음 도구 호출 때 읽습니다",
+      "attachments": "첨부 {{count}}개"
+    }
   }
 }

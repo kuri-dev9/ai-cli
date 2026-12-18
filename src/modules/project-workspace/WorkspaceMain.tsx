@@ -42,6 +42,8 @@ type WorkspaceMainProps = {
   onMenuClick: () => void;
   isLoading: boolean;
   onNavigateToSession: (targetSessionId: string, options?: SessionNavigationOptions) => void;
+  /** 프로젝트에 빈 새 세션을 연다 — 채팅이 답변 일부를 인용해 새 세션으로 가져갈 때 쓴다. */
+  onNewSession: (project: Project) => void;
   onSessionEstablished: (sessionId: string, context: SessionEstablishedContext) => void;
   onShowSettings: (tab?: SettingsMainTab) => void;
   externalMessageUpdate: number;
@@ -64,6 +66,7 @@ function WorkspaceMain({
   onMenuClick,
   isLoading,
   onNavigateToSession,
+  onNewSession,
   onSessionEstablished,
   onShowSettings,
   externalMessageUpdate,
@@ -309,6 +312,7 @@ function WorkspaceMain({
                       sendMessage={sendMessage}
                       onFileOpen={handleWorkspaceFileOpen}
                       onNavigateToSession={onNavigateToSession}
+                      onStartNewSession={onNewSession}
                       onSessionEstablished={onSessionEstablished}
                       onShowSettings={onShowSettings}
                       showRawParameters={showRawParameters}

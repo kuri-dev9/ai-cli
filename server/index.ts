@@ -31,6 +31,9 @@ import {
     authenticateToken,
     authenticateWebSocket,
     authRoutes,
+    createRequestBodyGate,
+    hasAuthenticatedSession,
+    readBodyParserError,
     validateApiKey,
 } from './modules/auth/index.js';
 import { taskmasterRoutes } from './modules/taskmaster/index.js';
@@ -187,18 +190,12 @@ createWebSocketServer(server, {
 });
 
 app.use(cors({ exposedHeaders: ['X-Refreshed-Token', 'X-Auth-Error'] }));
-app.use(express.json({
-    limit: '50mb',
-    type: (req) => {
-        // Skip multipart/form-data requests (for file uploads like images)
-        const contentType = req.headers['content-type'] || '';
-        if (contentType.includes('multipart/form-data')) {
-            return false;
-        }
-        return contentType.includes('json');
-    }
+// 본문은 로그인한 요청만 크게 읽는다. 스스로 자격을 확인하는 공개 경로는 1MB 까지만.
+// 프로젝트 잠금 검사가 본문을 보므로 `/api` 한곳에서 그보다 먼저 읽는다.
+app.use('/api', createRequestBodyGate({
+    publicPrefixes: ['/auth', '/share', '/agent', '/agent-signals', '/browser-use-mcp'],
+    isAuthenticated: hasAuthenticatedSession,
 }));
-app.use(express.urlencoded({ limit: '50mb', extended: true }));
 
 // Public health check endpoint (no authentication required)
 app.get('/health', (req, res) => {
@@ -352,6 +349,15 @@ app.use((err: unknown, req: Request, res: Response, next: NextFunction) => {
         message: err.message,
         details: err.details,
       },
+    });
+  }
+
+  // 너무 크거나 깨진 본문은 서버 오류가 아니라 요청 잘못이다.
+  const bodyError = readBodyParserError(err);
+  if (bodyError) {
+    return res.status(bodyError.status).json({
+      success: false,
+      error: { code: bodyError.code, message: bodyError.message },
     });
   }
 

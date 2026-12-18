@@ -339,5 +339,46 @@
   "questionAnswer": {
     "waiting": "Esperando tu respuesta",
     "unanswered": "Sin respuesta"
+  },
+  "quote": {
+    "reply": "Citar en la respuesta",
+    "replyInNewSession": "Citar en una nueva sesión",
+    "copy": "Copiar",
+    "menuLabel": "Acciones del texto seleccionado",
+    "untitledSource": "sesión anterior"
+  },
+  "elicitation": {
+    "asks": "{{server}} solicita tu información",
+    "submit": "Enviar",
+    "decline": "Rechazar",
+    "openLink": "Abrir enlace",
+    "unsafeUrl": "Desde aquí solo se pueden abrir enlaces http y https.",
+    "optional": "opcional",
+    "choose": "Elige…",
+    "required": "Obligatorio",
+    "notANumber": "Introduce un número",
+    "notAnInteger": "Introduce un número entero",
+    "tooSmall": "Como mínimo {{value}}",
+    "tooLarge": "Como máximo {{value}}",
+    "tooShort": "Al menos {{value}} caracteres",
+    "tooLong": "Como máximo {{value}} caracteres",
+    "tooFew": "Elige al menos {{value}}",
+    "tooMany": "Elige como máximo {{value}}",
+    "notAnEmail": "Introduce una dirección de correo electrónico",
+    "notAUri": "Introduce una dirección completa, como https://example.com",
+    "notADate": "Introduce una fecha",
+    "notADateTime": "Introduce una fecha y una hora",
+    "notTheFormat": "No es un {{format}} válido"
+  },
+  "steer": {
+    "queue": {
+      "action": "Insertar ahora",
+      "hint": "Envía este mensaje al turno en curso. Se leerá en la próxima llamada a herramienta"
+    },
+    "card": {
+      "label": "Insertando",
+      "willRead": "Se leerá en la próxima llamada a herramienta",
+      "attachments": "Adjuntos: {{count}}"
+    }
   }
 }

@@ -7,6 +7,7 @@ import {
   isPageAttended,
   showApprovalNotification,
 } from '@/modules/project-workspace/utils/approvalAlerts';
+import { MCP_ELICITATION_TOOL_NAME } from '@/shared/constants';
 import { usePendingApprovals, useSessionProtectionActions } from '@/shared/context/SessionProtectionContext';
 import { useWebSocket } from '@/shared/context/WebSocketContext';
 import { useRoomIndex } from '@/shared/hooks/useRoomIndex';
@@ -84,7 +85,8 @@ export function useApprovalAlerts({ projects, visibleSessionId }: UseApprovalAle
       const session = projectsRef.current
         .flatMap((project) => project.sessions ?? [])
         .find(({ id }) => id === sessionId);
-      const isQuestion = fresh.some(({ toolName }) => toolName === 'AskUserQuestion');
+      // MCP 서버의 입력 요청도 승인보다는 답을 바라는 질문이다.
+      const isQuestion = fresh.some(({ toolName }) => toolName === 'AskUserQuestion' || toolName === MCP_ELICITATION_TOOL_NAME);
       void showApprovalNotification({
         sessionId,
         provider: session?.__provider,

@@ -103,7 +103,8 @@
     "apiTokens": "API & トークン",
     "tasks": "タスク",
     "notifications": "通知",
-    "plugins": "プラグイン"
+    "plugins": "プラグイン",
+    "update": "アップデート"
   },
   "notifications": {
     "title": "通知",
@@ -660,5 +661,39 @@
       "who": "使うAI",
       "close": "閉じる"
     }
+  },
+  "update": {
+    "versions": "バージョン",
+    "description": "使用中のバージョンとリポジトリ (GitHub main) の最新バージョンを比較します。",
+    "screenVersion": "画面のバージョン",
+    "screenVersionHint": "このブラウザが読み込んだ画面のバージョン",
+    "runningVersion": "実行中のサーバー",
+    "runningVersionHint": "現在動いているサーバープロセスのバージョン",
+    "installedVersion": "インストール済み",
+    "installedVersionHint": "サーバーフォルダーに取得したバージョン",
+    "latestVersion": "リポジトリの最新",
+    "latestVersionHint": "GitHub main に公開されたバージョン",
+    "checkedAt": "最終確認 {{time}}",
+    "checkNow": "再確認",
+    "unsupported": "git でインストールしていないため、リポジトリのバージョンを確認できません。",
+    "checkFailed": "リポジトリを確認できませんでした: {{error}}",
+    "restartNeeded": "v{{version}} を取得済みですが、サーバーはまだ古いバージョンで動いています。再起動すると適用されます。",
+    "restartNow": "サーバーを再起動",
+    "newVersion": "新しいバージョン",
+    "recommend": "新しいバージョン v{{version}} があります。アップデートをおすすめします。",
+    "recommendHint": "取得するコミット {{count}} 件。アップデート後にサーバーを再起動すると適用されます。",
+    "skipped": "v{{version}} はスキップしました。",
+    "skippedHint": "このバージョンは通知しません。さらに新しいバージョンが出たら再び通知します。",
+    "skip": "このバージョンをスキップ",
+    "unskip": "再び通知する",
+    "updateNow": "今すぐアップデート",
+    "updating": "アップデート中…",
+    "updated": "アップデートを取得しました。サーバーを再起動すると適用されます。",
+    "failed": "アップデートできませんでした。",
+    "restartFailed": "サーバーを再起動できませんでした。",
+    "restarting": "サーバーを再起動しています。戻ったら画面を再読み込みします。",
+    "restartManually": "サーバーフォルダーで ./ac.sh restart を実行してください。",
+    "changes": "変更内容",
+    "upToDate": "最新バージョンを使用しています。"
   }
 }

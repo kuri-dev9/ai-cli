@@ -299,5 +299,46 @@
   "questionAnswer": {
     "waiting": "回答を待っています",
     "unanswered": "回答なし"
+  },
+  "quote": {
+    "reply": "返信に引用",
+    "replyInNewSession": "新しいセッションで引用",
+    "copy": "コピー",
+    "menuLabel": "選択したテキストの操作",
+    "untitledSource": "以前のセッション"
+  },
+  "elicitation": {
+    "asks": "{{server}} が入力を求めています",
+    "submit": "送信",
+    "decline": "拒否",
+    "openLink": "リンクを開く",
+    "unsafeUrl": "ここから開けるのは http と https のリンクだけです。",
+    "optional": "任意",
+    "choose": "選択してください…",
+    "required": "必須です",
+    "notANumber": "数値を入力してください",
+    "notAnInteger": "整数を入力してください",
+    "tooSmall": "{{value}} 以上にしてください",
+    "tooLarge": "{{value}} 以下にしてください",
+    "tooShort": "{{value}} 文字以上で入力してください",
+    "tooLong": "{{value}} 文字以内で入力してください",
+    "tooFew": "{{value}} 個以上選んでください",
+    "tooMany": "{{value}} 個以内で選んでください",
+    "notAnEmail": "メールアドレスを入力してください",
+    "notAUri": "https://example.com のような完全なアドレスを入力してください",
+    "notADate": "日付を入力してください",
+    "notADateTime": "日付と時刻を入力してください",
+    "notTheFormat": "有効な {{format}} ではありません"
+  },
+  "steer": {
+    "queue": {
+      "action": "今すぐ割り込む",
+      "hint": "実行中のターンにこのメッセージを送ります。次のツール呼び出し時に読まれます"
+    },
+    "card": {
+      "label": "割り込み中",
+      "willRead": "次のツール呼び出し時に読まれます",
+      "attachments": "添付 {{count}} 件"
+    }
   }
 }

@@ -1,36 +1,29 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import { APP_VERSION } from '@/shared/constants';
+import { buildReleaseNotes, useAppUpdateStatus } from '@/shared/hooks/useAppUpdateStatus';
 import type { AgentSdkUpdate, InstallMode, ReleaseInfo, ServerRestartState } from '@/shared/types';
 
 const HEALTH_POLL_MS = 5 * 60 * 1000;
 /** SDK 를 설치하거나 재시작하는 동안에는 단계가 바뀌는 것이 보이도록 자주 본다. */
 const BUSY_POLL_MS = 3000;
 
-/**
- * Compare two semantic version strings
- * Works only with numeric versions separated by dots (e.g. "1.2.3")
- * @param {string} v1 
- * @param {string} v2
- * @returns positive if v1 > v2, negative if v1 < v2, 0 if equal
- */
-const compareVersions = (v1: string, v2: string) => {
-  const parts1 = v1.split('.').map(Number);
-  const parts2 = v2.split('.').map(Number);
-  
-  for (let i = 0; i < Math.max(parts1.length, parts2.length); i++) {
-    const p1 = parts1[i] || 0;
-    const p2 = parts2[i] || 0;
-    if (p1 !== p2) return p1 - p2;
-  }
-  return 0;
-};
-
-
 export const useVersionCheck = (owner: string, repo: string) => {
-  const [updateAvailable, setUpdateAvailable] = useState(false);
-  const [latestVersion, setLatestVersion] = useState<string | null>(null);
-  const [releaseInfo, setReleaseInfo] = useState<ReleaseInfo | null>(null);
+  // 이 포크는 GitHub 릴리스를 만들지 않는다. 서버가 저장소(origin/main)의 버전과 커밋을
+  // 읽어 주고, 사용자가 건너뛴 버전이면 알리지 않는다. 설정의 업데이트 탭과 같은 값이다.
+  const { status: appUpdate, shouldRecommend } = useAppUpdateStatus();
+  const updateAvailable = shouldRecommend;
+  const latestVersion = appUpdate?.latestVersion ?? null;
+  const releaseInfo = useMemo<ReleaseInfo | null>(() => (
+    appUpdate?.updateAvailable && latestVersion
+      ? {
+        title: `v${latestVersion}`,
+        body: buildReleaseNotes(appUpdate.changes),
+        htmlUrl: `https://github.com/${owner}/${repo}/commits/main`,
+        publishedAt: appUpdate.checkedAt ?? '',
+      }
+      : null
+  ), [appUpdate, latestVersion, owner, repo]);
   const [installMode, setInstallMode] = useState<InstallMode>('git');
   const [runningVersion, setRunningVersion] = useState<string | null>(null);
   const [restartRequired, setRestartRequired] = useState(false);
@@ -68,46 +61,6 @@ export const useVersionCheck = (owner: string, repo: string) => {
     const interval = setInterval(() => void refreshHealth(), isBusy ? BUSY_POLL_MS : HEALTH_POLL_MS);
     return () => clearInterval(interval);
   }, [refreshHealth, isBusy]);
-
-  useEffect(() => {
-    const checkVersion = async () => {
-      try {
-        const response = await fetch(`https://api.github.com/repos/${owner}/${repo}/releases/latest`);
-        const data = await response.json();
-
-        // Handle the case where there might not be any releases
-        if (data.tag_name) {
-          const latest = data.tag_name.replace(/^v/, '');
-          setLatestVersion(latest);
-          // Only show update if latest version is actually newer
-          setUpdateAvailable(compareVersions(latest, APP_VERSION) > 0);
-
-          // Store release information
-          setReleaseInfo({
-            title: data.name || data.tag_name,
-            body: data.body || '',
-            htmlUrl: data.html_url || `https://github.com/${owner}/${repo}/releases/latest`,
-            publishedAt: data.published_at
-          });
-        } else {
-          // No releases found, don't show update notification
-          setUpdateAvailable(false);
-          setLatestVersion(null);
-          setReleaseInfo(null);
-        }
-      } catch (error) {
-        console.error('Version check failed:', error);
-        // On error, don't show update notification
-        setUpdateAvailable(false);
-        setLatestVersion(null);
-        setReleaseInfo(null);
-      }
-    };
-
-    checkVersion();
-    const interval = setInterval(checkVersion, 5 * 60 * 1000); // Check every 5 minutes
-    return () => clearInterval(interval);
-  }, [owner, repo]);
 
   return { updateAvailable, latestVersion, currentVersion: APP_VERSION, releaseInfo, installMode, runningVersion, restartRequired, agentSdkUpdates, serverRestart, refreshHealth };
 };

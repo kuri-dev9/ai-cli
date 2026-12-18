@@ -272,6 +272,10 @@ export const api = {
   sessionDetails: (sessionId: string) =>
     get(`/api/providers/sessions/${encodeURIComponent(sessionId)}`),
   runningSessions: () => get('/api/providers/sessions/running'),
+  // 사이드바 고정 목록(`data.sessions`). 고정·해제는 결과만 돌려주므로 그 뒤에 목록을 다시 읽는다.
+  pinnedSessions: (options: ApiRequestOptions = {}) => get('/api/providers/sessions/pinned', options),
+  setSessionPinned: (sessionId: string, isPinned: boolean, options: ApiRequestOptions = {}) =>
+    put(`/api/providers/sessions/${encodeURIComponent(sessionId)}/pin`, { isPinned }, options),
   // `excludeFolders` 아래 프로젝트의 세션은 빼고 센다 — 조용한 폴더(설정 > 모양).
   recentConversations: ({
     limit = 40,
@@ -795,6 +799,8 @@ export const api = {
 
   system: {
     update: () => post('/api/system/update'),
+    // 설치된 버전과 저장소(origin/main) 버전, 그 사이의 커밋. refresh 면 저장소를 다시 받아 본다.
+    updateStatus: (refresh = false) => get(`/api/system/update-status${refresh ? '?refresh=1' : ''}`),
     // 설치는 시작만 하고 돌아온다. 진행은 `/health` 의 agentSdkUpdates 로 본다.
     updateAgentSdk: (names: string[]) => post('/api/system/agent-sdk/update', { names }),
     restart: () => post('/api/system/restart'),

@@ -26,12 +26,14 @@ import { useBackgroundAgentActivity } from '@/modules/chat/hooks/useBackgroundAg
 import { useChatRealtimeHandlers } from '@/modules/chat/hooks/useChatRealtimeHandlers';
 import { usePendingApprovalRecovery } from '@/modules/chat/hooks/usePendingApprovalRecovery';
 import { useChatComposerState } from '@/modules/chat/hooks/useChatComposerState';
+import { useQuoteActions } from '@/modules/chat/hooks/useQuoteActions';
 import { useSessionStore } from '@/modules/chat/hooks/useSessionStore';
 import {
   useProcessingSessions,
   useSessionProtectionActions,
 } from '@/shared/context/SessionProtectionContext';
 import ChatMessagesPane from '@/modules/chat/transcript/ChatMessagesPane';
+import QuoteSelectionMenu from '@/modules/chat/transcript/QuoteSelectionMenu';
 import ChatComposer from '@/modules/chat/composer/ChatComposer';
 import CommandResultModal from '@/modules/chat/modals/CommandResultModal';
 import SessionSettingsModal from '@/modules/chat/modals/SessionSettingsModal';
@@ -45,6 +47,8 @@ type ChatInterfaceProps = {
   sendMessage: (message: unknown) => boolean;
   onFileOpen?: (filePath: string, diffInfo?: any) => void;
   onNavigateToSession?: (targetSessionId: string, options?: SessionNavigationOptions) => void;
+  /** 사이드바의 새 세션처럼 프로젝트에 빈 새 세션을 연다. 답변 인용을 새 세션으로 가져갈 때 쓴다. */
+  onStartNewSession?: (project: Project) => void;
   onSessionEstablished?: (sessionId: string, context: SessionEstablishedContext) => void;
   onShowSettings?: () => void;
   showRawParameters?: boolean;
@@ -69,6 +73,7 @@ function ChatInterface({
   sendMessage,
   onFileOpen,
   onNavigateToSession,
+  onStartNewSession,
   onSessionEstablished,
   onShowSettings,
   showRawParameters,
@@ -137,6 +142,7 @@ function ChatInterface({
     resolvePermissionModeForProvider,
     supportsMessageEditing,
     supportsSessionForking,
+    supportsSteering,
   } = useChatProviderState({
     selectedSession,
     selectedProject,
@@ -271,6 +277,10 @@ function ChatInterface({
     queuedDrafts,
     editQueuedDraft,
     deleteQueuedDraft,
+    canSteerQueuedDrafts,
+    steerQueuedDraft,
+    pendingSteers,
+    handleSteerOutcome,
     handleVoiceTranscript,
     handleInputChange,
     handleKeyDown,
@@ -305,6 +315,7 @@ function ChatInterface({
     currentProviderEffort,
     currentClaudeAccountId: isNewClaudeChat ? claudeAccountId : undefined,
     isLoading: isProcessing,
+    supportsSteering,
     processingSessions,
     canAbortSession,
     tokenBudget,
@@ -381,6 +392,7 @@ function ChatInterface({
     onExternalRunStarted: handleExternalRunStarted,
     requestLatestMessages,
     sessionStore,
+    onSteerOutcome: handleSteerOutcome,
   });
 
   useEffect(() => {
@@ -496,6 +508,20 @@ function ChatInterface({
       setInput('');
     }
   }, [activeModel, currentProviderEffort, input, permissionMode, scheduleMessage, setInput]);
+
+  // 답변에서 고른 글을 이 입력창이나 새 세션의 입력창에 인용한다.
+  const { handleQuoteInReply, handleQuoteInNewSession } = useQuoteActions({
+    setInput,
+    textareaRef,
+    newSession: selectedProject && onStartNewSession ? {
+      project: selectedProject,
+      onStartNewSession,
+      sourceSessionId: selectedSession?.id || currentSessionId || null,
+      sourceTitle: String(selectedSession?.summary || selectedSession?.title || '') || t('quote.untitledSource'),
+      isEditingSentMessage: Boolean(editingAnchorId),
+      cancelEditMessage,
+    } : null,
+  });
 
   const permissionContextValue = useMemo(() => ({
     pendingPermissionRequests,
@@ -662,6 +688,11 @@ function ChatInterface({
           onEditMessage={supportsMessageEditing && !isProcessing ? beginEditMessage : undefined}
           onForkFromMessage={supportsSessionForking ? handleForkFromMessage : undefined}
         />
+        <QuoteSelectionMenu
+          containerRef={scrollContainerRef}
+          onQuoteInReply={handleQuoteInReply}
+          onQuoteInNewSession={handleQuoteInNewSession}
+        />
 
         <div className="relative flex-shrink-0">
           {isUserScrolledUp && chatMessages.length > 0 && (
@@ -715,6 +746,9 @@ function ChatInterface({
           queuedDrafts={queuedDrafts}
           onEditQueuedDraft={editQueuedDraft}
           onDeleteQueuedDraft={deleteQueuedDraft}
+          canSteerQueuedDrafts={canSteerQueuedDrafts}
+          onSteerQueuedDraft={steerQueuedDraft}
+          pendingSteers={pendingSteers}
           attachedFiles={attachedFiles}
           onRemoveAttachment={(index) =>
             setAttachedFiles((previous) =>

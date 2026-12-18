@@ -4,7 +4,7 @@ import path from 'node:path';
 import { projectsDb, sessionsDb } from '@/modules/database/index.js';
 import { localModelField, sessionSynchronizerService } from '@/modules/providers/index.js';
 import { WS_OPEN_STATE, connectedClients } from '@/modules/websocket/index.js';
-import type { RealtimeClientConnection, SessionLocalModel } from '@/shared/types.js';
+import type { RealtimeClientConnection, SessionForkAncestor, SessionLocalModel } from '@/shared/types.js';
 import { AppError, normalizeProjectPath } from '@/shared/utils.js';
 
 type SessionSummary = {
@@ -15,6 +15,12 @@ type SessionSummary = {
   summary: string;
   messageCount: number;
   lastActivity: string;
+  /** 사이드바에 고정한 대화인지. */
+  isPinned: boolean;
+  /** 갈라 낸 원래 대화의 앱 id. 포크가 아니면 null. */
+  forkedFromSessionId: string | null;
+  /** 페이지 밖의 같은 프로젝트 조상. 페이지 offset 에 세지 않는다. */
+  forkAncestors: SessionForkAncestor[];
 };
 
 type SessionRepositoryRow = {
@@ -24,6 +30,8 @@ type SessionRepositoryRow = {
   claude_account_id?: string | null;
   updated_at?: string | null;
   created_at?: string | null;
+  forked_from_session_id?: string | null;
+  pinned_at?: string | null;
 };
 
 /**
@@ -139,7 +147,26 @@ function mapSessionRowToSummary(row: SessionRepositoryRow): SessionSummary {
     summary: row.custom_name || '',
     messageCount: 0,
     lastActivity: row.updated_at ?? row.created_at ?? new Date().toISOString(),
+    isPinned: Boolean(row.pinned_at),
+    forkedFromSessionId: row.forked_from_session_id ?? null,
+    // 포크가 아닌 대화는 조상이 없으니 재귀 질의를 건너뛴다.
+    forkAncestors: row.forked_from_session_id ? sessionsDb.getForkAncestors(row.session_id) : [],
   };
+}
+
+/**
+ * 한 페이지의 요약으로 바꾸면서, 이미 이 페이지에 있는 대화는 조상 목록에서 뺀다.
+ * 조상은 페이지 밖의 부모를 이어 그리기 위한 것이라 같은 대화를 두 번 실을 필요가 없다.
+ */
+function mapSessionRowsToPageSummaries(rows: SessionRepositoryRow[]): SessionSummary[] {
+  const pageIds = new Set(rows.map((row) => row.session_id));
+  return rows.map((row) => {
+    const summary = mapSessionRowToSummary(row);
+    if (!summary.forkAncestors.some((ancestor) => pageIds.has(ancestor.id))) {
+      return summary;
+    }
+    return { ...summary, forkAncestors: summary.forkAncestors.filter((ancestor) => !pageIds.has(ancestor.id)) };
+  });
 }
 
 /**
@@ -185,7 +212,7 @@ function readProjectSessionsIncludingArchived(projectPath: string): ProjectSessi
   const rows = sessionsDb.getSessionsByProjectPathIncludingArchived(projectPath) as SessionRepositoryRow[];
 
   return {
-    sessions: rows.map(mapSessionRowToSummary),
+    sessions: mapSessionRowsToPageSummaries(rows),
     total: rows.length,
     hasMore: false,
   };
@@ -207,7 +234,7 @@ function readProjectSessionsPageByPath(
   const total = sessionsDb.countSessionsByProjectPath(projectPath);
 
   return {
-    sessions: rows.map(mapSessionRowToSummary),
+    sessions: mapSessionRowsToPageSummaries(rows),
     total,
     hasMore: pagination.offset + rows.length < total,
   };

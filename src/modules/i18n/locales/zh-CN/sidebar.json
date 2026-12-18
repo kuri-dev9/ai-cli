@@ -35,7 +35,9 @@
     "showMore": "显示更多会话",
     "settings": "会话设置",
     "nameLabel": "名称",
-    "awaitingAnswer": "等待回答"
+    "awaitingAnswer": "等待回答",
+    "expandForks": "展开 {{session}} 的分支",
+    "collapseForks": "折叠 {{session}} 的分支"
   },
   "tooltips": {
     "viewEnvironments": "查看环境",
@@ -233,5 +235,11 @@
     "question": "有问题需要你回答",
     "permission": "需要你的批准",
     "body": "有会话正在等待你的回答"
+  },
+  "pinned": {
+    "title": "已置顶",
+    "pin": "置顶对话",
+    "unpin": "取消置顶",
+    "error": "无法加载或保存置顶的对话。"
   }
 }

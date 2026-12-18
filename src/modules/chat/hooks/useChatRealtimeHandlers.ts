@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import type { Dispatch, MutableRefObject, SetStateAction } from 'react';
 
-import type { ServerEvent,MarkSessionIdle,MarkSessionProcessing,PendingPermissionRequest,ProjectSession,LLMProvider,NormalizedMessage } from '@/shared/types';
+import type { ServerEvent,MarkSessionIdle,MarkSessionProcessing,PendingPermissionRequest,ProjectSession,LLMProvider,NormalizedMessage,SteerOutcome } from '@/shared/types';
 import { showCompletionTitleIndicator } from '@/modules/chat/utils/pageTitleNotification';
 import { playChatCompletionSound, playNotificationSound } from '@/shared/utils';
 import type { SessionStore } from '@/modules/chat/hooks/useSessionStore';
@@ -54,6 +54,11 @@ type UseChatRealtimeHandlersArgs = {
   onExternalRunStarted?: (sessionId: string) => void;
   requestLatestMessages: (sessionId: string, allowNetwork?: boolean) => Promise<void>;
   sessionStore: SessionStore;
+  /**
+   * 실행 중인 턴에 끼워 넣은 글이 어떻게 됐는지 컴포저에 알린다: 서버가 받았는지/거절했는지,
+   * 그리고 실시간 사용자 글마다 — 끼워 넣은 것이든 아니든 — 그 id 로 `delivered`.
+   */
+  onSteerOutcome?: (sessionId: string, messageId: string, outcome: SteerOutcome) => void;
 };
 
 /* ------------------------------------------------------------------ */
@@ -88,6 +93,7 @@ export function useChatRealtimeHandlers({
   onExternalRunStarted,
   requestLatestMessages,
   sessionStore,
+  onSteerOutcome,
 }: UseChatRealtimeHandlersArgs) {
   // Session switches can send `chat.subscribe` before this effect has a chance
   // to rebind the websocket listener. Read the visible session id from a ref
@@ -217,7 +223,21 @@ export function useChatRealtimeHandlers({
           return;
         }
 
+        case 'chat_steer_accepted': {
+          // 글을 보낸 탭에만 온다. 대화 줄이 아니다.
+          if (sid && typeof msg.messageId === 'string') {
+            onSteerOutcome?.(sid, msg.messageId, 'accepted');
+          }
+          return;
+        }
+
         case 'protocol_error': {
+          // 이미 끝난 턴에 끼워 넣으려던 글. 실행이 실패한 것이 아니라 끝난 것이므로
+          // 오류를 그리거나 표시등을 끄지 않는다 — 컴포저가 글을 대기열로 되돌린다.
+          if (sid && msg.code === 'STEER_UNAVAILABLE' && typeof msg.messageId === 'string') {
+            onSteerOutcome?.(sid, msg.messageId, 'refused');
+            return;
+          }
           console.error('[Chat] Protocol error:', msg.code, msg.error);
           if (sid) {
             // Surface the failure in the conversation and stop the spinner —
@@ -327,6 +347,12 @@ export function useChatRealtimeHandlers({
 
       if (sid && shouldPersist) {
         sessionStore.appendRealtime(sid, msg as unknown as NormalizedMessage);
+      }
+
+      // 실시간 스트림의 사용자 글은 에이전트가 방금 읽은 끼워 넣은 글이다(턴의 원래 글은
+      // 다시 흐르지 않는다). 제 것이면 컴포저가 카드를 걷는다.
+      if (sid && msg.kind === 'text' && msg.role === 'user' && typeof msg.id === 'string') {
+        onSteerOutcome?.(sid, msg.id, 'delivered');
       }
 
       // --- UI side effects for specific kinds ---
@@ -475,5 +501,6 @@ export function useChatRealtimeHandlers({
     onExternalRunStarted,
     requestLatestMessages,
     sessionStore,
+    onSteerOutcome,
   ]);
 }

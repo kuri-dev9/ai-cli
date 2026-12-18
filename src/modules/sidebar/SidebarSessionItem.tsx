@@ -1,6 +1,6 @@
 import { memo, useState } from 'react';
 import type { KeyboardEvent, MouseEvent, ReactNode } from 'react';
-import { Loader2, MoreHorizontal, Settings2, Trash2 } from 'lucide-react';
+import { Loader2, MoreHorizontal, Pin, PinOff, Settings2, Trash2 } from 'lucide-react';
 import type { TFunction } from 'i18next';
 
 import { Badge, Dialog, DialogContent, DialogTitle, LLMProviderLogo, Tooltip, buttonVariants } from '@/shared/ui';
@@ -10,6 +10,8 @@ import { PROVIDER_LABELS, createSessionViewModel, formatCompactAge } from '@/mod
 import { useCompactSidebar } from '@/modules/sidebar/hooks/useCompactSidebar';
 import { useProviderSessionIdCopy } from '@/modules/sidebar/hooks/useProviderSessionIdCopy';
 import SessionOptions from '@/modules/sidebar/SessionOptions';
+import SessionPinButton from '@/modules/sidebar/SessionPinButton';
+import { useSessionPins } from '@/modules/sidebar/hooks/useSessionPins';
 import SidebarSessionSettingsDialog from '@/modules/sidebar/modals/SidebarSessionSettingsDialog';
 import AwaitingAnswerBadge from '@/modules/sidebar/AwaitingAnswerBadge';
 import { PROJECT_ACTIVITY_DOT_CLASSES } from '@/modules/sidebar/utils/projectActivity';
@@ -76,6 +78,8 @@ function SidebarSessionItem({
   t,
 }: SidebarSessionItemProps) {
   const isCompact = useCompactSidebar();
+  const pins = useSessionPins();
+  const isPinned = pins?.pinnedIds.has(session.id) ?? false;
   const sessionView = createSessionViewModel(session, currentTime, t);
   const isSelected = selectedSession?.id === session.id;
   const compactSessionAge = formatCompactAge(sessionView.sessionTime, currentTime);
@@ -220,6 +224,8 @@ function SidebarSessionItem({
               </div>
             </div>
 
+            {/* 모바일 행에는 마우스가 없으니 고정한 대화에만 핀을 보인다. 고정은 옵션 시트에서 한다. */}
+            <SessionPinButton sessionId={session.id} sessionName={sessionView.sessionName} visibility="pinnedOnly" t={t} />
             <button
               type="button"
               aria-label={`Session options for ${sessionView.sessionName}`}
@@ -268,6 +274,21 @@ function SidebarSessionItem({
                 <Settings2 className="h-5 w-5 flex-shrink-0" />
                 <span className="text-sm font-medium">{t('sidebar:sessions.settings')}</span>
               </button>
+
+              {pins && (
+                <button
+                  type="button"
+                  disabled={!pins.ready || pins.pendingSessionId !== null}
+                  onClick={() => {
+                    setMobileOptionsOpen(false);
+                    void pins.setPinned(session.id, !isPinned);
+                  }}
+                  className="flex min-h-12 w-full items-center gap-3 rounded-xl border border-border bg-muted/35 px-4 py-3 text-left text-foreground transition-colors active:bg-muted disabled:opacity-50"
+                >
+                  {isPinned ? <PinOff className="h-5 w-5 flex-shrink-0" /> : <Pin className="h-5 w-5 flex-shrink-0" />}
+                  <span className="text-sm font-medium">{isPinned ? t('sidebar:pinned.unpin') : t('sidebar:pinned.pin')}</span>
+                </button>
+              )}
 
               <button
                 type="button"
@@ -351,7 +372,9 @@ function SidebarSessionItem({
           }}
           className={cn(
             buttonVariants({ variant: 'ghost' }),
-            'h-auto w-full justify-start rounded-md border bg-card p-2 pr-11 text-left font-normal transition-all duration-150',
+            'h-auto w-full justify-start rounded-md border bg-card p-2 text-left font-normal transition-all duration-150',
+            // 오른쪽에 핀 단추와 옵션 단추가 겹쳐 앉을 자리.
+            pins ? 'pr-[4.5rem]' : 'pr-11',
             isSelected
               ? 'border-primary/60 bg-primary/15 hover:bg-primary/20'
               : awaitsAnswer ? 'border-violet-500/50 bg-violet-500/10 hover:bg-violet-500/15'

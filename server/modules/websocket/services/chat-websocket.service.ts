@@ -224,6 +224,8 @@ export type ProviderRuntimeGateway = {
     writer: ProviderRuntimeWriter,
   ): Promise<unknown>;
   abort(provider: LLMProvider, sessionId: string): Promise<boolean>;
+  /** 실행 중인 턴에 글을 끼워 넣는다. 받을 턴이 없으면 false. 없는 게이트웨이는 끼워 넣기를 못 한다. */
+  steer?(provider: LLMProvider, sessionId: string, command: string, options: AnyRecord): Promise<boolean>;
   resolveToolApproval(requestId: string, payload: ProviderPermissionDecision): void;
   getPendingApprovalsForSession(sessionId: string): unknown[];
 };
@@ -280,13 +282,16 @@ function sendProtocolError(
   ws: WebSocket,
   code: string,
   error: string,
-  sessionId?: string
+  sessionId?: string,
+  // 어느 요청이 실패했는지 클라이언트가 가릴 수 있게 덧붙이는 값(예: `messageId`).
+  extra: AnyRecord = {},
 ): void {
   sendJson(ws, {
     kind: 'protocol_error',
     code,
     error,
     sessionId: sessionId ?? null,
+    ...extra,
     timestamp: new Date().toISOString(),
   });
 }
@@ -441,6 +446,22 @@ function resolveSendTarget(
 }
 
 /**
+ * 보낸 글이 가리키는 첨부(클라이언트가 쓰는 옵션 키 어느 것이든)를 업로드 저장소 안의
+ * 파일로 좁히고 중복을 뺀다. `chat.send` 와 `chat.steer` 가 같이 쓴다.
+ */
+function readVerifiedAttachments(clientOptions: AnyRecord): ChatAttachmentDescriptor[] {
+  const attachmentCandidates = [
+    ...normalizeAttachmentDescriptors(clientOptions.images),
+    ...normalizeAttachmentDescriptors(clientOptions.files),
+    ...normalizeAttachmentDescriptors(clientOptions.attachments),
+  ];
+  const verifiedAttachments = filterAttachmentsToUploadStore(attachmentCandidates);
+  return verifiedAttachments.filter(
+    (descriptor, index, all) => all.findIndex((candidate) => candidate.path === descriptor.path) === index,
+  );
+}
+
+/**
  * Registers the run and hands the turn to the provider runtime.
  *
  * `extraRuntimeOptions` is how an edited message asks the provider to resume
@@ -512,15 +533,7 @@ async function dispatchRun(
     sessionsDb.setSessionClaudeAccount(sessionId, claudeAccountId);
   }
 
-  const attachmentCandidates = [
-    ...normalizeAttachmentDescriptors(clientOptions.images),
-    ...normalizeAttachmentDescriptors(clientOptions.files),
-    ...normalizeAttachmentDescriptors(clientOptions.attachments),
-  ];
-  const verifiedAttachments = filterAttachmentsToUploadStore(attachmentCandidates);
-  const uniqueAttachments = verifiedAttachments.filter(
-    (descriptor, index, all) => all.findIndex((candidate) => candidate.path === descriptor.path) === index,
-  );
+  const uniqueAttachments = readVerifiedAttachments(clientOptions);
 
   // The provider runtimes receive the stable app session id. When their
   // CLI/SDK needs the provider-native id for resume, they resolve it from the
@@ -732,6 +745,75 @@ async function handleChatEditSend(
   );
 }
 
+// 끼워 넣은 글의 id 는 기록의 uuid 가 되므로 UUID 여야 한다.
+const STEER_MESSAGE_ID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/**
+ * `chat.steer` 를 처리한다: 새 턴을 열지 않고 세션의 실행 중인 턴에 글을 끼워 넣는다.
+ * 모델은 다음 도구 호출 때 읽고 이어 가며, 프로바이더는 읽은 순간 실행 스트림에 그 글을
+ * 다시 흘린다 — 붙어 있는 모든 탭이 그것으로 전달됐음을 안다. 보낸 쪽은 프로바이더가
+ * 받아 들면 `chat_steer_accepted` 를 받는다.
+ *
+ * 받을 턴이 없으면(실행이 끝났거나, 턴이 이미 끝났다고 알렸거나, 프로바이더가 턴 도중
+ * 입력을 못 받으면) `messageId` 를 붙인 `STEER_UNAVAILABLE` 로 거절한다. 클라이언트는
+ * 그 글을 대기열로 되돌린다.
+ */
+async function handleChatSteer(
+  ws: WebSocket,
+  data: AnyRecord,
+  dependencies: ChatWebSocketDependencies
+): Promise<void> {
+  const requestedId = typeof data.messageId === 'string' ? data.messageId.trim() : '';
+  if (!STEER_MESSAGE_ID_PATTERN.test(requestedId)) {
+    sendProtocolError(ws, 'INVALID_MESSAGE_ID', 'chat.steer requires a UUID messageId.', readRequiredSessionId(data) ?? undefined);
+    return;
+  }
+  const messageId = requestedId;
+
+  const resolved = resolveSendTarget(ws, data, dependencies, 'chat.steer');
+  if (!resolved) {
+    return;
+  }
+
+  const { sessionId, provider } = resolved;
+  const content = typeof data.content === 'string' ? data.content : '';
+  const attachments = readVerifiedAttachments((data.options ?? {}) as AnyRecord);
+
+  if (!content.trim() && attachments.length === 0) {
+    sendProtocolError(ws, 'MESSAGE_REQUIRED', 'chat.steer requires a message.', sessionId, { messageId });
+    return;
+  }
+
+  const run = chatRunRegistry.getRun(sessionId);
+  const steered = run?.status === 'running' && dependencies.runtime.steer
+    ? await dependencies.runtime.steer(provider, sessionId, content, {
+      images: attachments.filter(isImageAttachmentDescriptor),
+      files: attachments.filter((descriptor) => !isImageAttachmentDescriptor(descriptor)),
+      messageId,
+    })
+    : false;
+
+  if (!steered) {
+    sendProtocolError(
+      ws,
+      'STEER_UNAVAILABLE',
+      `Session "${sessionId}" has no running turn to send the message into.`,
+      sessionId,
+      { messageId },
+    );
+    return;
+  }
+
+  // 글이 턴으로 들어가는 중이라고 보낸 쪽에 알린다. 여기서부터는 실행의 몫이다 —
+  // Claude 가 읽을 때의 메아리, 또는 읽지 않은 채 실행이 끝나는 것.
+  sendJson(ws, {
+    kind: 'chat_steer_accepted',
+    sessionId,
+    messageId,
+    timestamp: new Date().toISOString(),
+  });
+}
+
 /**
  * Handles `chat.abort`: cancels the run for one app session and emits the
  * terminal `complete` on its behalf (runtimes skip their own complete for
@@ -857,14 +939,15 @@ function handlePermissionResponse(data: AnyRecord, dependencies: ChatWebSocketDe
  *
  * Inbound protocol (client to server):
  * - `chat.send`                { sessionId, content, options? }
+ * - `chat.steer`               { sessionId, messageId, content, options? }
  * - `chat.abort`               { sessionId }
  * - `chat.subscribe`           { sessions: [{ sessionId, lastSeq? }] }
  * - `chat.permission-response` { requestId, allow, updatedInput?, message?, rememberEntry? }
  *
  * Outbound protocol (server to client): every frame is `kind`-based — either
  * a provider `NormalizedMessage` (with `seq`) or a gateway event
- * (`chat_subscribed`, `session_upserted`, `loading_progress`,
- * `protocol_error`).
+ * (`chat_subscribed`, `chat_steer_accepted`, `session_upserted`,
+ * `loading_progress`, `protocol_error`).
  */
 /**
  * Runs a turn for a session with no client attached.
@@ -976,6 +1059,9 @@ export function handleChatConnection(
           return;
         case 'chat.send':
           await handleChatSend(ws, userId, data, dependencies);
+          return;
+        case 'chat.steer':
+          await handleChatSteer(ws, data, dependencies);
           return;
         case 'chat.abort':
           await handleChatAbort(ws, data, dependencies);

@@ -5,6 +5,7 @@ import { AppError } from '@/shared/utils.js';
 import type { createAgentSdkUpdateService } from './agent-sdk-update.service.js';
 import type { createServerRestartService } from './server-restart.service.js';
 import type { createSystemUpdateService } from './system.service.js';
+import type { createUpdateStatusService } from './update-status.service.js';
 
 /** 본문의 `names` 를 패키지 이름 목록으로 읽는다. 실제로 있는 이름인지는 서비스가 본다. */
 function readPackageNames(body: unknown): string[] {
@@ -20,8 +21,18 @@ export function createSystemRouter(
   systemUpdateService: ReturnType<typeof createSystemUpdateService>,
   agentSdkUpdateService: ReturnType<typeof createAgentSdkUpdateService>,
   serverRestartService: ReturnType<typeof createServerRestartService>,
+  updateStatusService: ReturnType<typeof createUpdateStatusService>,
 ): express.Router {
   const router = express.Router();
+
+  // `?refresh=1` 이면 저장소를 다시 받아 본다. 아니면 최근 결과를 쓴다.
+  router.get('/update-status', async (request, response, next) => {
+    try {
+      response.json(await updateStatusService.readStatus({ refresh: request.query.refresh === '1' }));
+    } catch (error) {
+      next(error);
+    }
+  });
 
   router.post('/update', async (_request, response, next) => {
     try {

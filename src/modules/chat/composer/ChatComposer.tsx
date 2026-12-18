@@ -14,7 +14,8 @@ import { PaperclipIcon, SparklesIcon, SquareSlashIcon, XIcon, Loader2, ArrowUpIc
 
 import { useVoiceInput } from '@/modules/chat/hooks/useVoiceInput';
 import { useVoiceAvailable } from '@/modules/chat/hooks/useVoiceAvailable';
-import type { CommandMenuKind, QueuedDraft, ScheduledMessage, SlashCommand,SessionActivity,PendingPermissionRequest,PermissionMode,ProviderModelOption } from '@/shared/types';
+import { MCP_ELICITATION_TOOL_NAME } from '@/shared/constants';
+import type { CommandMenuKind, PendingSteer, QueuedDraft, ScheduledMessage, SlashCommand,SessionActivity,PendingPermissionRequest,PermissionMode,ProviderModelOption } from '@/shared/types';
 import {
   PromptInput,
   PromptInputHeader,
@@ -32,6 +33,7 @@ import VoiceInputButton from '@/modules/chat/composer/VoiceInputButton';
 import PermissionRequestsBanner from '@/modules/chat/composer/PermissionRequestsBanner';
 import TokenUsageSummary from '@/modules/chat/composer/TokenUsageSummary';
 import QueuedMessageCard from '@/modules/chat/composer/QueuedMessageCard';
+import SteeredMessageCard from '@/modules/chat/composer/SteeredMessageCard';
 import { ScheduleMessagePopover } from '@/modules/chat/composer/ScheduleMessagePopover';
 import SessionMentionDropdown from '@/modules/chat/composer/SessionMentionDropdown';
 import type { SessionMentionController } from '@/modules/chat/hooks/useSessionMentions';
@@ -103,6 +105,11 @@ type ChatComposerProps = {
   sessionMention?: SessionMentionController;
   onEditQueuedDraft: (index: number) => void;
   onDeleteQueuedDraft: (index: number) => void;
+  /** 대기 글을 돌고 있는 턴에 끼워 넣을 수 있는지(턴이 돌고 있고 프로바이더가 지원). */
+  canSteerQueuedDrafts?: boolean;
+  onSteerQueuedDraft?: (index: number) => void;
+  /** 끼워 넣었지만 에이전트가 아직 읽지 않은 글. */
+  pendingSteers?: PendingSteer[];
   attachedFiles: File[];
   onRemoveAttachment: (index: number) => void;
   fileErrors: Map<string, string>;
@@ -183,6 +190,9 @@ export default function ChatComposer({
   onCancelScheduledMessage,
   onEditQueuedDraft,
   onDeleteQueuedDraft,
+  canSteerQueuedDrafts = false,
+  onSteerQueuedDraft,
+  pendingSteers = [],
   attachedFiles,
   onRemoveAttachment,
   fileErrors,
@@ -300,9 +310,9 @@ export default function ChatComposer({
   const isRecording = voiceState === 'recording';
   const isTranscribing = voiceState === 'transcribing';
 
-  // Detect if the AskUserQuestion interactive panel is active
+  // 사람의 답을 받는 패널이 열려 있는지: 모델의 질문이나 MCP 서버의 입력 요청.
   const hasQuestionPanel = pendingPermissionRequests.some(
-    (r) => r.toolName === 'AskUserQuestion'
+    (r) => r.toolName === 'AskUserQuestion' || r.toolName === MCP_ELICITATION_TOOL_NAME
   );
 
   // Hide the thinking/status bar while any permission request is pending
@@ -385,7 +395,15 @@ export default function ChatComposer({
           queueLength={queuedDrafts.length}
           onEdit={() => onEditQueuedDraft(index)}
           onDelete={() => onDeleteQueuedDraft(index)}
+          // 슬래시 명령은 그 자체로 한 턴이라 끼워 넣을 수 없다.
+          onSteer={canSteerQueuedDrafts && onSteerQueuedDraft && !draft.content.trimStart().startsWith('/')
+            ? () => onSteerQueuedDraft(index)
+            : undefined}
         />
+      ))}
+
+      {pendingSteers.map((steer) => (
+        <SteeredMessageCard key={steer.messageId} steer={steer} />
       ))}
 
       {aboveInput}

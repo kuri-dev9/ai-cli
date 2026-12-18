@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { PencilIcon, XIcon } from 'lucide-react';
+import { CornerDownRightIcon, PencilIcon, XIcon } from 'lucide-react';
 
 type QueuedMessageCardProps = {
   content: string;
@@ -9,11 +9,14 @@ type QueuedMessageCardProps = {
   queueLength?: number;
   onEdit: () => void;
   onDelete: () => void;
+  /** 주면 "지금 끼워 넣기" 버튼을 그린다. 턴이 돌고 있고 끼워 넣을 수 있는 글일 때만 준다. */
+  onSteer?: () => void;
 };
 
 /**
  * Rendered by chat's ChatComposer to show one message queued for a busy
- * session, with edit and delete actions before it is auto-sent.
+ * session, with edit and delete actions before it is auto-sent, and — while a
+ * turn that can take it is running — a "지금 끼워 넣기" (steer) action.
  */
 export default function QueuedMessageCard({
   content,
@@ -22,6 +25,7 @@ export default function QueuedMessageCard({
   queueLength = 1,
   onEdit,
   onDelete,
+  onSteer,
 }: QueuedMessageCardProps) {
   const { t } = useTranslation('chat');
 
@@ -54,6 +58,17 @@ export default function QueuedMessageCard({
         </div>
 
         <div className="flex shrink-0 items-center gap-0.5">
+          {onSteer && (
+            <button
+              type="button"
+              onClick={onSteer}
+              title={t('steer.queue.hint')}
+              className="flex items-center gap-1 rounded-md px-1.5 py-1 text-xs font-medium text-primary transition-colors hover:bg-primary/10"
+            >
+              <CornerDownRightIcon className="h-3.5 w-3.5" aria-hidden />
+              {t('steer.queue.action')}
+            </button>
+          )}
           <button
             type="button"
             onClick={onEdit}

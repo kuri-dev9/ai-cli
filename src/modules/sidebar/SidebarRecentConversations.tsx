@@ -12,8 +12,13 @@ import AwaitingAnswerBadge from '@/modules/sidebar/AwaitingAnswerBadge';
 import SessionOptions from '@/modules/sidebar/SessionOptions';
 import { PROJECT_ACTIVITY_DOT_CLASSES } from '@/modules/sidebar/utils/projectActivity';
 import { roomParticipantSessionIds } from '@/modules/sidebar/utils/roomGroups';
+import { useSessionPins } from '@/modules/sidebar/hooks/useSessionPins';
 
 type SidebarRecentConversationsProps = {
+  /** `pinned` 는 SidebarPinnedSessions 가 고정 칸을 그릴 때 쓴다. 머리글·빈 화면이 없다. */
+  listKind?: 'recent' | 'pinned';
+  /** 위에 고정 칸이 떠 있을 때 고정한 대화를 최근 목록에서 빼 두 번 보이지 않게 한다. */
+  excludePinned?: boolean;
   conversations: RecentConversationListItem[];
   total: number;
   hasMore: boolean;
@@ -55,6 +60,8 @@ function RecentConversationSkeleton() {
 
 /** Rendered by SidebarContent in the recents search mode to list recently active sessions across all projects. */
 export default function SidebarRecentConversations({
+  listKind = 'recent',
+  excludePinned = false,
   conversations: allConversations,
   total,
   hasMore,
@@ -73,9 +80,16 @@ export default function SidebarRecentConversations({
   const rooms = useRoomIndex();
   const pendingApprovals = usePendingApprovals();
   const participantIds = roomParticipantSessionIds(rooms);
-  const conversations = participantIds.size
-    ? allConversations.filter((conversation) => !participantIds.has(conversation.sessionId))
+  const pins = useSessionPins();
+  const isPinnedList = listKind === 'pinned';
+  const hiddenPinnedIds = !isPinnedList && excludePinned && pins ? pins.pinnedIds : null;
+  const conversations = participantIds.size || hiddenPinnedIds?.size
+    ? allConversations.filter((conversation) => (
+      !participantIds.has(conversation.sessionId) && !hiddenPinnedIds?.has(conversation.sessionId)
+    ))
     : allConversations;
+  // 고정한 대화만 있던 페이지는 비어 보이지만 "대화가 없습니다" 는 틀린 말이다.
+  const hasOnlyPinnedConversations = Boolean(hiddenPinnedIds?.size) && allConversations.length > 0;
 
   // 다음 페이지를 받는 중에도 보여줄 행이 없으면 스켈레톤을 유지한다. 꺼 둔 CLI 의
   // 대화만 들어 있던 페이지를 건너뛰는 동안 "대화가 없습니다" 가 잠깐 스치면 안 된다.
@@ -97,7 +111,11 @@ export default function SidebarRecentConversations({
     );
   }
 
-  if (conversations.length === 0) {
+  if (conversations.length === 0 && (isPinnedList || (hasOnlyPinnedConversations && !hasMore))) {
+    return null;
+  }
+
+  if (conversations.length === 0 && !hasOnlyPinnedConversations) {
     return (
       <div className="px-4 py-10 text-center">
         <MessageSquare className="mx-auto mb-3 h-6 w-6 text-muted-foreground" />
@@ -112,13 +130,17 @@ export default function SidebarRecentConversations({
   }
 
   return (
-    <div className="px-1" data-testid="recent-conversations-list">
-      <div className="flex items-center justify-between px-2 pb-1.5 pt-0.5">
-        <span className="text-[11px] font-medium text-muted-foreground">
-          {t('recent.title', 'Recent conversations')}
-        </span>
-        <span className="text-[10px] tabular-nums text-muted-foreground/70">{total}</span>
-      </div>
+    <div className="px-1" data-testid={isPinnedList ? 'pinned-conversations-list' : 'recent-conversations-list'}>
+      {!isPinnedList && (
+        <div className="flex items-center justify-between px-2 pb-1.5 pt-0.5">
+          <span className="text-[11px] font-medium text-muted-foreground">
+            {t('recent.title', 'Recent conversations')}
+          </span>
+          <span className="text-[10px] tabular-nums text-muted-foreground/70">
+            {hiddenPinnedIds ? Math.max(0, total - hiddenPinnedIds.size) : total}
+          </span>
+        </div>
+      )}
 
       <div className="space-y-0.5">
         {conversations.map((conversation) => {
@@ -181,7 +203,9 @@ export default function SidebarRecentConversations({
                 onClick={handleClick}
                 data-testid="recent-conversation-row"
                 className={cn(
-                  'flex min-w-0 items-center gap-2 rounded-lg px-2 py-2 pr-11 text-left transition-colors',
+                  'flex min-w-0 items-center gap-2 rounded-lg px-2 py-2 text-left transition-colors',
+                  // 오른쪽에 핀 단추와 옵션 단추가 겹쳐 앉을 자리.
+                  pins ? 'pr-[4.5rem]' : 'pr-11',
                   isSelected
                     ? 'bg-primary/10 text-foreground'
                     : 'text-foreground hover:bg-accent/60',

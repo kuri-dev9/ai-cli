@@ -991,7 +991,8 @@ export function createAgentRouter(dependencies: AgentRouterDependencies): expres
           sessionId: sessionId || null,
           model: model,
           effort,
-          permissionMode: 'bypassPermissions' // Bypass all permissions for API calls
+          permissionMode: 'bypassPermissions', // Bypass all permissions for API calls
+          unattended: true // 지켜보는 사람이 없어 MCP 서버의 입력 요청에 답할 수 없다
         }, writer);
 
       } else if (provider === 'cursor') {

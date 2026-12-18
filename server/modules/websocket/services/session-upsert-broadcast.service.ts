@@ -51,6 +51,10 @@ async function buildSessionUpsertedEvent(
       summary: row.custom_name || '',
       messageCount: 0,
       lastActivity: row.updated_at ?? row.created_at ?? new Date().toISOString(),
+      isPinned: Boolean(row.pinned_at),
+      forkedFromSessionId: row.forked_from_session_id ?? null,
+      // 새 포크가 오자마자 페이지 밖의 부모 아래에 붙도록 조상도 함께 싣는다.
+      forkAncestors: row.forked_from_session_id ? sessionsDb.getForkAncestors(row.session_id) : [],
     },
     project: project
       ? {

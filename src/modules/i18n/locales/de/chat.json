@@ -312,5 +312,46 @@
   "questionAnswer": {
     "waiting": "Wartet auf deine Antwort",
     "unanswered": "Nicht beantwortet"
+  },
+  "quote": {
+    "reply": "In Antwort zitieren",
+    "replyInNewSession": "In neuer Sitzung zitieren",
+    "copy": "Kopieren",
+    "menuLabel": "Aktionen für markierten Text",
+    "untitledSource": "frühere Sitzung"
+  },
+  "elicitation": {
+    "asks": "{{server}} bittet um deine Eingabe",
+    "submit": "Senden",
+    "decline": "Ablehnen",
+    "openLink": "Link öffnen",
+    "unsafeUrl": "Von hier lassen sich nur http- und https-Links öffnen.",
+    "optional": "optional",
+    "choose": "Auswählen…",
+    "required": "Pflichtfeld",
+    "notANumber": "Gib eine Zahl ein",
+    "notAnInteger": "Gib eine ganze Zahl ein",
+    "tooSmall": "Mindestens {{value}}",
+    "tooLarge": "Höchstens {{value}}",
+    "tooShort": "Mindestens {{value}} Zeichen",
+    "tooLong": "Höchstens {{value}} Zeichen",
+    "tooFew": "Wähle mindestens {{value}}",
+    "tooMany": "Wähle höchstens {{value}}",
+    "notAnEmail": "Gib eine E-Mail-Adresse ein",
+    "notAUri": "Gib eine vollständige Adresse ein, z. B. https://example.com",
+    "notADate": "Gib ein Datum ein",
+    "notADateTime": "Gib Datum und Uhrzeit ein",
+    "notTheFormat": "Kein gültiges {{format}}"
+  },
+  "steer": {
+    "queue": {
+      "action": "Jetzt einfügen",
+      "hint": "Diese Nachricht in den laufenden Durchgang senden. Sie wird beim nächsten Tool-Aufruf gelesen"
+    },
+    "card": {
+      "label": "Wird eingefügt",
+      "willRead": "Wird beim nächsten Tool-Aufruf gelesen",
+      "attachments": "Anhänge: {{count}}"
+    }
   }
 }

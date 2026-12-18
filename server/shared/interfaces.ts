@@ -36,6 +36,13 @@ export interface IProviderRuntime {
   ): Promise<unknown>;
   abort(sessionId: string): boolean | Promise<boolean>;
   permissions?: ProviderRuntimePermissionGateway;
+  /**
+   * 새 턴을 열지 않고 실행 중인 턴에 사용자 글을 끼워 넣는다(steering). 모델은 다음 도구
+   * 호출 때 읽고, 멈추지 않고 이어 간다. `options` 에는 검증된 `images`/`files` 와 글을
+   * 추적할 `messageId`(UUID)가 들어 있다. 받을 턴이 없으면 false 로 끝나고, 호출한 쪽이
+   * 보통의 다음 턴으로 보낸다. 턴 동안 CLI 입력을 열어 두는 런타임만 구현한다.
+   */
+  steer?(sessionId: string, command: string, options: AnyRecord): Promise<boolean>;
 }
 
 /**

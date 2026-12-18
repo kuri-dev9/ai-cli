@@ -35,7 +35,9 @@
     "showMore": "Mostra più sessioni",
     "settings": "Impostazioni sessione",
     "nameLabel": "Nome",
-    "awaitingAnswer": "Risposta attesa"
+    "awaitingAnswer": "Risposta attesa",
+    "expandForks": "Espandi i fork di {{session}}",
+    "collapseForks": "Comprimi i fork di {{session}}"
   },
   "tooltips": {
     "viewEnvironments": "Visualizza ambienti",
@@ -233,5 +235,11 @@
     "question": "Una domanda attende la tua risposta",
     "permission": "È necessaria la tua approvazione",
     "body": "Una sessione attende la tua risposta"
+  },
+  "pinned": {
+    "title": "Fissate",
+    "pin": "Fissa conversazione",
+    "unpin": "Sblocca conversazione",
+    "error": "Impossibile caricare o salvare le conversazioni fissate."
   }
 }

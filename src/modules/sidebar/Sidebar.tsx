@@ -13,6 +13,7 @@ import type { LLMProvider, LoadingProgress, MCPServerStatus, Project, ProjectSes
 import SidebarCollapsed from '@/modules/sidebar/SidebarCollapsed';
 import SidebarContent from '@/modules/sidebar/SidebarContent';
 import SidebarModals from '@/modules/sidebar/SidebarModals';
+import { SessionPinsProvider } from '@/modules/sidebar/context/SessionPinsContext';
 
 type SidebarProps = {
   projects: Project[];
@@ -238,7 +239,8 @@ function Sidebar({
   };
 
   return (
-    <>
+    // 프로젝트 트리·대화 탭·검색 결과의 고정 단추가 같은 고정 목록을 보게 감싼다.
+    <SessionPinsProvider projects={projects}>
         <SidebarModals
           projects={projects}
         projectSettingsTarget={projectSettingsTarget}
@@ -368,7 +370,7 @@ function Sidebar({
         </>
       )}
 
-    </>
+    </SessionPinsProvider>
   );
 }
 

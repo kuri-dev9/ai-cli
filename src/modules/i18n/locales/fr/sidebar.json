@@ -35,7 +35,9 @@
     "showMore": "Afficher plus de sessions",
     "settings": "Paramètres de la session",
     "nameLabel": "Nom",
-    "awaitingAnswer": "Réponse attendue"
+    "awaitingAnswer": "Réponse attendue",
+    "expandForks": "Développer les forks de {{session}}",
+    "collapseForks": "Réduire les forks de {{session}}"
   },
   "tooltips": {
     "viewEnvironments": "Voir les environnements",
@@ -233,5 +235,11 @@
     "question": "Une question attend votre réponse",
     "permission": "Votre approbation est requise",
     "body": "Une session attend votre réponse"
+  },
+  "pinned": {
+    "title": "Épinglées",
+    "pin": "Épingler la conversation",
+    "unpin": "Désépingler la conversation",
+    "error": "Impossible de charger ou d’enregistrer les conversations épinglées."
   }
 }

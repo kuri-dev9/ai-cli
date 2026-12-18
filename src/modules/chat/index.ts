@@ -28,3 +28,6 @@ export { SESSION_SETTINGS_SLOT_ID } from '@/modules/chat/settings/sessionSetting
 export { default as AutoCompactFields } from '@/modules/chat/settings/AutoCompactFields';
 // 사이드바 대화를 입력창으로 끌어다 놓을 때 싣는 자료.
 export { shortSessionAddress, writeDraggedSession } from '@/modules/chat/utils/sessionMentions';
+// 답변 일부 인용. 룸 타임라인도 채팅과 같은 선택 막대로 고른 글을 입력창에 인용한다.
+export { default as QuoteSelectionMenu } from '@/modules/chat/transcript/QuoteSelectionMenu';
+export { useQuoteActions } from '@/modules/chat/hooks/useQuoteActions';

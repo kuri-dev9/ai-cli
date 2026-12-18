@@ -103,7 +103,8 @@
     "apiTokens": "API e Token",
     "tasks": "Attività",
     "notifications": "Notifiche",
-    "plugins": "Plugin"
+    "plugins": "Plugin",
+    "update": "Aggiornamento"
   },
   "notifications": {
     "title": "Notifiche",
@@ -666,5 +667,39 @@
       "who": "Quale IA la usa",
       "close": "Chiudi"
     }
+  },
+  "update": {
+    "versions": "Versioni",
+    "description": "Confronta la versione in uso con l'ultima del repository (GitHub main).",
+    "screenVersion": "Versione dell'interfaccia",
+    "screenVersionHint": "Versione dell'interfaccia caricata in questo browser",
+    "runningVersion": "Server in esecuzione",
+    "runningVersionHint": "Versione del processo server in esecuzione",
+    "installedVersion": "Versione installata",
+    "installedVersionHint": "Versione scaricata nella cartella del server",
+    "latestVersion": "Ultima nel repository",
+    "latestVersionHint": "Versione pubblicata su GitHub main",
+    "checkedAt": "Ultimo controllo {{time}}",
+    "checkNow": "Controlla di nuovo",
+    "unsupported": "Non installato con git: impossibile controllare la versione del repository.",
+    "checkFailed": "Impossibile controllare il repository: {{error}}",
+    "restartNeeded": "v{{version}} è scaricata ma il server usa ancora la versione precedente. Riavvia per applicarla.",
+    "restartNow": "Riavvia server",
+    "newVersion": "Nuova versione",
+    "recommend": "È disponibile la nuova versione v{{version}}. Consigliamo di aggiornare.",
+    "recommendHint": "{{count}} commit da scaricare. Riavvia il server dopo l'aggiornamento.",
+    "skipped": "Hai saltato v{{version}}.",
+    "skippedHint": "Questa versione non verrà segnalata. Riceverai un avviso alla prossima versione.",
+    "skip": "Salta questa versione",
+    "unskip": "Avvisami di nuovo",
+    "updateNow": "Aggiorna ora",
+    "updating": "Aggiornamento…",
+    "updated": "Aggiornamento scaricato. Riavvia il server per applicarlo.",
+    "failed": "Aggiornamento non riuscito.",
+    "restartFailed": "Impossibile riavviare il server.",
+    "restarting": "Riavvio del server. La pagina si ricaricherà al ritorno.",
+    "restartManually": "Esegui ./ac.sh restart nella cartella del server.",
+    "changes": "Novità",
+    "upToDate": "Stai usando l'ultima versione."
   }
 }

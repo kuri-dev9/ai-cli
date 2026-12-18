@@ -300,8 +300,8 @@ const upsertSessionIntoProject = (project: Project, event: SessionUpsertedEvent)
 
   let nextSessions: ProjectSession[];
   let inserted = false;
+  let changed = false;
   if (existingIndex >= 0) {
-    let changed = false;
     nextSessions = [];
 
     for (const [index, session] of sessions.entries()) {
@@ -328,18 +328,41 @@ const upsertSessionIntoProject = (project: Project, event: SessionUpsertedEvent)
 
       nextSessions.push(session);
     }
-
-    if (!changed) {
-      return project;
-    }
   } else {
     nextSessions = [normalizedSession, ...sessions];
     inserted = true;
+    changed = true;
+  }
+
+  // 이 대화를 조상으로 들고 있는 다른 행의 조상 이름도 함께 고친다. 트리에서 페이지
+  // 밖 부모는 이 조상 정보로 그려지므로, 그대로 두면 옛 이름이 남는다.
+  const upsertedSummary = normalizedSession.summary?.trim();
+  if (upsertedSummary) {
+    nextSessions = nextSessions.map((session) => {
+      const ancestors = session.forkAncestors;
+      if (!ancestors?.some((ancestor) => aliasIds.has(ancestor.id) && ancestor.summary !== upsertedSummary)) {
+        return session;
+      }
+      changed = true;
+      return {
+        ...session,
+        forkAncestors: ancestors.map((ancestor) => (
+          aliasIds.has(ancestor.id) ? { ...ancestor, summary: upsertedSummary } : ancestor
+        )),
+      };
+    });
+  }
+
+  if (!changed) {
+    return project;
   }
 
   const next: Project = { ...project, sessions: nextSessions };
   if (inserted) {
-    const total = Number(project.sessionMeta?.total ?? 0) + 1;
+    // 다른 대화의 포크 조상으로만 알던 대화는 이미 total 에 들어 있다. 페이지에
+    // 처음 보일 뿐이니 개수를 늘리지 않는다.
+    const wasKnownAncestor = sessions.some((session) => session.forkAncestors?.some((ancestor) => aliasIds.has(ancestor.id)));
+    const total = Number(project.sessionMeta?.total ?? 0) + (wasKnownAncestor ? 0 : 1);
     next.sessionMeta = {
       ...project.sessionMeta,
       total,
@@ -363,11 +386,24 @@ const projectFromRegistration = (project: Project): Project => ({
 
 const removeSessionFromProject = (project: Project, sessionIdToDelete: string): Project => {
   const sessions = project.sessions ?? [];
-  const nextSessions = sessions.filter((session) => session.id !== sessionIdToDelete);
-  if (nextSessions.length === sessions.length) {
+  const keptSessions = sessions.filter((session) => session.id !== sessionIdToDelete);
+  const removedRow = keptSessions.length !== sessions.length;
+  // 지운 대화를 조상으로 들고 있던 행에서도 뺀다. 남겨 두면 트리가 지운 부모를
+  // 되살려 그 아래에 포크를 붙인다. 포크 자체는 독립된 대화라 그대로 남는다.
+  let strippedAncestor = false;
+  const nextSessions = keptSessions.map((session) => {
+    const ancestors = session.forkAncestors;
+    if (!ancestors?.some((ancestor) => ancestor.id === sessionIdToDelete)) {
+      return session;
+    }
+    strippedAncestor = true;
+    return { ...session, forkAncestors: ancestors.filter((ancestor) => ancestor.id !== sessionIdToDelete) };
+  });
+  if (!removedRow && !strippedAncestor) {
     return project;
   }
 
+  // 페이지 밖 조상만 지워졌어도 그 대화는 total 에 들어 있었으니 똑같이 하나 뺀다.
   const updatedProject: Project = {
     ...project,
     sessions: nextSessions,

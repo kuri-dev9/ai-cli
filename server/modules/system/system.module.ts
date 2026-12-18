@@ -1,3 +1,4 @@
+import { execFile } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -11,6 +12,7 @@ import { createAgentSdkUpdateService } from './agent-sdk-update.service.js';
 import { createServerRestartService } from './server-restart.service.js';
 import { createSystemRouter } from './system.routes.js';
 import { createSystemUpdateService } from './system.service.js';
+import { createUpdateStatusService } from './update-status.service.js';
 
 type SystemModuleOptions = {
   appRoot: string;
@@ -109,6 +111,34 @@ function runAgentSdkScript(appRoot: string, args: string[]): Promise<void> {
   });
 }
 
+/** 디스크의 `package.json` 버전. 업데이트로 파일이 바뀌면 재시작 전에도 새 값이 보인다. */
+function readInstalledVersion(appRoot: string): string | null {
+  try {
+    const version = (JSON.parse(fs.readFileSync(path.join(appRoot, 'package.json'), 'utf8')) as { version?: unknown }).version;
+    return typeof version === 'string' ? version : null;
+  } catch {
+    return null;
+  }
+}
+
+/** 앱 폴더에서 git 을 돌린다. 네트워크가 막혀도 화면이 오래 기다리지 않게 시간을 둔다. */
+function runGit(appRoot: string, args: string[]): Promise<string> {
+  return new Promise((resolve, reject) => {
+    execFile('git', args, {
+      cwd: appRoot,
+      timeout: 30_000,
+      maxBuffer: 4 * 1024 * 1024,
+      env: { ...process.env, GIT_TERMINAL_PROMPT: '0' },
+    }, (error, stdout, stderr) => {
+      if (error) {
+        reject(new Error((stderr || error.message).trim().split('\n')[0] || 'git 실행 실패'));
+        return;
+      }
+      resolve(stdout);
+    });
+  });
+}
+
 /** `ac.sh` 는 서버를 띄우고 그 프로세스 번호를 적어 둔다. 그 번호가 자기 것인지 본다. */
 function isManagedByRunScript(appRoot: string): boolean {
   try {
@@ -142,6 +172,13 @@ export function createSystemModule({ readAgentSdkUpdates, ...options }: SystemMo
     logError: (message, detail) => console.error(message, detail ?? ''),
   });
 
+  const updateStatusService = createUpdateStatusService({
+    installMode: options.installMode,
+    readInstalledVersion: () => readInstalledVersion(options.appRoot),
+    runGit: (args) => runGit(options.appRoot, args),
+    now: () => Date.now(),
+  });
+
   const serverRestartService = createServerRestartService({
     isManagedByRunScript: () => isManagedByRunScript(options.appRoot),
     readAgentSdkUpdates,
@@ -153,7 +190,7 @@ export function createSystemModule({ readAgentSdkUpdates, ...options }: SystemMo
   });
 
   return {
-    router: createSystemRouter(systemUpdateService, agentSdkUpdateService, serverRestartService),
+    router: createSystemRouter(systemUpdateService, agentSdkUpdateService, serverRestartService, updateStatusService),
     readServerRestart: serverRestartService.readState,
   };
 }

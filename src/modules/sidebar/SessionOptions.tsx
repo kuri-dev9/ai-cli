@@ -1,4 +1,4 @@
-import { FolderInput, GitBranch, MoreHorizontal, Settings2, Trash2 } from 'lucide-react';
+import { FolderInput, GitBranch, MoreHorizontal, Pin, PinOff, Settings2, Trash2 } from 'lucide-react';
 import type { TFunction } from 'i18next';
 
 import { ActionMenu } from '@/shared/ui';
@@ -6,6 +6,8 @@ import { cn } from '@/shared/utils';
 import type { LLMProvider, SessionLocalModel } from '@/shared/types';
 import { useSessionForkingProviders } from '@/shared/hooks/useProviderCapabilities';
 import { useProviderSessionIdCopy } from '@/modules/sidebar/hooks/useProviderSessionIdCopy';
+import { useSessionPins } from '@/modules/sidebar/hooks/useSessionPins';
+import SessionPinButton from '@/modules/sidebar/SessionPinButton';
 import SidebarSessionSettingsDialog from '@/modules/sidebar/modals/SidebarSessionSettingsDialog';
 import { PROVIDER_LABELS } from '@/modules/sidebar/utils/sidebarProjectFormatting';
 
@@ -80,6 +82,9 @@ export default function SessionOptions({
   // capability — and the same idle session, since a running turn is still
   // writing the transcript being copied.
   const canMove = Boolean(onMove) && forkableProviders.has(provider) && !isProcessing;
+  // 고정은 행의 핀 단추로도, 이 메뉴로도 한다. 사이드바 밖에서는 고정 목록이 없어 둘 다 숨는다.
+  const pins = useSessionPins();
+  const isPinned = pins?.pinnedIds.has(sessionId) ?? false;
 
   const saveRename = () => {
     if (projectId === null) {
@@ -91,6 +96,7 @@ export default function SessionOptions({
 
   return (
     <div className={cn('flex items-center gap-1', className)}>
+      <SessionPinButton sessionId={sessionId} sessionName={sessionName} t={t} />
       <ActionMenu
         label="Session options"
         ariaLabel={`Session options for ${sessionName}`}
@@ -116,6 +122,13 @@ export default function SessionOptions({
             label: t('sidebar:sessions.settings'),
             icon: Settings2,
             onSelect: () => onStartEditingSession(projectId, sessionId, sessionName),
+          }] : []),
+          ...(pins ? [{
+            key: 'pin',
+            label: isPinned ? t('pinned.unpin') : t('pinned.pin'),
+            icon: isPinned ? PinOff : Pin,
+            disabled: !pins.ready || pins.pendingSessionId !== null,
+            onSelect: () => { void pins.setPinned(sessionId, !isPinned); },
           }] : []),
           {
             key: 'copy',
