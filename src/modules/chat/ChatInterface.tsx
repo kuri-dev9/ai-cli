@@ -26,6 +26,7 @@ import { useBackgroundAgentActivity } from '@/modules/chat/hooks/useBackgroundAg
 import { useChatRealtimeHandlers } from '@/modules/chat/hooks/useChatRealtimeHandlers';
 import { usePendingApprovalRecovery } from '@/modules/chat/hooks/usePendingApprovalRecovery';
 import { useChatComposerState } from '@/modules/chat/hooks/useChatComposerState';
+import { isLastUserMessage, useMovedMessageCut } from '@/modules/chat/hooks/useMovedMessageCut';
 import { useQuoteActions } from '@/modules/chat/hooks/useQuoteActions';
 import { useSessionStore } from '@/modules/chat/hooks/useSessionStore';
 import {
@@ -36,6 +37,7 @@ import ChatMessagesPane from '@/modules/chat/transcript/ChatMessagesPane';
 import QuoteSelectionMenu from '@/modules/chat/transcript/QuoteSelectionMenu';
 import ChatComposer from '@/modules/chat/composer/ChatComposer';
 import CommandResultModal from '@/modules/chat/modals/CommandResultModal';
+import ForwardMessageModal from '@/modules/chat/modals/ForwardMessageModal';
 import SessionSettingsModal from '@/modules/chat/modals/SessionSettingsModal';
 import { SESSION_SETTINGS_SLOT_ID } from '@/modules/chat/settings/sessionSettingsSlot';
 
@@ -303,7 +305,8 @@ function ChatInterface({
     editingMode,
     beginEditMessage,
     beginCutFromAnchor,
-    cancelEditMessage,
+    armCut,
+    cancelEditMessage: cancelComposerEdit,
   } = useChatComposerState({
     selectedProject,
     selectedSession,
@@ -509,6 +512,28 @@ function ChatInterface({
     }
   }, [activeModel, currentProviderEffort, input, permissionMode, scheduleMessage, setInput]);
 
+  // 다른 대화로 옮기려고 고른 글. 있으면 옮기기 창이 열린다.
+  const [forwardingMessage, setForwardingMessage] = useState<ChatMessage | null>(null);
+  const { cutMovedMessage, forgetMovedMessage } = useMovedMessageCut({
+    sessionId: selectedSession?.id || currentSessionId || null,
+    chatMessages,
+    isProcessing,
+    editingAnchorId,
+    armCut,
+  });
+  const cancelEditMessage = useCallback(() => {
+    forgetMovedMessage();
+    cancelComposerEdit();
+  }, [cancelComposerEdit, forgetMovedMessage]);
+  // 잘못 보낸 글로 돌고 있는 일도 함께 멈춘다.
+  const handleRemoveForwarded = useCallback((message: ChatMessage) => {
+    if (isProcessing) handleAbortSession();
+    cutMovedMessage(message);
+  }, [cutMovedMessage, handleAbortSession, isProcessing]);
+  // 빼면 그 뒤도 함께 지워지므로, 마지막에 보낸 글일 때만 뺄 수 있게 한다.
+  const canRemoveForwarded = supportsMessageEditing && forwardingMessage !== null
+    && isLastUserMessage(chatMessages, forwardingMessage);
+
   // 답변에서 고른 글을 이 입력창이나 새 세션의 입력창에 인용한다.
   const { handleQuoteInReply, handleQuoteInNewSession } = useQuoteActions({
     setInput,
@@ -687,6 +712,15 @@ function ChatInterface({
           // a live stream writing into it is not recoverable.
           onEditMessage={supportsMessageEditing && !isProcessing ? beginEditMessage : undefined}
           onForkFromMessage={supportsSessionForking ? handleForkFromMessage : undefined}
+          onForwardMessage={setForwardingMessage}
+        />
+        <ForwardMessageModal
+          message={forwardingMessage}
+          sourceSessionId={selectedSession?.id || currentSessionId || null}
+          projectId={selectedProject.projectId}
+          onClose={() => setForwardingMessage(null)}
+          onOpenTarget={onNavigateToSession}
+          onRemoveFromSource={canRemoveForwarded ? handleRemoveForwarded : undefined}
         />
         <QuoteSelectionMenu
           containerRef={scrollContainerRef}

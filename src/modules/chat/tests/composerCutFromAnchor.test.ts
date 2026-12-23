@@ -105,3 +105,15 @@ test('cancelling clears an armed cut', async () => {
   assert.equal(view.result.current.editingAnchorId, null);
   assert.equal(view.result.current.editingMode, 'edit');
 });
+
+test('옮긴 글을 빼려고 건 되돌리기는 쓰던 글을 지우지 않는다', async () => {
+  const view = renderComposer([]);
+  await act(async () => { view.result.current.setInput('쓰던 글'); });
+  await act(async () => { view.result.current.armCut('anchor-7'); });
+  assert.equal(view.result.current.editingMode, 'cut');
+  assert.equal(view.result.current.input, '쓰던 글');
+
+  await act(async () => { view.result.current.cancelEditMessage(); });
+  assert.equal(view.result.current.editingAnchorId, null);
+  assert.equal(view.result.current.input, '쓰던 글');
+});

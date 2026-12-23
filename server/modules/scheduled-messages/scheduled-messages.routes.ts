@@ -72,6 +72,23 @@ router.post(
   }),
 );
 
+// 잘못 보낸 글을 첨부째 다른 대화로 옮긴다. 글 없이 첨부만 있어도 된다.
+router.post(
+  '/forward',
+  asyncHandler(async (req: Request, res: Response) => {
+    const body = (req.body ?? {}) as Record<string, unknown>;
+    const result = scheduledMessagesService.forward({
+      userId: readUserId(req),
+      sessionId: readString(body.sessionId, 'sessionId'),
+      content: typeof body.content === 'string' ? body.content : '',
+      attachments: body.attachments,
+      permissionMode: typeof body.permissionMode === 'string' ? body.permissionMode : undefined,
+    });
+    wakeScheduledMessageDispatcher();
+    res.status(201).json(createApiSuccessResponse(result));
+  }),
+);
+
 router.delete(
   '/:id',
   asyncHandler(async (req: Request, res: Response) => {

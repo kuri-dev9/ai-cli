@@ -353,5 +353,17 @@
       "willRead": "Verrà letto alla prossima chiamata di strumento",
       "attachments": "Allegati: {{count}}"
     }
+  },
+  "forward": {
+    "action": "Invia a un'altra conversazione",
+    "sent": "Inviato a {{target}}. Se è occupata, arriverà al termine.",
+    "close": "Chiudi",
+    "openTarget": "Apri quella conversazione",
+    "remove": "Rimuovi da questa conversazione",
+    "removeHint": "Interrompe l'esecuzione in corso. Questo messaggio e le risposte successive vengono eliminati quando invii qui il prossimo messaggio. I file già modificati non vengono ripristinati.",
+    "failed": "Invio non riuscito. Questa conversazione è rimasta invariata.",
+    "cancel": "Annulla",
+    "send": "Invia",
+    "title": "Invia a un'altra conversazione"
   }
 }

@@ -311,6 +311,9 @@ export const api = {
       post('/api/scheduled-messages', body),
     /** 신호를 받을 수 있는 대화. 룸 참가자는 빠진다. */
     targets: () => get('/api/scheduled-messages/targets'),
+    // 잘못 보낸 글을 첨부째 다른 대화(룸 포함)로 옮긴다.
+    forward: (body: { sessionId: string; content: string; attachments: unknown[]; permissionMode?: string }) =>
+      post('/api/scheduled-messages/forward', body),
     cancel: (id: string) => del(`/api/scheduled-messages/${encodeURIComponent(id)}`),
   },
 

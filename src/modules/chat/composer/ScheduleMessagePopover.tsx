@@ -6,6 +6,7 @@ import { Clock } from 'lucide-react';
 import { api } from '@/shared/api';
 import type { SignalTarget } from '@/shared/types';
 import { cn } from '@/shared/utils';
+import { describeTarget, filterSignalTargets } from '@/modules/chat/utils/signalTargets';
 import { useComposerMenuAnchor } from '@/modules/chat/hooks/useComposerMenuAnchor';
 import {
   ComposerMenuHeading,
@@ -24,22 +25,6 @@ type ScheduleMessagePopoverProps = {
    */
   sourceSessionId?: string | null;
 };
-
-/** 고르는 목록에 한 번에 보이는 대화 수. */
-const MAX_TARGET_RESULTS = 8;
-
-function describeTarget(target: SignalTarget): string {
-  return [target.projectLabel, target.title || '(untitled)'].filter(Boolean).join(' · ');
-}
-
-function matchesTarget(target: SignalTarget, query: string): boolean {
-  const wanted = query.trim().toLowerCase().replace(/^[@#]/u, '');
-  if (!wanted) return true;
-  return target.title.toLowerCase().includes(wanted)
-    || target.projectName.toLowerCase().includes(wanted)
-    || target.projectLabel.toLowerCase().includes(wanted)
-    || target.shortId.includes(wanted);
-}
 
 /** Offsets people actually mean when they say "later". */
 const QUICK_OFFSETS_MINUTES = [15, 60, 8 * 60, 24 * 60];
@@ -106,15 +91,10 @@ export function ScheduleMessagePopover({ disabled, onSchedule, sourceSessionId }
     return () => { cancelled = true; };
   }, [canPickTarget, pickerOpen]);
 
-  const visibleTargets = useMemo(() => {
-    if (!targets) return [];
-    const sourceProject = targets.find((candidate) => candidate.sessionId === sourceSessionId)?.projectPath ?? null;
-    return targets
-      .filter((candidate) => candidate.sessionId !== sourceSessionId && candidate.title && matchesTarget(candidate, targetQuery))
-      // 같은 프로젝트의 대화를 먼저 보인다.
-      .sort((a, b) => Number(b.projectPath === sourceProject) - Number(a.projectPath === sourceProject) || a.title.localeCompare(b.title))
-      .slice(0, MAX_TARGET_RESULTS);
-  }, [sourceSessionId, targetQuery, targets]);
+  const visibleTargets = useMemo(
+    () => filterSignalTargets(targets ?? [], sourceSessionId, targetQuery),
+    [sourceSessionId, targetQuery, targets],
+  );
 
   const toOther = Boolean(target && target.sessionId !== sourceSessionId);
 

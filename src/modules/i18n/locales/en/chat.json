@@ -719,5 +719,17 @@
       "willRead": "Read at the next tool call",
       "attachments": "Attachments: {{count}}"
     }
+  },
+  "forward": {
+    "action": "Send to another conversation",
+    "sent": "Sent to {{target}}. If it is busy, the message goes in when it finishes.",
+    "close": "Close",
+    "openTarget": "Open that conversation",
+    "remove": "Remove from this conversation",
+    "removeHint": "Stops the current run. This message and the replies after it are dropped when you send your next message here. Files already changed are not reverted.",
+    "failed": "Could not send it. This conversation was left as it was.",
+    "cancel": "Cancel",
+    "send": "Send",
+    "title": "Send to another conversation"
   }
 }

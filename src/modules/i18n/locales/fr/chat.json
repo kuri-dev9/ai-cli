@@ -355,5 +355,17 @@
       "willRead": "Lu au prochain appel d'outil",
       "attachments": "Pièces jointes : {{count}}"
     }
+  },
+  "forward": {
+    "action": "Envoyer vers une autre conversation",
+    "sent": "Envoyé à {{target}}. Si elle est occupée, le message arrivera ensuite.",
+    "close": "Fermer",
+    "openTarget": "Ouvrir cette conversation",
+    "remove": "Retirer de cette conversation",
+    "removeHint": "Arrête l'exécution en cours. Ce message et les réponses suivantes sont supprimés à l'envoi de votre prochain message ici. Les fichiers déjà modifiés ne sont pas rétablis.",
+    "failed": "Échec de l'envoi. Cette conversation est inchangée.",
+    "cancel": "Annuler",
+    "send": "Envoyer",
+    "title": "Envoyer vers une autre conversation"
   }
 }

@@ -353,5 +353,17 @@
       "willRead": "Bir sonraki araç çağrısında okunur",
       "attachments": "Ekler: {{count}}"
     }
+  },
+  "forward": {
+    "action": "Başka bir sohbete gönder",
+    "sent": "{{target}} sohbetine gönderildi. Meşgulse bitince iletilir.",
+    "close": "Kapat",
+    "openTarget": "O sohbeti aç",
+    "remove": "Bu sohbetten çıkar",
+    "removeHint": "Çalışan işi durdurur. Burada bir sonraki mesajı gönderdiğinizde bu mesaj ve sonraki yanıtlar silinir. Değişmiş dosyalar geri alınmaz.",
+    "failed": "Gönderilemedi. Bu sohbet olduğu gibi kaldı.",
+    "cancel": "İptal",
+    "send": "Gönder",
+    "title": "Başka bir sohbete gönder"
   }
 }

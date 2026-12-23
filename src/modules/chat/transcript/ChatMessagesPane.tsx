@@ -81,6 +81,8 @@ type ChatMessagesPaneProps = {
   onEditMessage?: (message: ChatMessage) => void;
   /** Branches the conversation into a new session ending at a message. */
   onForkFromMessage?: (message: ChatMessage) => void;
+  /** 보낸 글을 다른 대화로 옮기는 창을 연다. */
+  onForwardMessage?: (message: ChatMessage) => void;
 };
 
 /**
@@ -130,6 +132,7 @@ function ChatMessagesPane({
   createDiff,
   onEditMessage,
   onForkFromMessage,
+  onForwardMessage,
   onFileOpen,
   onShowSettings,
   onGrantToolPermission,
@@ -348,6 +351,7 @@ function ChatMessagesPane({
                     agentName={agentName}
                     onEditMessage={onEditMessage}
                     onForkFromMessage={onForkFromMessage}
+                    onForwardMessage={onForwardMessage}
                   />
                 </LazyMessageRow>
               );

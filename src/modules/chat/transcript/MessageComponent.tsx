@@ -1,6 +1,6 @@
 import { memo, useMemo, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import { GitBranchIcon, Link2Icon, PencilIcon, SendIcon } from 'lucide-react';
+import { ForwardIcon, GitBranchIcon, Link2Icon, PencilIcon, SendIcon } from 'lucide-react';
 
 import type { ChatMessage, ClaudePermissionSuggestion, PermissionGrantResult, LLMProvider,DiffLine,Project } from '@/shared/types';
 import { formatUsageLimitText, stripProposedPlanEnvelope } from '@/modules/chat/utils/chatFormatting';
@@ -43,6 +43,8 @@ type MessageComponentProps = {
    * Absent when the provider cannot copy a transcript prefix.
    */
   onForkFromMessage?: (message: ChatMessage) => void;
+  /** 이 글을 그림·파일째 다른 대화나 룸으로 보내는 창을 연다. */
+  onForwardMessage?: (message: ChatMessage) => void;
 };
 
 const COPY_HIDDEN_TOOL_NAMES = new Set(['Bash', 'Edit', 'Write', 'ApplyPatch']);
@@ -53,7 +55,7 @@ const COPY_HIDDEN_TOOL_NAMES = new Set(['Bash', 'Edit', 'Write', 'ApplyPatch']);
  * The rooms module renders it (via the chat barrel) for room timeline entries
  * and the running participant's live turn.
  */
-const MessageComponent = memo(({ message, prevMessage, createDiff, onFileOpen, showRawParameters, showThinking, selectedProject, provider, agentName, onEditMessage, onForkFromMessage }: MessageComponentProps) => {
+const MessageComponent = memo(({ message, prevMessage, createDiff, onFileOpen, showRawParameters, showThinking, selectedProject, provider, agentName, onEditMessage, onForkFromMessage, onForwardMessage }: MessageComponentProps) => {
   const { t } = useTranslation('chat');
   const received = useMemo(
     () => (message.type === 'user' ? parseReceivedMessage(String(message.content || '')) : null),
@@ -202,6 +204,17 @@ const MessageComponent = memo(({ message, prevMessage, createDiff, onFileOpen, s
                       <GitBranchIcon className="h-3.5 w-3.5" />
                     </button>
                   )}
+                  {onForwardMessage && (
+                    <button
+                      type="button"
+                      onClick={() => onForwardMessage(message)}
+                      title={t('forward.action')}
+                      aria-label={t('forward.action')}
+                      className="rounded p-1 opacity-0 transition-opacity hover:bg-muted focus-visible:opacity-100 group-hover:opacity-100"
+                    >
+                      <ForwardIcon className="h-3.5 w-3.5" />
+                    </button>
+                  )}
                   {shouldShowUserCopyControl && (
                     <MessageCopyControl content={userCopyContent} />
                   )}
@@ -211,6 +224,17 @@ const MessageComponent = memo(({ message, prevMessage, createDiff, onFileOpen, s
             ) : (
               /* Attachment-only turn: no text bubble, but the timestamp still shows */
               <div className="flex items-center justify-end gap-1 text-xs text-muted-foreground">
+                {onForwardMessage && (
+                  <button
+                    type="button"
+                    onClick={() => onForwardMessage(message)}
+                    title={t('forward.action')}
+                    aria-label={t('forward.action')}
+                    className="rounded p-1 hover:bg-muted"
+                  >
+                    <ForwardIcon className="h-3.5 w-3.5" />
+                  </button>
+                )}
                 <span>{formattedTime}</span>
               </div>
             )}

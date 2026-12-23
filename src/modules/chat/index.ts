@@ -30,4 +30,6 @@ export { default as AutoCompactFields } from '@/modules/chat/settings/AutoCompac
 export { shortSessionAddress, writeDraggedSession } from '@/modules/chat/utils/sessionMentions';
 // 답변 일부 인용. 룸 타임라인도 채팅과 같은 선택 막대로 고른 글을 입력창에 인용한다.
 export { default as QuoteSelectionMenu } from '@/modules/chat/transcript/QuoteSelectionMenu';
+// 보낸 글을 다른 대화로 옮기는 창. 룸에 잘못 쓴 글도 같은 창으로 옮긴다.
+export { default as ForwardMessageModal } from '@/modules/chat/modals/ForwardMessageModal';
 export { useQuoteActions } from '@/modules/chat/hooks/useQuoteActions';

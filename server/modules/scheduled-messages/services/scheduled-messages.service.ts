@@ -1,5 +1,6 @@
 import { scheduledMessagesDb, sessionsDb } from '@/modules/database/index.js';
 import type { ScheduledMessageRow } from '@/modules/database/index.js';
+import { filterAttachmentsToUploadStore } from '@/modules/websocket/index.js';
 import { AppError } from '@/shared/utils.js';
 import { buildSignalContent, listSignalTargets } from '@/modules/scheduled-messages/services/session-signals.service.js';
 import type { SignalOptions, SignalTarget } from '@/modules/scheduled-messages/services/session-signals.service.js';
@@ -124,6 +125,54 @@ export const scheduledMessagesService = {
       content,
       options,
       scheduledFor,
+    }));
+  },
+
+  /**
+   * 엉뚱한 대화에 보낸 글을 첨부까지 그대로 다른 대화에 넣는다.
+   *
+   * 신호와 달리 "누가 보냈다" 는 머리말도 자동 회신도 없다. 사용자가 처음부터 그 대화에
+   * 쓴 글과 같아야 하기 때문이다. 받는 대화가 일하는 중이면 끊지 않고 뒤에 선다.
+   */
+  forward(input: {
+    userId: number;
+    sessionId: string;
+    content: string;
+    attachments?: unknown;
+    permissionMode?: string;
+  }): ScheduledMessage {
+    const requested = Array.isArray(input.attachments) ? input.attachments : [];
+    const attachments = filterAttachmentsToUploadStore(requested);
+    // 첨부가 빠진 채 보내면 받는 쪽은 무슨 그림인지 모르고 일한다. 조용히 버리지 않는다.
+    if (attachments.length !== requested.length) {
+      throw new AppError('Some attachments could not be forwarded.', {
+        code: 'ATTACHMENT_NOT_FORWARDABLE',
+        statusCode: 400,
+      });
+    }
+    const content = input.content.trim();
+    if (!content && attachments.length === 0) {
+      throw new AppError('There is nothing to forward.', { code: 'CONTENT_REQUIRED', statusCode: 400 });
+    }
+    if (content.length > MAX_CONTENT_LENGTH) {
+      throw new AppError('That message is too long to forward.', { code: 'CONTENT_TOO_LONG', statusCode: 400 });
+    }
+    if (!listSignalTargets().some((target) => target.sessionId === input.sessionId)) {
+      throw new AppError('That conversation cannot receive messages.', {
+        code: 'SIGNAL_TARGET_NOT_ALLOWED',
+        statusCode: 400,
+      });
+    }
+    return toScheduledMessage(scheduledMessagesDb.create({
+      userId: input.userId,
+      sessionId: input.sessionId,
+      content,
+      options: {
+        forwarded: true,
+        attachments,
+        ...(input.permissionMode ? { permissionMode: input.permissionMode } : {}),
+      },
+      scheduledFor: new Date(),
     }));
   },
 

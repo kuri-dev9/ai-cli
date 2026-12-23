@@ -208,7 +208,9 @@ async function sendClaimedMessage(
   // 룸이 된 대화로 가는 예약은 그 세션 하나에 보내지 않고 룸에 올린다. 그래야
   // 이름을 부른 참가자가 받고, 룸이 일하는 중이면 그 차례 뒤로 줄을 선다.
   const room = roomsDb.getRoomByHostSession(row.session_id);
-  const signal = readSignalOptions(readOptions(row.options));
+  const rowOptions = readOptions(row.options);
+  const signal = readSignalOptions(rowOptions);
+  const forwarded = rowOptions.forwarded === true;
   if (room) {
     if (signal) {
       // 룸이 이 신호에 답하며 다시 신호를 보내면 이어서 센다.
@@ -216,7 +218,14 @@ async function sendClaimedMessage(
     }
     try {
       // 신호는 글 앞에 누가 보냈는지가 이미 붙어 있다.
-      roomsService.postUserMessage(room.room_id, { content: signal ? row.content : `${ROOM_SCHEDULE_PREFIX}${row.content}` }, row.user_id);
+      // 옮겨 온 글은 사용자가 이 룸에 직접 쓴 것과 같아야 하므로 표시 없이 첨부째 올린다.
+      roomsService.postUserMessage(
+        room.room_id,
+        forwarded
+          ? { content: row.content, attachments: rowOptions.attachments }
+          : { content: signal ? row.content : `${ROOM_SCHEDULE_PREFIX}${row.content}` },
+        row.user_id,
+      );
     } catch (error) {
       scheduledMessagesDb.markFailed(row.id, error instanceof Error ? error.message : String(error));
     }
@@ -228,20 +237,33 @@ async function sendClaimedMessage(
     return;
   }
 
+  // 옮겨 온 글은 받는 대화가 하던 일을 끊지 않는다. 끝날 때까지 뒤로 미룬다.
+  const retryLater = () => scheduledMessagesDb.reschedule(row.id, new Date(Date.now() + SIGNAL_BUSY_RETRY_MS));
+  if (forwarded && chatRunRegistry.isProcessing(row.session_id)) {
+    retryLater();
+    return;
+  }
+
   try {
     const result = await runDetachedChatTurn(
       {
         sessionId: row.session_id,
         userId: row.user_id,
         content: row.content,
-        options: readOptions(row.options),
+        options: rowOptions,
         // The user picked this time on purpose; a run that happens to be going
         // is aborted so the scheduled message lands when it was due, instead
         // of being recorded as "not sent — session was busy".
-        interruptActiveRun: true,
+        interruptActiveRun: !forwarded,
       },
       { runtime, isSessionHandedToTelegram },
     );
+
+    // 확인과 시작 사이에 다른 실행이 먼저 들어갔다.
+    if (forwarded && !result.started && !isPermanentSendFailure(result.error)) {
+      retryLater();
+      return;
+    }
 
     // Recorded rather than retried, and recorded whether the run never started
     // (deleted session, unavailable provider) or started and then failed.

@@ -7,6 +7,7 @@ import { ArrowDown, ArrowRight, CheckCircle2, ChevronDown, ChevronRight, Externa
 import {
   ChatComposer,
   CommandResultModal,
+  ForwardMessageModal,
   MessageComponent,
   ProjectRootProvider,
   QuoteSelectionMenu,
@@ -222,6 +223,8 @@ export function RoomInterface({
 
   // The conversation the host had before it became a room, folded away at the
   // top of the timeline so turning a chat into a room does not hide it.
+  // 다른 대화로 옮기려고 고른 글. 있으면 옮기기 창이 열린다.
+  const [forwardingMessage, setForwardingMessage] = useState<ChatMessage | null>(null);
   const hostHistory = useHostHistory(hostSessionId, detail?.room.createdAt ?? null);
   const [historyOpen, setHistoryOpen] = useState(false);
   const historyMessages = useMemo(
@@ -739,6 +742,7 @@ export function RoomInterface({
           createDiff={createDiff}
           provider="claude"
           selectedProject={selectedProject}
+          onForwardMessage={setForwardingMessage}
         />
       );
     }
@@ -1134,6 +1138,13 @@ export function RoomInterface({
   return (
     <div className="flex h-full min-h-0 flex-col">
       {settingsSlot && createPortal(roomSettingsButton, settingsSlot)}
+      <ForwardMessageModal
+        message={forwardingMessage}
+        sourceSessionId={hostSessionId}
+        projectId={selectedProject?.projectId}
+        onClose={() => setForwardingMessage(null)}
+        onOpenTarget={onNavigateToSession}
+      />
       <RoomSettingsModal
         open={roomSettingsOpen}
         onOpenChange={setRoomSettingsOpen}
@@ -1306,6 +1317,7 @@ export function RoomInterface({
                     onFileOpen={onFileOpen}
                     showRawParameters={showRawParameters}
                     showThinking={showThinking}
+                    onForwardMessage={setForwardingMessage}
                   />
                 ))}
                 {hostHistory.state.status === 'loaded' && (

@@ -353,5 +353,17 @@
       "willRead": "Wird beim nächsten Tool-Aufruf gelesen",
       "attachments": "Anhänge: {{count}}"
     }
+  },
+  "forward": {
+    "action": "An andere Unterhaltung senden",
+    "sent": "An {{target}} gesendet. Falls dort gearbeitet wird, kommt die Nachricht danach an.",
+    "close": "Schließen",
+    "openTarget": "Unterhaltung öffnen",
+    "remove": "Aus dieser Unterhaltung entfernen",
+    "removeHint": "Stoppt den laufenden Vorgang. Diese Nachricht und die Antworten danach entfallen, sobald Sie hier die nächste Nachricht senden. Geänderte Dateien werden nicht zurückgesetzt.",
+    "failed": "Senden fehlgeschlagen. Diese Unterhaltung ist unverändert.",
+    "cancel": "Abbrechen",
+    "send": "Senden",
+    "title": "An andere Unterhaltung senden"
   }
 }

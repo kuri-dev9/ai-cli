@@ -1742,9 +1742,24 @@ export function useChatComposerState({
     textareaRef.current?.focus();
   }, [setInput]);
 
+  /** 쓰던 글은 그대로 두고 되돌릴 자리만 건다. 다른 대화로 옮긴 글을 여기서 뺄 때 쓴다. */
+  const armCut = useCallback((anchorId: string) => {
+    setEditingMode('cut');
+    setEditingAnchorId(anchorId);
+  }, []);
+
+  // 되돌릴 자리는 그 대화의 것이다. 대화를 옮긴 뒤에도 남으면 다음 대화의 첫 전송이
+  // 거기 없는 메시지의 편집이 되어 서버가 거절한다.
+  useEffect(() => {
+    setEditingAnchorId(null);
+    setEditingMode('edit');
+  }, [sessionKey]);
+
   const cancelEditMessage = useCallback(() => {
     setEditingAnchorId(null);
     setEditingMode('edit');
+    // 되돌리기만 거두는 것이면 입력창의 글은 새로 쓴 것이니 남긴다.
+    if (editingMode === 'cut') return;
     // 저장된 초안도 여기서 바로 비운다. 인용을 새 세션으로 가져가며 편집을
     // 끝내면 곧바로 스코프가 바뀌는데, `setInput` 의 상태 기록이 저장되기 전에
     // 바뀌어 버리면 고치던 글이 이 세션의 초안으로 남아 돌아왔을 때 다시 뜬다.
@@ -1753,7 +1768,7 @@ export function useChatComposerState({
     }
     setInput('');
     inputValueRef.current = '';
-  }, [setInput]);
+  }, [editingMode, setInput]);
 
   return {
     input,
@@ -1762,6 +1777,7 @@ export function useChatComposerState({
     editingMode,
     beginEditMessage,
     beginCutFromAnchor,
+    armCut,
     cancelEditMessage,
     textareaRef,
     inputHighlightRef,

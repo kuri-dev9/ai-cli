@@ -380,5 +380,17 @@
       "willRead": "Se leerá en la próxima llamada a herramienta",
       "attachments": "Adjuntos: {{count}}"
     }
+  },
+  "forward": {
+    "action": "Enviar a otra conversación",
+    "sent": "Enviado a {{target}}. Si está ocupada, entrará cuando termine.",
+    "close": "Cerrar",
+    "openTarget": "Abrir esa conversación",
+    "remove": "Quitar de esta conversación",
+    "removeHint": "Detiene la ejecución actual. Este mensaje y las respuestas posteriores se eliminan al enviar tu próximo mensaje aquí. Los archivos ya modificados no se revierten.",
+    "failed": "No se pudo enviar. Esta conversación no ha cambiado.",
+    "cancel": "Cancelar",
+    "send": "Enviar",
+    "title": "Enviar a otra conversación"
   }
 }
