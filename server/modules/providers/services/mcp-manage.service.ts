@@ -15,8 +15,11 @@ import { MCP_PAGE_PREFIX } from './mcp-page-proxy.service.js';
  */
 const MANAGE_PROTOCOL = 'mcp-manage/1';
 const REQUEST_TIMEOUT_MS = 3_000;
-/** 재시작을 누른 뒤 이만큼은 응답이 없어도 고장이 아니라 재시작 중으로 본다. */
-const RESTART_GRACE_MS = 90_000;
+/**
+ * 재시작을 누른 뒤 이만큼은 응답이 없어도 고장이 아니라 재시작 중으로 본다. 소스가 바뀌었으면
+ * 재시작이 빌드부터 하고, 실패하면 예전 빌드로 되돌려 띄우므로 업데이트만큼 넉넉히 둔다.
+ */
+const RESTART_GRACE_MS = 5 * 60_000;
 /**
  * 업데이트가 프로세스나 컨테이너를 통째로 바꾸는 동안 답이 없는 것도 업데이트 중으로 본다.
  * 새 버전이 뜨지 못하면 기다렸다가 되돌리는 데만 2분 넘게 걸리므로 넉넉히 둔다.
@@ -50,6 +53,8 @@ type ManagedMcpServer = {
   /** 지금 업데이트할 수 없는 이유. 이때 `actions` 에 update 가 없다. */
   updateUnavailable?: string;
   restartRequired: boolean;
+  /** 업데이트·재시작 중에 서버가 스스로 푼 일(변경 보관, 백업 브랜치 등). */
+  notice?: string;
 };
 
 type ManageTarget = { id: string; name: string; headers: Record<string, string> };
@@ -198,6 +203,7 @@ function parseStatus(body: unknown, target: ManageTarget, seenAt: number): Known
       error: readString(status.error) ?? undefined,
       updateUnavailable: readString(status.updateUnavailable) ?? undefined,
       restartRequired: status.restartRequired === true,
+      notice: readString(status.notice)?.slice(0, 500) ?? undefined,
     },
   };
 }

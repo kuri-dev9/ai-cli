@@ -763,7 +763,8 @@
       "restarting": "Restarting",
       "failed": "Update failed",
       "offline": "Not responding"
-    }
+    },
+    "notice": "Note: {{notice}}"
   },
   "mcpServers": {
     "title": "MCP Servers",

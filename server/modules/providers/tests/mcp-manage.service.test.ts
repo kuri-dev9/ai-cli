@@ -42,7 +42,7 @@ test('여러 CLI 에 등록된 같은 서버를 하나로 묶고, 키가 있는 
   assert.deepEqual(await service.listManagedServers(), [{
     id: LOCAL, name: 'eumforge', description: '서버에 명령을 실행한다', version: '0.1.0', latest: '0.2.0', adminUrl: `${LOCAL}/ui/`,
     pages: [{ label: null, url: `${LOCAL}/ui/` }],
-    actions: ['update', 'restart'], state: 'idle', step: undefined, error: undefined, updateUnavailable: undefined, restartRequired: false,
+    actions: ['update', 'restart'], state: 'idle', step: undefined, error: undefined, updateUnavailable: undefined, restartRequired: false, notice: undefined,
   }]);
   assert.equal(requests.length, 1);
   assert.equal(requests[0]?.url, `${LOCAL}/manage/status`);
@@ -162,4 +162,26 @@ test('proxyable 을 밝히지 않은 서버의 페이지는 ai-cli 를 거치지
     { label: 'AI 그림', url: 'http://127.0.0.1:20030/' },
   ]);
   assert.equal(await service.resolvePageOrigin(mcpPageKey(LOCAL)), null);
+});
+
+test('재시작이 빌드부터 하면 그동안 단계가 보이고, 빌드가 실패해 예전 빌드로 남으면 바로 실패로 보인다', async () => {
+  let reply: () => unknown = () => STATUS;
+  const { service, clock } = createService([server()], () => reply());
+  await service.listManagedServers();
+  await service.runAction(LOCAL, 'restart');
+  reply = () => ({ ...STATUS, state: 'restarting', step: '빌드 중' });
+  clock.now = 3 * 60_000;
+  const building = (await service.listManagedServers())[0];
+  assert.equal(building?.state, 'restarting');
+  assert.equal(building?.step, '빌드 중');
+  // 예전 프로세스가 그대로 답하므로 시작 시각은 같다. 그래도 실패는 기다리지 않고 알린다.
+  reply = () => ({ ...STATUS, state: 'failed', error: '빌드 실패: tsc 오류' });
+  const failed = (await service.listManagedServers())[0];
+  assert.equal(failed?.state, 'failed');
+  assert.equal(failed?.error, '빌드 실패: tsc 오류');
+});
+
+test('서버가 스스로 푼 일(notice)을 그대로 넘긴다', async () => {
+  const { service } = createService([server()], () => ({ ...STATUS, notice: '커밋하지 않은 변경 2개를 stash@{0}에 보관했습니다' }));
+  assert.equal((await service.listManagedServers())[0]?.notice, '커밋하지 않은 변경 2개를 stash@{0}에 보관했습니다');
 });

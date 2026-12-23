@@ -1120,6 +1120,8 @@ export type ManagedMcpServer = {
   /** 지금 업데이트할 수 없는 이유. 이때 `actions` 에 update 가 없다. */
   updateUnavailable?: string;
   restartRequired: boolean;
+  /** 업데이트·재시작 중에 서버가 스스로 푼 일(변경 보관, 백업 브랜치 등). 화면에 그대로 보인다. */
+  notice?: string;
 };
 
 /** The complete editable state of the MCP server form, covering the structured connection fields and the raw JSON import text; convert it with createMcpPayloadFromForm before sending it to the API. */

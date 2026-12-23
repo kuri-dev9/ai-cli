@@ -763,7 +763,8 @@
       "restarting": "재시작 중",
       "failed": "업데이트 실패",
       "offline": "응답 없음"
-    }
+    },
+    "notice": "알림: {{notice}}"
   },
   "mcpServers": {
     "title": "MCP 서버",
