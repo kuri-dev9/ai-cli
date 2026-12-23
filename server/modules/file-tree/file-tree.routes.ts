@@ -9,6 +9,8 @@ import type {
 } from '@/shared/types.js';
 import { AppError } from '@/shared/utils.js';
 
+import { sendDownload } from './file-download.js';
+
 type FileTreeUploadLimits = {
   maximumFileSizeMegabytes: number;
   maximumFileCount: number;
@@ -210,6 +212,12 @@ export function createFileTreeRouter(
   // Lists the playable files in one configured media folder. The service keeps
   // this to the workspace root and to audio/video, so it cannot enumerate an
   // arbitrary directory.
+  // 파일이나 폴더(zip)를 이 브라우저가 있는 PC 로 내려받는다. 새 탭 링크로 열 수 있게 `?token=` 도 받는다.
+  router.get('/download', createRouteHandler(async (request, response) => {
+    const filePath = readRequiredString(request.query.path, 'path', 'Invalid file path');
+    await sendDownload(response, await services.resolveDownloadTarget(filePath));
+  }, logger));
+
   router.get('/media/list', createRouteHandler(async (request, response) => {
     const folderPath = readRequiredString(request.query.path, 'path', 'Invalid folder path');
     response.json(await services.listMediaFiles(folderPath));

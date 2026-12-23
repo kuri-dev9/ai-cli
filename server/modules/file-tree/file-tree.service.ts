@@ -847,6 +847,21 @@ export function createFileTreeService(dependencies: FileTreeServiceDependencies)
       return openResolvedFile(resolvedPath, options?.rangeHeader);
     },
 
+    async resolveDownloadTarget(filePath) {
+      const resolvedPath = await resolveReadOnlyPath(filePath) ?? await resolveInsideWorkspace(expandHomePath(filePath.trim()));
+      let isDirectory: boolean;
+      try {
+        const stats = await fileSystem.stat(resolvedPath);
+        isDirectory = stats.isDirectory();
+      } catch {
+        throw createFileTreeError('File not found', 404, 'FILE_NOT_FOUND');
+      }
+      if (isDirectory && resolvedPath === path.resolve(dependencies.workspace.rootPath)) {
+        throw createFileTreeError('Cannot download the whole workspace root', 403, 'WORKSPACE_ROOT_DOWNLOAD_FORBIDDEN');
+      }
+      return { path: resolvedPath, name: path.basename(resolvedPath), isDirectory };
+    },
+
     async deleteMediaFile(filePath) {
       const resolvedPath = await resolveInsideWorkspace(filePath);
       if (!isPlayableMedia(resolvedPath)) {

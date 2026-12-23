@@ -7,7 +7,8 @@
     "viewDocument": "Visualizza",
     "copyPath": "Copia percorso",
     "revealInFileManager": "Mostra nel Finder",
-    "revealFailed": "Impossibile aprire"
+    "revealFailed": "Impossibile aprire",
+    "download": "Scarica"
   },
   "chart": {
     "item": "Voce",

@@ -176,6 +176,15 @@ const fileContentPath = (projectId: string, filePath: string) =>
  * Returns null when there is no usable token, so callers can surface an error
  * instead of requesting a URL that is guaranteed to 401.
  */
+/**
+ * 파일이나 폴더(zip)를 이 브라우저가 있는 PC 로 받는 주소. 링크로 바로 받아야 큰 파일도
+ * 메모리에 쌓이지 않아 토큰을 주소에 싣는다. 토큰이 없으면 null.
+ */
+export const fileDownloadUrl = (filePath: string): string | null => {
+  const token = getStoredAuthToken();
+  return token ? `/api/file-tree/download${query({ path: filePath, token })}` : null;
+};
+
 export const mediaStreamUrl = (filePath: string): string | null => {
   const token = getStoredAuthToken();
   if (!token) {

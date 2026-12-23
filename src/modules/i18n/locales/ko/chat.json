@@ -7,7 +7,8 @@
     "viewDocument": "보기",
     "copyPath": "경로 복사",
     "revealInFileManager": "Finder에서 보기",
-    "revealFailed": "열지 못했습니다"
+    "revealFailed": "열지 못했습니다",
+    "download": "다운로드"
   },
   "chart": {
     "item": "항목",

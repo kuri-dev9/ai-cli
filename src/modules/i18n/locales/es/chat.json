@@ -7,7 +7,8 @@
     "viewDocument": "Ver",
     "copyPath": "Copiar ruta",
     "revealInFileManager": "Mostrar en Finder",
-    "revealFailed": "No se pudo abrir"
+    "revealFailed": "No se pudo abrir",
+    "download": "Descargar"
   },
   "chart": {
     "item": "Elemento",

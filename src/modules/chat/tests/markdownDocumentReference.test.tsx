@@ -68,7 +68,7 @@ test('누르면 메뉴 없이 바로 그 파일을 보기로 연다', () => {
   assert.deepEqual(opened, ['output/가이드_v1.0.docx']);
 });
 
-test('우클릭하면 마우스 바로 아래에 세 항목 메뉴가 뜨고, 보기를 누르면 닫힌다', () => {
+test('우클릭하면 마우스 바로 아래에 네 항목 메뉴가 뜨고, 보기를 누르면 닫힌다', () => {
   const opened: string[] = [];
   const { container } = renderMarkdown('`output/Probe_장애_대응_가이드_v1.0.docx` 를 새로 만들었습니다.', opened);
   const [reference] = fileReferences(container);
@@ -77,7 +77,7 @@ test('우클릭하면 마우스 바로 아래에 세 항목 메뉴가 뜨고, �
   const menu = screen.getByRole('menu');
   assert.equal(menu.style.left, '120px');
   assert.equal(menu.style.top, '82px');
-  assert.equal(screen.getAllByRole('menuitem').length, 3);
+  assert.equal(screen.getAllByRole('menuitem').length, 4);
 
   fireEvent.click(screen.getAllByRole('menuitem')[0]);
   assert.deepEqual(opened, ['output/Probe_장애_대응_가이드_v1.0.docx']);
@@ -101,7 +101,8 @@ test('이어진 이름은 각자 자기 파일을 연다. 확장자만 적힌 �
   );
 
   const references = fileReferences(container);
-  assert.deepEqual(references.map((reference) => reference.textContent), ['fig_packet_flow.png']);
+  // `images/` 는 폴더라 보기는 없고 다운로드 메뉴만 단다.
+  assert.deepEqual(references.map((reference) => reference.textContent), ['fig_packet_flow.png', 'images/']);
   openAndView(references[0]);
   assert.deepEqual(opened, ['fig_packet_flow.png']);
 });

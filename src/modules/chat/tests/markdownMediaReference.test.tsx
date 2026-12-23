@@ -123,12 +123,12 @@ test('상대 경로는 대화의 프로젝트 폴더 기준으로 바꿔서 재�
   assert.equal(src.searchParams.get('path'), '/Users/me/proj/SoriForge/tracks/20261116-2148_한-정거장만-더.flac');
 });
 
-test('재생 경로를 우클릭하면 보기 없이 경로 복사와 Finder 열기만 뜬다', () => {
+test('재생 경로를 우클릭하면 보기 없이 경로 복사·Finder 열기·다운로드가 뜬다', () => {
   const { container } = renderMarkdown('`/Users/me/tracks/song.flac`');
 
   fireEvent.contextMenu(container.querySelector('button')!, { clientX: 5, clientY: 5 });
   const items = [...document.querySelectorAll('[role="menuitem"]')];
-  assert.equal(items.length, 2);
+  assert.equal(items.length, 3);
   assert.equal(container.querySelector('audio'), null, '우클릭은 재생기를 열지 않는다');
 
   // 이 파일의 afterEach 가 body 를 비우기 전에 포털 메뉴를 닫아 둔다.

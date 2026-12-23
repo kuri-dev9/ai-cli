@@ -14,12 +14,15 @@ const openAll = (markdown: string): string[][] => {
     return <Markdown>{markdown}</Markdown>;
   };
   const { container, unmount } = render(<PaletteOpsProvider><Harness /></PaletteOpsProvider>);
-  const names = [...container.querySelectorAll('li [role="button"]')].map((element) => {
+  // 폴더(`out/`)는 열지 않고 다운로드 메뉴만 띄우므로, 실제로 연 이름만 모은다.
+  const pairs: string[][] = [];
+  for (const element of container.querySelectorAll('li [role="button"]')) {
+    const before = opened.length;
     fireEvent.click(element);
-    return element.textContent ?? '';
-  });
+    if (opened.length > before) pairs.push([element.textContent ?? '', opened[opened.length - 1]]);
+  }
   unmount();
-  return names.map((name, index) => [name, opened[index]]);
+  return pairs;
 };
 
 test('이름만 적힌 목록은 바로 위 글의 폴더에서 연다', () => {

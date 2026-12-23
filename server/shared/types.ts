@@ -1314,6 +1314,11 @@ export type FileTreeServices = {
   /** Deletes one playable file. Same containment and media-only rules as playback. */
   deleteMediaFile(filePath: string): Promise<{ success: true; path: string }>;
   /**
+   * 내려받을 파일이나 폴더를 찾는다. 미디어 재생과 같은 범위(작업 루트, 읽기 전용 폴더)
+   * 안에서만 찾고, 채팅에 나온 `~/…` 도 받는다.
+   */
+  resolveDownloadTarget(filePath: string): Promise<FileTreeDownloadTarget>;
+  /**
    * Deletes one folder inside a media library, with everything under it. Same
    * containment rule as the file endpoints, and it refuses a folder holding
    * anything but playable media (OS litter aside), so the media panel cannot
@@ -1836,3 +1841,6 @@ export type RemoteAccessState = {
   /** 끊겨서 다시 열 예정이면 그 시각(ms). */
   retryAt: number | null;
 };
+
+/** 내려받을 것. 폴더면 zip 으로 묶어 보낸다. */
+export type FileTreeDownloadTarget = { path: string; name: string; isDirectory: boolean };

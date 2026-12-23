@@ -7,7 +7,8 @@
     "viewDocument": "Görüntüle",
     "copyPath": "Yolu kopyala",
     "revealInFileManager": "Finder’da göster",
-    "revealFailed": "Açılamadı"
+    "revealFailed": "Açılamadı",
+    "download": "İndir"
   },
   "chart": {
     "item": "Öğe",

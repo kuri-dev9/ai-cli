@@ -7,7 +7,8 @@
     "viewDocument": "表示",
     "copyPath": "パスをコピー",
     "revealInFileManager": "Finderで表示",
-    "revealFailed": "開けませんでした"
+    "revealFailed": "開けませんでした",
+    "download": "ダウンロード"
   },
   "chart": {
     "item": "項目",

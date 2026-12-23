@@ -7,7 +7,8 @@
     "viewDocument": "Voir",
     "copyPath": "Copier le chemin",
     "revealInFileManager": "Afficher dans le Finder",
-    "revealFailed": "Impossible d’ouvrir"
+    "revealFailed": "Impossible d’ouvrir",
+    "download": "Télécharger"
   },
   "chart": {
     "item": "Élément",

@@ -134,6 +134,24 @@ const documentReference = (value: string): string | null => {
   return isViewableFile(cleaned) ? cleaned : null;
 };
 
+/** 열어 볼 수는 없어도 받아 갈 만한 파일. 이름만 있으면 코드(`console.log`)와 헷갈려 이 확장자만 본다. */
+const DOWNLOADABLE_NAME = /\.(?:zip|tar|tgz|gz|bz2|xz|7z|rar|dmg|pkg|exe|msi|apk|ipa|jar|whl|docx?|xlsx?|pptx?|hwpx?|pdf|key|numbers|pages|psd|ai|sketch|fig|blend|glb|gltf|fbx|obj|stl|usdz|onnx|gguf|safetensors|ckpt|bin|db|sqlite)$/iu;
+
+/**
+ * 답변 속 경로 중 보기로는 못 열지만 다운로드할 수 있는 것: 위 확장자의 파일, 또는
+ * 경로(`out/build/`, `~/Downloads/a.bin`)처럼 슬래시가 든 것.
+ */
+const downloadReference = (value: string): string | null => {
+  const cleaned = stripLineSuffix(value.trim());
+  if (!cleaned || /[\s*?<>|"'`]/.test(cleaned) || /^[a-z]+:\/\//i.test(cleaned)) {
+    return null;
+  }
+  if (DOWNLOADABLE_NAME.test(cleaned)) return cleaned;
+  const looksLikePath = /^(?:~|\.{1,2})?\//u.test(cleaned) || /^[\w.@-]+\/[\w.@/-]*$/u.test(cleaned);
+  const lastSegment = cleaned.replace(/\/+$/u, '').split('/').pop() ?? '';
+  return looksLikePath && (cleaned.endsWith('/') || /\.[a-z0-9]{1,8}$/iu.test(lastSegment)) ? cleaned : null;
+};
+
 type CodeBlockProps = {
   node?: any;
   className?: string;
@@ -263,6 +281,10 @@ const CodeBlock = ({ node: _node, className, children, forceBlock, 'data-file-pa
     const docReference = documentReference(listedPath ?? raw);
     if (docReference) {
       return <FileReferenceMenu filePath={docReference}>{code}</FileReferenceMenu>;
+    }
+    const fileReference = downloadReference(listedPath ?? raw);
+    if (fileReference) {
+      return <FileReferenceMenu filePath={fileReference} canView={false}>{code}</FileReferenceMenu>;
     }
 
     return code;

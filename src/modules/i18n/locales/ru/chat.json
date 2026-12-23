@@ -7,7 +7,8 @@
     "viewDocument": "Открыть",
     "copyPath": "Копировать путь",
     "revealInFileManager": "Показать в Finder",
-    "revealFailed": "Не удалось открыть"
+    "revealFailed": "Не удалось открыть",
+    "download": "Скачать"
   },
   "chart": {
     "item": "Элемент",

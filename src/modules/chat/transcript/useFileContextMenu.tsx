@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import type { MouseEvent as ReactMouseEvent } from 'react';
 import { createPortal } from 'react-dom';
-import { Check, Copy, Eye, FolderOpen } from 'lucide-react';
+import { Check, Copy, Download, Eye, FolderOpen } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
 import { useProjectPathResolver } from '@/modules/chat/transcript/projectRoot';
 import { usePaletteOps } from '@/modules/command-palette';
-import { api } from '@/shared/api';
+import { api, fileDownloadUrl } from '@/shared/api';
 import { copyTextToClipboard } from '@/shared/utils';
 
 // 메뉴가 화면 밖으로 나가지 않게 가늠하는 크기. 실제 크기는 항목 수에 따라 조금 다르다.
@@ -22,7 +22,7 @@ type MenuPosition = { left: number; top: number };
 
 /**
  * 파일 이름 우클릭 메뉴. 마우스를 놓은 자리 바로 아래에 [보기] [경로 복사]
- * [Finder 에서 보기] 를 세로로 띄운다. 마우스를 올리기만 해서는 뜨지 않는다.
+ * [Finder 에서 보기] [다운로드] 를 세로로 띄운다. 다운로드는 다른 PC 에서 붙었을 때 그 PC 로 받는 길이다. 마우스를 올리기만 해서는 뜨지 않는다.
  *
  * 반환한 `onContextMenu` 를 이름 요소에 달고 `menu` 를 그 옆에 렌더한다.
  */
@@ -40,7 +40,7 @@ export function useFileContextMenu(filePath: string, { canView = true }: FileCon
   const onContextMenu = (event: ReactMouseEvent) => {
     event.preventDefault();
     event.stopPropagation();
-    const itemCount = canView ? 3 : 2;
+    const itemCount = canView ? 4 : 3;
     const menuHeight = itemCount * MENU_ITEM_HEIGHT + 8;
     // 마우스 바로 아래에 띄운다. 화면 아래·오른쪽이 모자라면 안쪽으로 당긴다.
     const top = event.clientY + 2 + menuHeight > window.innerHeight
@@ -130,6 +130,27 @@ export function useFileContextMenu(filePath: string, { canView = true }: FileCon
         <FolderOpen aria-hidden="true" className="h-3.5 w-3.5" />
         {revealFailed ? t('codeBlock.revealFailed') : t('codeBlock.revealInFileManager')}
       </button>
+      <a
+        role="menuitem"
+        className={itemClassName}
+        // 누르는 순간 주소를 만든다. 메뉴를 연 뒤 토큰이 바뀌었어도 새 토큰으로 받는다.
+        href="#"
+        onClick={(event) => {
+          event.preventDefault();
+          const url = fileDownloadUrl(resolvePath(filePath));
+          close();
+          if (!url) return;
+          const anchor = document.createElement('a');
+          anchor.href = url;
+          anchor.download = '';
+          document.body.appendChild(anchor);
+          anchor.click();
+          anchor.remove();
+        }}
+      >
+        <Download aria-hidden="true" className="h-3.5 w-3.5" />
+        {t('codeBlock.download')}
+      </a>
     </div>,
     document.body,
   );
