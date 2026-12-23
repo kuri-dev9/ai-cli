@@ -69,7 +69,7 @@ cd ai-cli
 | `./ac.sh` | 명령 목록을 보인다 |
 | `./ac.sh start` | 켠다 (watchdog 포함) |
 | `./ac.sh stop` | 끈다 |
-| `./ac.sh restart` | 빌드하고 껐다 켠다 (`-n` 은 빌드 없이) |
+| `./ac.sh restart` | 빌드하고 껐다 켠다. 라이브러리가 바뀌었으면 먼저 설치한다 (`-n` 은 설치·빌드 없이) |
 | `./ac.sh status` | 서버·watchdog·응답 상태와 로그 크기 |
 | `./ac.sh logs` | 로그를 따라 본다 (`logs server` / `logs watchdog` 으로 하나만) |
 | `./ac.sh fg` | 터미널을 잡고 실행. watchdog 없음. 디버깅용 |

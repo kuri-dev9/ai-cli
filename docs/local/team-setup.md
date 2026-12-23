@@ -90,7 +90,7 @@ Node 확인 → 의존성 설치 → 네이티브 모듈 빌드 승인 → 검�
 |---|---|
 | `./ac.sh start` | 켠다 (watchdog 포함, 터미널을 닫아도 계속 돈다) |
 | `./ac.sh stop` | 끈다 |
-| `./ac.sh restart` | 빌드하고 껐다 켠다 |
+| `./ac.sh restart` | 빌드하고 껐다 켠다. 라이브러리가 바뀌었으면 먼저 설치한다 |
 | `./ac.sh status` | 서버·watchdog·응답 상태 |
 | `./ac.sh logs` | 로그를 따라 본다 (Ctrl+C로 빠져나옴) |
 | `./ac.sh locks` / `unlock` | 화면에서 건 잠금을 보고 없앤다. 잠금 비밀번호를 잊었을 때 쓴다 |
@@ -209,13 +209,14 @@ CLAUDE_CODE_OAUTH_TOKEN=sk-ant-oat01-xxx   # 인증용   ← 이렇게 쓰지 �
 
 ```bash
 git pull
-./install.sh        # .env 는 그대로 보존됩니다
+./ac.sh restart
 ```
 
-의존성이 바뀌었을 수 있으므로 `install.sh`를 다시 돌리는 편이 안전합니다.
-소스만 바뀐 게 확실하면 `./ac.sh restart`로도 됩니다.
+라이브러리 목록이 바뀌었으면 `restart`가 알아서 설치하고 빌드합니다. 설치나 빌드가
+실패하면 돌던 서버를 끄지 않고 멈춥니다. 네이티브 모듈 오류가 나면 `./install.sh`를
+다시 돌리세요. `.env`는 그대로 보존됩니다.
 
-> `./ac.sh restart -n`은 **빌드를 건너뜁니다.** 고친 내용이 반영되지 않은 채 예전
+> `./ac.sh restart -n`은 **설치와 빌드를 건너뜁니다.** 고친 내용이 반영되지 않은 채 예전
 > 빌드가 뜨므로, 이유가 없으면 쓰지 마세요.
 
 ---

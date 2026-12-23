@@ -16,10 +16,11 @@ usage() {
 운영
   start                켠다 (watchdog 포함, 터미널을 닫아도 계속 돈다)
   stop                 끈다
-  restart [-n]         빌드하고 껐다 켠다 (-n: 빌드 없이)
+  restart [-n]         빌드하고 껐다 켠다. 라이브러리가 바뀌었으면 먼저 설치한다
+                       (-n: 설치·빌드 없이)
   status               서버·watchdog·응답·빌드 상태와 로그 크기
   logs [server|watchdog]  로그를 따라 본다 (Ctrl+C 로 빠져나옴)
-  build                빌드만 한다
+  build                빌드만 한다 (필요하면 라이브러리 설치부터)
   fg                   터미널을 잡고 실행 (watchdog 없음, 디버깅용)
   autostart [on|off|status]  로그인하면 저절로 켜지게 한다 (macOS)
 
@@ -61,6 +62,42 @@ access_urls() {
   fi
 }
 
+# git pull 로 라이브러리 목록이 바뀌었으면 설치한다. 맞으면 아무것도 하지 않는다.
+#
+# npm ci 를 쓰지 않는 이유: node_modules 를 통째로 지우고 시작해서, 아직 돌고 있는
+# 서버가 그동안 깨지고 중간에 실패하면 되돌릴 것도 없다. --no-save 는
+# package-lock.json 을 고쳐 다음 git pull 이 충돌하는 것을 막는다.
+ensure_dependencies() {
+  local diff code
+  diff="$(node "$PROJECT_ROOT/scripts/deps-check.mjs")"
+  code=$?
+  [ "$code" -eq 0 ] && return 0
+
+  if [ "$code" -ne 1 ]; then
+    fail "package-lock.json 을 읽을 수 없습니다. git 충돌이 남아 있는지 확인하세요 (git status)"
+    [ -n "$diff" ] && printf "  %s%s%s\n" "$C_DIM" "$diff" "$C_OFF"
+    return 1
+  fi
+
+  # start·build 로 들어온 경우에도 화면에서 시작한 설치와 겹치지 않게 한다.
+  ensure_no_sdk_update || return 1
+
+  info "바뀐 라이브러리를 설치합니다: $diff"
+  if (cd "$PROJECT_ROOT" && OPENUI_TELEMETRY_DISABLED=1 \
+      npm install --no-save --include=dev --no-fund --no-audit) > "$INSTALL_LOG" 2>&1 \
+      && diff="$(node "$PROJECT_ROOT/scripts/deps-check.mjs")"; then
+    ok "라이브러리 설치 완료"
+    return 0
+  fi
+
+  fail "라이브러리 설치에 실패했습니다"
+  [ -n "$diff" ] && printf "  아직 맞지 않는 것: %s\n" "$diff"
+  printf "\n"
+  tail -n 25 "$INSTALL_LOG"
+  printf "\n  %s전체 로그: %s%s\n\n" "$C_DIM" "${INSTALL_LOG#"$PROJECT_ROOT"/}" "$C_OFF"
+  return 1
+}
+
 # 빌드 산출물을 다시 만든다.
 #
 # `restart` 가 이걸 먼저 부르는 이유: ac.sh 는 dist-server/ 를 실행하는데,
@@ -71,6 +108,7 @@ access_urls() {
 # 올라가는 것보다 파일 하나를 보는 편이 낫다.
 cmd_build() {
   ensure_dirs
+  ensure_dependencies || return 1
 
   info "빌드합니다 (npm run build)"
   if (cd "$PROJECT_ROOT" && npm run build) > "$BUILD_LOG" 2>&1; then
@@ -89,7 +127,7 @@ cmd_build() {
 # node_modules 가 반쯤 바뀌어 있어, 그때 빌드하거나 켜면 깨진 채로 올라온다.
 ensure_no_sdk_update() {
   (cd "$PROJECT_ROOT" && node scripts/agent-sdk-update.mjs running) || return 0
-  fail "에이전트 SDK 를 설치하고 있습니다. 화면에서 끝난 것을 보고 다시 재시작해 주세요"
+  fail "에이전트 SDK 를 설치하고 있습니다. 화면에서 끝난 것을 보고 다시 실행해 주세요"
   return 1
 }
 
