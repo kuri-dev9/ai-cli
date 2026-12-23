@@ -21,6 +21,7 @@ usage() {
   logs [server|watchdog]  로그를 따라 본다 (Ctrl+C 로 빠져나옴)
   build                빌드만 한다
   fg                   터미널을 잡고 실행 (watchdog 없음, 디버깅용)
+  autostart [on|off|status]  로그인하면 저절로 켜지게 한다 (macOS)
 
 MCP    ※ ai-cli 를 켜고 꺼도 MCP 는 그대로다
   mcp status           상태를 본다
@@ -315,6 +316,7 @@ case "${1:-help}" in
   status)     cmd_status ;;
   logs)       cmd_logs "${2:-all}" ;;
   mcp)        shift; "$PROJECT_ROOT/bin/mcp.sh" "$@" ;;
+  autostart)  shift; "$PROJECT_ROOT/bin/autostart.sh" "$@" ;;
   foreground|fg) cmd_foreground ;;
   -h|--help|help) usage ;;
   *)          fail "모르는 명령: $1"; printf "\n"; usage; exit 2 ;;
