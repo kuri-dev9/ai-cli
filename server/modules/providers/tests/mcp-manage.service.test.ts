@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { createMcpManageService, listConfiguredServers } from '@/modules/providers/services/mcp-manage.service.js';
+import { createMcpManageService, listConfiguredServers, mcpPageKey } from '@/modules/providers/services/mcp-manage.service.js';
 import type { ProviderMcpServer } from '@/shared/types.js';
 
 const LOCAL = 'http://127.0.0.1:20006';
@@ -41,6 +41,7 @@ test('여러 CLI 에 등록된 같은 서버를 하나로 묶고, 키가 있는 
   const { service, requests } = createService([server(), server({ provider: 'codex', bearerTokenEnvVar: 'EUM_TOKEN' })]);
   assert.deepEqual(await service.listManagedServers(), [{
     id: LOCAL, name: 'eumforge', description: '서버에 명령을 실행한다', version: '0.1.0', latest: '0.2.0', adminUrl: `${LOCAL}/ui/`,
+    pages: [{ label: null, url: `/mcp-page/${mcpPageKey(LOCAL)}/ui/` }],
     actions: ['update', 'restart'], state: 'idle', step: undefined, error: undefined, updateUnavailable: undefined, restartRequired: false,
   }]);
   assert.equal(requests.length, 1);
@@ -124,4 +125,31 @@ test('한 프로젝트에만 등록한 서버도 찾고, 읽지 못한 설정은
     },
   }], ['/broken', '/sori']);
   assert.deepEqual(servers.map(({ name }) => name), ['eumforge', 'soriforge']);
+});
+
+test('추가 페이지는 이름이 있고 이 컴퓨터·사설망 주소인 것만 ai-cli 경로로 바꾸고, 그 origin 만 넘겨 준다', async () => {
+  const { service, requests } = createService([server()], () => ({
+    ...STATUS,
+    pages: [
+      { label: 'AI 그림', url: 'http://127.0.0.1:20030/?tab=new' },
+      { label: '바깥', url: 'https://evil.example.com/' },
+      { url: 'http://127.0.0.1:20031/' },
+      { label: '스크립트', url: 'javascript:alert(1)' },
+    ],
+  }));
+  const picture = mcpPageKey('http://127.0.0.1:20030');
+  assert.deepEqual((await service.listManagedServers())[0]?.pages, [
+    { label: null, url: `/mcp-page/${mcpPageKey(LOCAL)}/ui/` },
+    { label: 'AI 그림', url: `/mcp-page/${picture}/?tab=new` },
+  ]);
+  assert.equal(await service.resolvePageOrigin(picture), 'http://127.0.0.1:20030');
+  assert.equal(await service.resolvePageOrigin(mcpPageKey('https://evil.example.com')), null);
+  assert.equal(await service.resolvePageOrigin(mcpPageKey('http://127.0.0.1:20031')), null);
+  // 모르는 열쇠면 다시 한 번 물어본 뒤에 거절한다.
+  assert.equal(requests.length, 3);
+});
+
+test('ai-cli 가 막 다시 떠 아무것도 모를 때도 열쇠를 찾는다', async () => {
+  const { service } = createService([server()]);
+  assert.equal(await service.resolvePageOrigin(mcpPageKey(LOCAL)), LOCAL);
 });

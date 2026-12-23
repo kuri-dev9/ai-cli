@@ -15,7 +15,8 @@ vi.mock('react-i18next', async (importOriginal) => {
 const json = (data: unknown) => new Response(JSON.stringify({ success: true, data }));
 const MANAGED = {
   id: 'http://127.0.0.1:20006', name: 'eumforge', description: '서버가 알려 준 설명', version: '0.1.0', latest: null,
-  adminUrl: 'http://127.0.0.1:20006/ui/', actions: ['restart'], state: 'idle', restartRequired: false,
+  adminUrl: 'http://127.0.0.1:20006/ui/',
+  pages: [{ label: null, url: '/mcp-page/abc123abc123/ui/' }, { label: 'AI 그림', url: '/mcp-page/def456def456/' }], actions: ['restart'], state: 'idle', restartRequired: false,
 };
 
 const renderCards = async () => {
@@ -42,7 +43,8 @@ test('재시작과 관리 화면은 관리되는 서버의 카드에만 아이�
   const run = vi.spyOn(api.providers, 'runManagedMcpAction').mockImplementation(async () => new Response('{"success":true}', { status: 202 }));
   vi.spyOn(window, 'confirm').mockReturnValue(true);
   await renderCards();
-  assert.equal(screen.getByTitle('mcpManage.open').getAttribute('href'), MANAGED.adminUrl);
+  assert.equal(screen.getByTitle('mcpManage.open').getAttribute('href'), '/mcp-page/abc123abc123/ui/');
+  assert.equal(screen.getByTitle('AI 그림').getAttribute('href'), '/mcp-page/def456def456/');
   assert.equal(screen.getAllByTitle('mcpServers.actions.edit').length, 2);
   await act(async () => { fireEvent.click(screen.getByTitle('mcpManage.restart')); });
   assert.deepEqual(run.mock.calls, [[MANAGED.id, 'restart']]);

@@ -23,6 +23,7 @@ AI-CLI 에 따로 등록하지 않아도 설정 > 에이전트 > MCP 서버 카�
   "latest": "0.2.0",
   "startedAt": "2026-12-16T07:29:00+09:00",
   "adminUrl": "/ui/",
+  "pages": [{ "label": "AI 그림", "url": "http://127.0.0.1:20030/" }],
   "actions": ["update", "restart"],
   "state": "idle",
   "step": null,
@@ -39,6 +40,7 @@ AI-CLI 에 따로 등록하지 않아도 설정 > 에이전트 > MCP 서버 카�
 | `latest` | 아니오 | 설치할 수 있는 새 버전. 없으면 `null` |
 | `startedAt` | `restart` 를 지원하면 예 | 프로세스가 뜬 시각. 재시작할 때마다 달라야 한다. 이 값이 바뀌면 재시작이 끝난 것으로 본다 |
 | `adminUrl` | 아니오 | 관리 화면. `/ui/` 처럼 상대 주소도, `http(s)://` 전체 주소도 된다 |
+| `pages` | 아니오 | 카드에 단추로 더 달 페이지. `[{ "label": "이름", "url": "주소" }]`, 8개까지. `label` 이 없거나 주소가 이 컴퓨터·사설망이 아니면 뺀다 |
 | `actions` | 예 | 지원하는 작업. 없는 것은 단추가 나오지 않는다. 관리 화면만 있으면 `[]` |
 | `state` | 예 | `idle`, `updating`, `restarting`, `failed` |
 | `step` | 아니오 | `updating` 일 때 화면에 그대로 보일 단계 이름 |
@@ -113,3 +115,27 @@ def restart():
 
 FastAPI 의 `HTTPException` 은 이유를 `detail` 에 담는다. 화면에 이유를 보이려면
 `JSONResponse({"error": "..."}, status_code=409)` 로 답한다.
+
+## 관리 화면 열기 (`/mcp-page`)
+
+카드의 단추는 `adminUrl`·`pages` 주소를 직접 열지 않고 ai-cli 를 거쳐 연다. 터널로 밖에서
+들어와도 이 맥 안의 페이지가 열린다.
+
+- 경로: `/mcp-page/<열쇠>/<나머지 경로>`. 열쇠는 페이지 origin 의 SHA-256 앞 12자리다.
+  `adminUrl`·`pages` 로 알려 준 origin 만 넘기고, 그 밖의 주소는 404 다.
+- 로그인: 설정의 MCP 목록을 읽을 때 `aicli_mcp_page` 쿠키(`Path=/mcp-page`, `HttpOnly`,
+  `SameSite=Strict`, 12시간)를 준다. 이 쿠키로는 API 를 부를 수 없다.
+- ai-cli 의 `Authorization` 과 `aicli_mcp_page` 쿠키는 넘기지 않는다. 본문은 쌓지 않고 흘려 보낸다.
+- 위로 보내는 헤더:
+  - `Host`: 대상 주소(`127.0.0.1:포트`)
+  - `X-Forwarded-Proto`·`X-Forwarded-Host`: 브라우저가 연 ai-cli 주소
+  - `X-Forwarded-Prefix`: `/mcp-page/<열쇠>`
+  - `X-Forwarded-For`
+  - `Origin`: 브라우저가 붙인 값이 ai-cli 주소이면 대상 origin 으로 바꾼다.
+- 응답:
+  - `Set-Cookie` 의 `Path` 는 접두사 아래로 바꾸고 `Domain` 은 뺀다.
+  - 자기 주소로 가는 `Location` 은 접두사를 붙인다.
+- 페이지가 할 일:
+  - `/api/…` 같은 절대 경로 대신 상대 경로를 쓰거나 `X-Forwarded-Prefix` 를 앞에 붙인다.
+  - WebSocket 은 아직 넘기지 않는다.
+- 페이지는 ai-cli 와 같은 출처에서 열린다. 그래서 직접 만든 믿을 수 있는 서버의 페이지만 단다.

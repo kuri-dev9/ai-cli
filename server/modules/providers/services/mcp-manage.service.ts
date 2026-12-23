@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { isIP } from 'node:net';
 
 import { projectsDb } from '@/modules/database/index.js';
@@ -5,6 +6,8 @@ import { providerRegistry } from '@/modules/providers/provider.registry.js';
 import type { IProviderMcp } from '@/shared/interfaces.js';
 import type { ProviderMcpServer } from '@/shared/types.js';
 import { AppError } from '@/shared/utils.js';
+
+import { MCP_PAGE_PREFIX } from './mcp-page-proxy.service.js';
 
 /**
  * 직접 만든 MCP 서버의 버전 확인·업데이트·재시작·관리 화면 주소. 규격은
@@ -20,7 +23,13 @@ const RESTART_GRACE_MS = 90_000;
  */
 const UPDATE_GRACE_MS = 5 * 60_000;
 
+/** 카드에 단추로 다는 추가 페이지 수의 상한. */
+const MAX_PAGES = 8;
+
 export type McpManageAction = 'update' | 'restart';
+
+/** 카드의 페이지 단추 하나. 주소는 ai-cli 를 거치는 경로라 터널로 밖에서 열어도 된다. */
+type McpManagedPage = { label: string | null; url: string };
 
 type ManagedMcpServer = {
   /** MCP 주소의 origin. 같은 서버가 여러 CLI 에 등록돼 있어도 하나로 묶는다. */
@@ -32,6 +41,8 @@ type ManagedMcpServer = {
   version: string | null;
   latest: string | null;
   adminUrl: string | null;
+  /** 첫 칸은 `adminUrl`(이름 없음), 뒤는 `pages` 로 알려 준 것. 모두 `/mcp-page/…` 경로다. */
+  pages: McpManagedPage[];
   actions: McpManageAction[];
   state: 'idle' | 'updating' | 'restarting' | 'failed' | 'offline';
   step?: string;
@@ -44,7 +55,13 @@ type ManagedMcpServer = {
 type ManageTarget = { id: string; name: string; headers: Record<string, string> };
 
 /** 한 번이라도 규격대로 답한 서버. 꺼져 있을 때도 무엇이 꺼졌는지 보여주려고 기억한다. */
-type KnownServer = { server: ManagedMcpServer; startedAt: string | null; seenAt: number };
+type KnownServer = {
+  server: ManagedMcpServer;
+  startedAt: string | null;
+  seenAt: number;
+  /** 페이지 열쇠 → 넘겨 줄 origin. 여기 있는 것만 넘긴다. */
+  pageOrigins: Map<string, string>;
+};
 
 type McpManageDependencies = {
   listServers(): Promise<ProviderMcpServer[]>;
@@ -100,14 +117,51 @@ function collectTargets(servers: ProviderMcpServer[], environment: NodeJS.Proces
 
 /** 화면이 그대로 링크로 여므로 http(s) 만 받는다. `/ui/` 같은 상대 주소는 MCP 주소에 붙인다. */
 function resolveAdminUrl(value: unknown, origin: string): string | null {
+  return resolvePageUrl(value, origin)?.href ?? null;
+}
+
+function resolvePageUrl(value: unknown, origin: string): URL | null {
   const raw = readString(value);
   if (!raw) return null;
   try {
     const url = new URL(raw, origin);
-    return ['http:', 'https:'].includes(url.protocol) ? url.href : null;
+    return ['http:', 'https:'].includes(url.protocol) ? url : null;
   } catch {
     return null;
   }
+}
+
+/** 경로에 들어가는 열쇠. 주소를 그대로 드러내지 않고, 같은 origin 이면 늘 같다. */
+export function mcpPageKey(origin: string): string {
+  return createHash('sha256').update(origin).digest('hex').slice(0, 12);
+}
+
+/**
+ * 관리 화면과 추가 페이지를 ai-cli 를 거치는 경로로 바꾼다. 이 컴퓨터나 사설망 주소만 넘긴다 —
+ * 아무 주소로나 넘기면 ai-cli 가 남의 사이트로 가는 열린 통로가 된다.
+ */
+function collectPages(status: Record<string, unknown>, origin: string) {
+  const candidates: { label: string | null; value: unknown; isAdmin?: boolean }[] = [{ label: null, value: status.adminUrl, isAdmin: true }];
+  if (Array.isArray(status.pages)) {
+    for (const page of status.pages.slice(0, MAX_PAGES)) {
+      if (page && typeof page === 'object') {
+        const { label, url } = page as { label?: unknown; url?: unknown };
+        candidates.push({ label: readString(label)?.slice(0, 40) ?? null, value: url });
+      }
+    }
+  }
+  const pages: McpManagedPage[] = [];
+  const pageOrigins = new Map<string, string>();
+  for (const candidate of candidates) {
+    const url = resolvePageUrl(candidate.value, origin);
+    if (!url || !isPrivateHost(url.hostname)) continue;
+    // 이름 없는 추가 페이지는 무엇인지 알 수 없어 단추로 달지 않는다.
+    if (!candidate.isAdmin && !candidate.label) continue;
+    const key = mcpPageKey(url.origin);
+    pageOrigins.set(key, url.origin);
+    pages.push({ label: candidate.label, url: `${MCP_PAGE_PREFIX}/${key}${url.pathname}${url.search}` });
+  }
+  return { pages, pageOrigins };
 }
 
 function parseStatus(body: unknown, target: ManageTarget, seenAt: number): KnownServer | null {
@@ -117,8 +171,10 @@ function parseStatus(body: unknown, target: ManageTarget, seenAt: number): Known
   const version = readString(status.version);
   const latest = readString(status.latest);
   const actions = Array.isArray(status.actions) ? status.actions : [];
+  const { pages, pageOrigins } = collectPages(status, target.id);
   return {
     seenAt,
+    pageOrigins,
     startedAt: readString(status.startedAt),
     server: {
       id: target.id,
@@ -127,6 +183,7 @@ function parseStatus(body: unknown, target: ManageTarget, seenAt: number): Known
       version,
       latest: latest === version ? null : latest,
       adminUrl: resolveAdminUrl(status.adminUrl, target.id),
+      pages,
       actions: (['update', 'restart'] as const).filter((action) => actions.includes(action)),
       state: (['updating', 'restarting', 'failed'] as const).find((state) => state === status.state) ?? 'idle',
       step: readString(status.step) ?? undefined,
@@ -195,6 +252,18 @@ export function createMcpManageService(dependencies: McpManageDependencies) {
     async listManagedServers(): Promise<ManagedMcpServer[]> {
       const servers = await Promise.all((await listTargets()).map(readServer));
       return servers.filter((server): server is ManagedMcpServer => server !== null);
+    },
+
+    /**
+     * `/mcp-page/<열쇠>` 가 넘겨 줄 origin. 관리 규격이 알려 준 페이지만 찾는다.
+     * ai-cli 가 막 다시 떠 아직 물어본 적이 없으면 한 번 물어본다.
+     */
+    async resolvePageOrigin(key: string): Promise<string | null> {
+      const find = () => [...known.values()].find((entry) => entry.pageOrigins.has(key))?.pageOrigins.get(key) ?? null;
+      const cached = find();
+      if (cached) return cached;
+      await Promise.all((await listTargets()).map(readServer));
+      return find();
     },
 
     /** 업데이트·재시작을 부탁한다. 주소는 요청에서 받지 않고 설정에 등록된 것 중에서 찾는다. */

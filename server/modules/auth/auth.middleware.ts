@@ -57,6 +57,8 @@ const authenticateToken = async (req, res, next) => {
 
   try {
     const decoded = jwt.verify(token, JWT_SECRET);
+    // 쓰임이 정해진 토큰(MCP 페이지 쿠키 등)은 API 를 열지 못한다.
+    if (decoded.purpose) throw new jwt.JsonWebTokenError('scoped token');
 
     // Verify user still exists and is active
     const user = userDb.getUserById(decoded.userId);
@@ -116,10 +118,51 @@ const hasAuthenticatedSession = (req) => {
   }
   try {
     const decoded = jwt.verify(token, JWT_SECRET);
-    return Boolean(userDb.getUserById(decoded.userId));
+    return !decoded.purpose && Boolean(userDb.getUserById(decoded.userId));
   } catch {
     return false;
   }
+};
+
+/**
+ * MCP 관리 페이지(`/mcp-page`)를 여는 쿠키. 새 탭 링크에는 Authorization 을 붙일 수 없어
+ * 쿠키로 로그인을 확인한다. 그 경로에서만 쓰이고, API 토큰으로는 받아 주지 않는다.
+ */
+const MCP_PAGE_COOKIE = 'aicli_mcp_page';
+const MCP_PAGE_COOKIE_PATH = '/mcp-page';
+const MCP_PAGE_TTL_SECONDS = 12 * 60 * 60;
+
+const readCookie = (header, name) => {
+  for (const part of String(header ?? '').split(';')) {
+    const index = part.indexOf('=');
+    if (index > 0 && part.slice(0, index).trim() === name) return decodeURIComponent(part.slice(index + 1).trim());
+  }
+  return null;
+};
+
+/** 로그인한 요청의 응답에 MCP 페이지 쿠키를 심는다. 설정의 MCP 목록을 읽을 때마다 새로 받는다. */
+const issueMcpPageCookie = (req, res, next) => {
+  if (req.user) {
+    const token = jwt.sign({ userId: req.user.id, purpose: 'mcp-page' }, JWT_SECRET, { expiresIn: MCP_PAGE_TTL_SECONDS });
+    const proto = String(req.headers['x-forwarded-proto'] ?? '').split(',')[0].trim();
+    const secure = proto === 'https' || req.secure ? '; Secure' : '';
+    res.append('Set-Cookie', `${MCP_PAGE_COOKIE}=${token}; Path=${MCP_PAGE_COOKIE_PATH}; Max-Age=${MCP_PAGE_TTL_SECONDS}; HttpOnly; SameSite=Strict${secure}`);
+  }
+  next();
+};
+
+/** `/mcp-page` 앞에서 쿠키로 로그인을 확인한다. 없거나 지났으면 다시 여는 법을 알려 준다. */
+const requireMcpPageCookie = (req, res, next) => {
+  if (IS_PLATFORM) return next();
+  const token = readCookie(req.headers.cookie, MCP_PAGE_COOKIE);
+  try {
+    const decoded = token ? jwt.verify(token, JWT_SECRET) : null;
+    if (decoded?.purpose === 'mcp-page' && userDb.getUserById(decoded.userId)) return next();
+  } catch {
+    // 아래에서 막는다.
+  }
+  res.status(401).type('text/html; charset=utf-8')
+    .send('<!doctype html><meta charset="utf-8"><p>로그인이 필요합니다. ai-cli 의 설정 &gt; MCP 서버에서 페이지를 다시 열어 주세요.</p>');
 };
 
 // Generate JWT token
@@ -157,6 +200,7 @@ const authenticateWebSocket = (token) => {
 
   try {
     const decoded = jwt.verify(token, JWT_SECRET);
+    if (decoded.purpose) return null;
     // Verify user actually exists in database (matches REST authenticateToken behavior)
     const user = userDb.getUserById(decoded.userId);
     if (!user) {
@@ -180,5 +224,8 @@ export {
   hasAuthenticatedSession,
   generateToken,
   authenticateWebSocket,
+  issueMcpPageCookie,
+  requireMcpPageCookie,
+  MCP_PAGE_COOKIE,
   JWT_SECRET
 };

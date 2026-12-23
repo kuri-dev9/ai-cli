@@ -19,6 +19,7 @@ import { createFrontendBuildIdReader } from '@/shared/frontend-build-id.js';
 import {
     closeSessionsWatcher,
     initializeSessionsWatcher,
+    mcpPageProxy,
     providerRuntimeService,
 } from '@/modules/providers/index.js';
 import { createWebSocketServer, initializeRunStateBroadcast } from '@/modules/websocket/index.js';
@@ -33,7 +34,10 @@ import {
     authRoutes,
     createRequestBodyGate,
     hasAuthenticatedSession,
+    issueMcpPageCookie,
+    MCP_PAGE_COOKIE,
     readBodyParserError,
+    requireMcpPageCookie,
     validateApiKey,
 } from './modules/auth/index.js';
 import { taskmasterRoutes } from './modules/taskmaster/index.js';
@@ -190,6 +194,10 @@ createWebSocketServer(server, {
     guardSocket: projectLockGate.guardSocket,
 });
 
+// MCP 관리 페이지를 ai-cli 주소 아래로 넘긴다. 터널로 밖에서 열어도 이 맥 안의 페이지가 열린다.
+// 본문을 흘려 보내야 하므로 본문을 읽는 어떤 처리보다 앞에 둔다.
+app.use('/mcp-page', requireMcpPageCookie, mcpPageProxy([MCP_PAGE_COOKIE]));
+
 app.use(cors({ exposedHeaders: ['X-Refreshed-Token', 'X-Auth-Error'] }));
 // 본문은 로그인한 요청만 크게 읽는다. 스스로 자격을 확인하는 공개 경로는 1MB 까지만.
 // 프로젝트 잠금 검사가 본문을 보므로 `/api` 한곳에서 그보다 먼저 읽는다.
@@ -273,6 +281,8 @@ app.use('/api/agent-signals', agentSignalsRoutes);
 app.use('/api/browser-use', authenticateToken, browserUseRoutes);
 
 // Unified provider MCP routes (protected)
+// MCP 관리 목록을 읽을 때 `/mcp-page` 를 여는 쿠키를 함께 준다.
+app.use('/api/providers/mcp/managed', authenticateToken, issueMcpPageCookie);
 app.use('/api/providers', authenticateToken, providerRoutes);
 app.use('/api/scheduled-messages', authenticateToken, scheduledMessagesRoutes);
 // 팀 룸: 한 대화에 여러 모델 세션이 참가해 차례로 일한다.

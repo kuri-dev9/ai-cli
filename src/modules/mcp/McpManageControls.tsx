@@ -9,18 +9,21 @@ export function McpManageIcons({ manage: { server, isBusy, submit } }: { manage:
   const { t } = useTranslation('settings');
   return (
     <>
-      {server.adminUrl && (
+      {/* ai-cli 를 거치는 주소라 터널로 밖에서 들어와도 이 맥 안의 페이지가 열린다. */}
+      {(server.pages ?? []).map((page) => (
         <a
-          href={server.adminUrl}
+          key={page.url}
+          href={page.url}
           target="_blank"
           rel="noopener noreferrer"
-          className={buttonVariants({ size: 'sm', variant: 'ghost', className: 'px-2 text-muted-foreground hover:text-foreground' })}
-          title={t('mcpManage.open')}
-          aria-label={t('mcpManage.open')}
+          className={buttonVariants({ size: 'sm', variant: 'ghost', className: 'gap-1 px-2 text-muted-foreground hover:text-foreground' })}
+          title={page.label ?? t('mcpManage.open')}
+          aria-label={page.label ?? t('mcpManage.open')}
         >
           <ExternalLink className="h-4 w-4" />
+          {page.label && <span className="text-xs">{page.label}</span>}
         </a>
-      )}
+      ))}
       {server.actions.includes('restart') && (
         <Button
           onClick={() => void submit('restart')}

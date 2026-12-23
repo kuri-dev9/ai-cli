@@ -27,6 +27,8 @@ export { providerAuthService } from './services/provider-auth.service.js';
 // localModelField: Projects·Rooms·Websocket 이 로컬 모델 대화를 Claude 와 구별해 화면에 알릴 때 쓴다.
 export { localModelField } from './services/claude-local-endpoint.service.js';
 
+// mcpPageProxy: used by the server entrypoint to open MCP admin pages through ai-cli at `/mcp-page`.
+export { mcpPageProxy } from './services/mcp-page.js';
 export { initializeSessionsWatcher } from './services/sessions-watcher.service.js';
 export { closeSessionsWatcher } from './services/sessions-watcher.service.js';
 // 실행에 붙이는 신호 도구(MCP)의 토큰. 신호 API 가 요청을 확인할 때 쓴다.

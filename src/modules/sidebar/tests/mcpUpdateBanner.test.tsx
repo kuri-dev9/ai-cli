@@ -12,7 +12,7 @@ import { resetUserPreferences } from '@/shared/userSettings';
 const t = ((key: string, options?: { name?: string }) => (options?.name ? `${key} ${options.name}` : key)) as unknown as TFunction;
 
 const server = (overrides: Partial<ManagedMcpServer> = {}): ManagedMcpServer => ({
-  id: 'http://127.0.0.1:20006', name: 'eumforge', version: '0.1.0', latest: '0.2.0', adminUrl: null,
+  id: 'http://127.0.0.1:20006', name: 'eumforge', version: '0.1.0', latest: '0.2.0', adminUrl: null, pages: [],
   actions: ['update', 'restart'], state: 'idle', restartRequired: false, ...overrides,
 });
 

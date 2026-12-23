@@ -1111,6 +1111,8 @@ export type ManagedMcpServer = {
   version: string | null;
   latest: string | null;
   adminUrl: string | null;
+  /** 카드의 페이지 단추. 이름 없는 첫 칸이 관리 화면이고, 주소는 ai-cli 를 거치는 `/mcp-page/…` 경로다. */
+  pages: { label: string | null; url: string }[];
   actions: ('update' | 'restart')[];
   state: 'idle' | 'updating' | 'restarting' | 'failed' | 'offline';
   step?: string;
