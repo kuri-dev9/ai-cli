@@ -45,6 +45,10 @@ test('재시작과 관리 화면은 관리되는 서버의 카드에만 아이�
   await renderCards();
   assert.equal(screen.getByTitle('mcpManage.open').getAttribute('href'), '/mcp-page/abc123abc123/ui/');
   assert.equal(screen.getByTitle('AI 그림').getAttribute('href'), '/mcp-page/def456def456/');
+  // 추가 페이지(지구본)가 관리 화면 단추보다 앞에 온다.
+  const links = [...document.querySelectorAll('a[href^="/mcp-page/"]')].map((link) => link.getAttribute('title'));
+  assert.deepEqual(links, ['AI 그림', 'mcpManage.open']);
+  assert.equal(screen.getByTitle('AI 그림').textContent, '');
   assert.equal(screen.getAllByTitle('mcpServers.actions.edit').length, 2);
   await act(async () => { fireEvent.click(screen.getByTitle('mcpManage.restart')); });
   assert.deepEqual(run.mock.calls, [[MANAGED.id, 'restart']]);

@@ -1,4 +1,4 @@
-import { ArrowUpCircle, ExternalLink, Loader2, RotateCw } from 'lucide-react';
+import { ArrowUpCircle, ExternalLink, Globe, Loader2, RotateCw } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
 import type { McpManageState } from '@/modules/mcp/hooks/useMcpManageActions';
@@ -9,21 +9,24 @@ export function McpManageIcons({ manage: { server, isBusy, submit } }: { manage:
   const { t } = useTranslation('settings');
   return (
     <>
-      {/* ai-cli 를 거치는 주소라 터널로 밖에서 들어와도 이 맥 안의 페이지가 열린다. */}
-      {(server.pages ?? []).map((page) => (
-        <a
-          key={page.url}
-          href={page.url}
-          target="_blank"
-          rel="noopener noreferrer"
-          className={buttonVariants({ size: 'sm', variant: 'ghost', className: 'gap-1 px-2 text-muted-foreground hover:text-foreground' })}
-          title={page.label ?? t('mcpManage.open')}
-          aria-label={page.label ?? t('mcpManage.open')}
-        >
-          <ExternalLink className="h-4 w-4" />
-          {page.label && <span className="text-xs">{page.label}</span>}
-        </a>
-      ))}
+      {/* 추가 페이지는 지구본, 관리 화면은 바깥 링크 아이콘으로 같은 크기로 둔다. 이름은 마우스를 올리면 보인다. */}
+      {[...(server.pages ?? [])].sort((a, b) => Number(a.label === null) - Number(b.label === null)).map((page) => {
+        const label = page.label ?? t('mcpManage.open');
+        const Icon = page.label ? Globe : ExternalLink;
+        return (
+          <a
+            key={page.url}
+            href={page.url}
+            target="_blank"
+            rel="noopener noreferrer"
+            className={buttonVariants({ size: 'sm', variant: 'ghost', className: 'px-2 text-muted-foreground hover:text-foreground' })}
+            title={label}
+            aria-label={label}
+          >
+            <Icon className="h-4 w-4" />
+          </a>
+        );
+      })}
       {server.actions.includes('restart') && (
         <Button
           onClick={() => void submit('restart')}
@@ -61,6 +64,7 @@ export function McpManageStatus({ manage: { server, isBusy, error, submit } }: {
       {server.updateUnavailable && !server.actions.includes('update') && (
         <p className="break-words">{t('mcpManage.updateUnavailable', { reason: server.updateUnavailable })}</p>
       )}
+      {server.notice && <p className="break-words text-amber-700 dark:text-amber-400">{t('mcpManage.notice', { notice: server.notice })}</p>}
       {error && <p className="break-words text-red-600 dark:text-red-400">{error}</p>}
       {server.latest && server.actions.includes('update') && (
         <Button size="sm" className="mt-1" disabled={isBusy} onClick={() => void submit('update')}>
