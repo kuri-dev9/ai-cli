@@ -167,6 +167,7 @@ test('사진은 가장 큰 사본 하나만 쓰고 캡션을 본문으로 읽는
     assert.deepEqual(update.message, {
       messageId: 7,
       chatId: CHAT_ID,
+      chatName: null,
       text: '이거 봐줘',
       files: [{
         fileId: 'large',

@@ -1510,6 +1510,14 @@ export type TelegramTestResult = {
   error?: string;
 };
 
+/** 설정의 "텔레그램에서 열기" 연결 상태. 서버 `/api/telegram/pairing` 이 돌려준다. */
+export type TelegramPairingStatus = {
+  state: 'idle' | 'waiting' | 'paired' | 'expired';
+  link: string | null;
+  expiresAt: number | null;
+  chat: { id: number; name: string | null } | null;
+};
+
 /** `GET /api/telegram/discover-chats` 가 돌려주는 대화 하나. 봇이 받아 둔 메시지에서 뽑아낸 것이라, 봇에게 말을 건 적이 있는 상대만 나온다. */
 export type TelegramDiscoveredChat = {
   /** 화이트리스트에 넣을 값. 그룹이면 음수다. */

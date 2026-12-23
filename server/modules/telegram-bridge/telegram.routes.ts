@@ -18,6 +18,8 @@ import {
   writeTelegramSettings,
 } from '@/modules/telegram-bridge/services/telegram-settings.service.js';
 import type { TelegramSettings } from '@/modules/telegram-bridge/services/telegram-settings.service.js';
+import { telegramPairingService } from '@/modules/telegram-bridge/services/telegram-pairing.service.js';
+import type { createTelegramPairingService } from '@/modules/telegram-bridge/services/telegram-pairing.service.js';
 import {
   isSessionNotified,
   readBridgeUserId,
@@ -48,6 +50,7 @@ type TelegramRouterDependencies = {
   isSessionNotified: typeof isSessionNotified;
   setSessionHandedOver: typeof setSessionHandedOver;
   announceHandoff: typeof announceRelayHandoff;
+  pairing: Pick<ReturnType<typeof createTelegramPairingService>, 'start' | 'status' | 'cancel'>;
 };
 
 const defaultDependencies: TelegramRouterDependencies = {
@@ -62,6 +65,7 @@ const defaultDependencies: TelegramRouterDependencies = {
   isSessionNotified,
   setSessionHandedOver,
   announceHandoff: announceRelayHandoff,
+  pairing: telegramPairingService,
 };
 
 /** 설정 화면이 그릴 수 있는 만큼만. 평문 토큰은 여기 들어가지 않는다. */
@@ -216,6 +220,72 @@ export function createTelegramRouter(
       res.json({ chats, bridgeRunning: conflict });
     }),
   );
+
+  /**
+   * 토큰을 넣으면 바로 확인하고, 되면 그대로 저장한다. "연결 확인" 과 "저장" 을 따로 누르다
+   * 확인만 하고 저장을 잊는 일이 잦았다. 틀린 토큰은 저장하지 않는다.
+   */
+  router.post(
+    '/token',
+    asyncHandler(async (req, res) => {
+      const requestBody = (req.body ?? {}) as Record<string, unknown>;
+      const botToken = typeof requestBody.botToken === 'string' ? requestBody.botToken.trim() : '';
+      if (!botToken || isMaskedBotToken(botToken)) {
+        throw invalidRequest('botToken is required');
+      }
+
+      const result = await dependencies.checkConnection(botToken);
+      if (!result.ok || !result.botUsername) {
+        res.json({ ok: false, error: result.error ?? 'Telegram connection check failed' });
+        return;
+      }
+
+      dependencies.writeSettings({ botToken });
+      dependencies.cacheBotUsername(botToken, result.botUsername);
+      dependencies.restartBridge();
+      res.json({
+        ok: true,
+        botUsername: result.botUsername,
+        settings: toSettingsResponse(dependencies.readSettings(), dependencies.isRunning()),
+      });
+    }),
+  );
+
+  /** "텔레그램에서 열기" 링크를 만든다. 사용자가 시작을 누르면 그 대화가 연결된다. */
+  router.post(
+    '/pairing',
+    asyncHandler(async (_req, res) => {
+      const settings = dependencies.readSettings();
+      if (!settings.botToken) {
+        throw new AppError('Save a bot token first', { code: 'TELEGRAM_TOKEN_REQUIRED', statusCode: 400 });
+      }
+      let botUsername = settings.botUsername;
+      if (!botUsername) {
+        const check = await dependencies.checkConnection(settings.botToken);
+        if (!check.ok || !check.botUsername) {
+          throw new AppError(check.error ?? 'Telegram connection check failed', {
+            code: 'TELEGRAM_CONNECTION_FAILED',
+            statusCode: 400,
+          });
+        }
+        botUsername = check.botUsername;
+        dependencies.cacheBotUsername(settings.botToken, botUsername);
+      }
+      res.json(dependencies.pairing.start({
+        botUsername,
+        bridgeRunning: dependencies.isRunning(),
+        onPaired: () => dependencies.restartBridge(),
+      }));
+    }),
+  );
+
+  router.get('/pairing', (_req, res) => {
+    res.json(dependencies.pairing.status());
+  });
+
+  router.delete('/pairing', (_req, res) => {
+    res.json(dependencies.pairing.cancel());
+  });
 
   router.post(
     '/test',

@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
-import { CheckCircle2, Loader2, Plug, Plus, Search, Trash2, X } from 'lucide-react';
+import type { FormEvent } from 'react';
+import { BookOpen, CheckCircle2, ExternalLink, Loader2, Plus, RefreshCw, Search, Trash2, X } from 'lucide-react';
+import QRCode from 'qrcode';
 import { useTranslation } from 'react-i18next';
 
 import { Button, Input } from '@/shared/ui';
@@ -8,12 +10,13 @@ import SettingsCard from '@/modules/settings/SettingsCard';
 import SettingsRow from '@/modules/settings/SettingsRow';
 import SettingsSection from '@/modules/settings/SettingsSection';
 import SettingsToggle from '@/modules/settings/SettingsToggle';
+import TelegramBotGuide from '@/modules/settings/tabs/TelegramBotGuide';
 import type {
   TelegramChatDiscovery,
+  TelegramPairingStatus,
   TelegramPermissionMode,
   TelegramSettingsState,
   TelegramSettingsUpdate,
-  TelegramTestResult,
 } from '@/shared/types';
 
 /** 설정이 없을 때(첫 로드 실패 포함) 화면이 기대는 빈 값. */
@@ -36,6 +39,9 @@ const EMPTY_SETTINGS: TelegramSettingsState = {
  * 왜 답답한지, `full` 이 왜 위험한지 둘 다 알 수 없다.
  */
 const PERMISSION_MODES: TelegramPermissionMode[] = ['ask', 'read', 'full'];
+
+/** 연결 링크를 연 뒤 시작을 눌렀는지 보는 간격. */
+const PAIRING_POLL_MS = 2000;
 
 /**
  * 서버 응답에서 설정 객체를 꺼낸다.
@@ -83,91 +89,73 @@ function parseChatIds(value: string): { ids: number[]; hasInvalid: boolean } {
   return { ids, hasInvalid };
 }
 
-const sameIds = (a: number[], b: number[]): boolean => (
-  a.length === b.length && a.every((value, index) => value === b[index])
-);
+const formatRemaining = (ms: number) => {
+  const seconds = Math.max(0, Math.ceil(ms / 1000));
+  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+};
 
-/** Rendered by Settings for the "telegram" tab, configuring the Telegram bridge's bot token and chat whitelist. */
+/**
+ * Rendered by Settings for the "telegram" tab.
+ *
+ * 순서대로 따라가면 끝나게 짰다. ① 봇 토큰을 붙여 넣으면 바로 확인하고 저장한다.
+ * ② "텔레그램에서 열기"(또는 QR)로 봇을 열고 시작을 누르면 그 대화가 연결된다.
+ * 따로 누를 저장 버튼은 없다 — 바꾸는 즉시 저장한다.
+ */
 export default function TelegramTab() {
   const { t } = useTranslation('settings');
 
+  // 서버에 저장된 설정. 처음 읽기 전에는 null.
   const [settings, setSettings] = useState<TelegramSettingsState | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
-  const [isTesting, setIsTesting] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [testResult, setTestResult] = useState<TelegramTestResult | null>(null);
 
-  // 토큰은 사용자가 입력칸을 건드렸을 때에만 서버로 올린다. 마스킹된 값을 되돌려
-  // 보내면 서버가 그걸 무시하도록 돼 있긴 하지만, 애초에 보내지 않는 편이 낫다.
+  // 새로 붙여 넣는 토큰. 저장된 토큰은 마스킹된 값만 오므로 여기 채우지 않는다.
   const [tokenDraft, setTokenDraft] = useState('');
-  const [isTokenDirty, setIsTokenDirty] = useState(false);
-  const [chatIdDraft, setChatIdDraft] = useState('');
-  const [chatIds, setChatIds] = useState<number[]>([]);
-  const [chatIdError, setChatIdError] = useState<string | null>(null);
-  const [permissionMode, setPermissionMode] = useState<TelegramPermissionMode>('ask');
+  const [tokenError, setTokenError] = useState<string | null>(null);
+  const [isCheckingToken, setIsCheckingToken] = useState(false);
+  // "봇 만드는 법" 을 펼쳤는지.
+  const [guideOpen, setGuideOpen] = useState(false);
 
-  // "내 chat id 찾기" 결과. 화이트리스트 초안과 따로 둔다 — 여기서 고른 것만
-  // 위 목록에 들어가고, 고르지 않은 대화는 아무 영향도 주지 않아야 한다.
+  // "텔레그램에서 열기" 연결 상태와 그 링크의 QR.
+  const [pairing, setPairing] = useState<TelegramPairingStatus | null>(null);
+  const [qrDataUrl, setQrDataUrl] = useState<string | null>(null);
+  const [isStartingPairing, setIsStartingPairing] = useState(false);
+  const [now, setNow] = useState(() => Date.now());
+
+  // 고급: chat id 직접 넣기·찾기.
+  const [chatIdDraft, setChatIdDraft] = useState('');
+  const [chatIdError, setChatIdError] = useState<string | null>(null);
   const [isDiscovering, setIsDiscovering] = useState(false);
   const [discovery, setDiscovery] = useState<TelegramChatDiscovery | null>(null);
   const [discoverError, setDiscoverError] = useState<string | null>(null);
-  const [discoverNotice, setDiscoverNotice] = useState<string | null>(null);
-  // 저장하면서 브리지를 대신 켰을 때 남기는 안내. 말없이 켜 두면 사용자는
-  // 폰에서 갑자기 응답이 오기 시작하는 이유를 모른다.
-  const [saveNotice, setSaveNotice] = useState<string | null>(null);
 
-  const applySettings = useCallback((next: TelegramSettingsState) => {
-    setSettings(next);
-    setChatIds(next.allowedChatIds);
-    setPermissionMode(next.permissionMode);
-    setTokenDraft('');
-    setIsTokenDirty(false);
-    // 저장하면 브리지가 다시 뜬다. 그 전에 읽어 둔 대화 목록은 이미 낡은
-    // 것이므로 붙잡고 있지 않는다.
-    setDiscovery(null);
-    setDiscoverError(null);
-    setDiscoverNotice(null);
+  const loadSettings = useCallback(async () => {
+    const response = await api.telegram.settings();
+    setSettings(unwrapSettings(await readApiJson<unknown>(response)));
   }, []);
 
   useEffect(() => {
     let mounted = true;
     setIsLoading(true);
-    setError(null);
-
-    void api.telegram
-      .settings()
-      .then((response) => readApiJson<unknown>(response))
-      .then((payload) => {
-        if (mounted) {
-          applySettings(unwrapSettings(payload));
-        }
-      })
+    void loadSettings()
       .catch(() => {
-        if (mounted) {
-          setError(t('telegramSettings.loadFailed'));
-        }
+        if (mounted) setError(t('telegramSettings.loadFailed'));
       })
       .finally(() => {
-        if (mounted) {
-          setIsLoading(false);
-        }
+        if (mounted) setIsLoading(false);
       });
-
     return () => {
       mounted = false;
     };
-  }, [applySettings, t]);
+  }, [loadSettings, t]);
 
-  const save = async (updates: TelegramSettingsUpdate, successNotice: string | null = null) => {
+  const save = async (updates: TelegramSettingsUpdate) => {
     setIsSaving(true);
     setError(null);
-    setSaveNotice(null);
     try {
       const response = await api.telegram.saveSettings(updates);
-      const payload = await readApiJson<unknown>(response);
-      applySettings(unwrapSettings(payload));
-      setSaveNotice(successNotice);
+      setSettings(unwrapSettings(await readApiJson<unknown>(response)));
     } catch {
       setError(t('telegramSettings.saveFailed'));
     } finally {
@@ -175,50 +163,106 @@ export default function TelegramTab() {
     }
   };
 
+  const startPairing = useCallback(async () => {
+    setIsStartingPairing(true);
+    setError(null);
+    try {
+      const response = await api.telegram.startPairing();
+      setPairing(await readApiJson<TelegramPairingStatus>(response));
+    } catch {
+      setError(t('telegramSettings.pair.failed'));
+    } finally {
+      setIsStartingPairing(false);
+    }
+  }, [t]);
+
+  const submitToken = async (event?: FormEvent) => {
+    event?.preventDefault();
+    const token = tokenDraft.trim();
+    if (!token) return;
+    setIsCheckingToken(true);
+    setTokenError(null);
+    try {
+      const response = await api.telegram.saveToken(token);
+      const body = await readApiJson<{ ok: boolean; error?: string; settings?: unknown }>(response);
+      if (!body.ok) {
+        setTokenError(body.error || t('telegramSettings.token.invalid'));
+        return;
+      }
+      setTokenDraft('');
+      const next = unwrapSettings(body.settings);
+      setSettings(next);
+      // 아직 연결된 대화가 없으면 바로 다음 단계로 간다.
+      if (next.allowedChatIds.length === 0) {
+        void startPairing();
+      }
+    } catch {
+      setTokenError(t('telegramSettings.token.invalid'));
+    } finally {
+      setIsCheckingToken(false);
+    }
+  };
+
+  // 기다리는 동안 시작을 눌렀는지 본다. 연결되면 설정을 다시 읽는다.
+  const waiting = pairing?.state === 'waiting';
+  useEffect(() => {
+    if (!waiting) return undefined;
+    const timer = window.setInterval(() => {
+      setNow(Date.now());
+      void (async () => {
+        try {
+          const next = await readApiJson<TelegramPairingStatus>(await api.telegram.pairingStatus());
+          setPairing(next);
+          if (next.state === 'paired') await loadSettings();
+        } catch {
+          // 다음 차례에 다시 본다.
+        }
+      })();
+    }, PAIRING_POLL_MS);
+    return () => window.clearInterval(timer);
+  }, [waiting, loadSettings]);
+
+  const pairingLink = pairing?.state === 'waiting' ? pairing.link : null;
+  useEffect(() => {
+    if (!pairingLink) {
+      setQrDataUrl(null);
+      return;
+    }
+    let active = true;
+    void QRCode.toDataURL(pairingLink, { margin: 1, width: 176 })
+      .then((url) => {
+        if (active) setQrDataUrl(url);
+      })
+      .catch(() => {
+        if (active) setQrDataUrl(null);
+      });
+    return () => {
+      active = false;
+    };
+  }, [pairingLink]);
+
   const current = settings ?? EMPTY_SETTINGS;
-  const isDirty = isTokenDirty
-    || !sameIds(chatIds, current.allowedChatIds)
-    || permissionMode !== current.permissionMode;
+  const connected = current.hasToken && current.allowedChatIds.length > 0;
 
   const addChatIds = (value: string) => {
     const { ids, hasInvalid } = parseChatIds(value);
-    if (hasInvalid) {
-      setChatIdError(t('telegramSettings.chatIds.invalid'));
-    } else {
-      setChatIdError(null);
-    }
-    if (ids.length === 0) {
-      return;
-    }
-
-    setChatIds((previous) => [...previous, ...ids.filter((id) => !previous.includes(id))]);
+    setChatIdError(hasInvalid ? t('telegramSettings.chatIds.invalid') : null);
+    const fresh = ids.filter((id) => !current.allowedChatIds.includes(id));
+    if (fresh.length === 0) return;
     setChatIdDraft('');
+    void save({ allowedChatIds: [...current.allowedChatIds, ...fresh], enabled: true });
   };
 
   const removeChatId = (id: number) => {
-    setChatIds((previous) => previous.filter((value) => value !== id));
-    setChatIdError(null);
-  };
-
-  /** 찾은 대화를 화이트리스트 초안에 넣는다. 이미 있으면 다시 넣지 않는다. */
-  const addDiscoveredChat = (chatId: number) => {
-    setChatIdError(null);
-    if (chatIds.includes(chatId)) {
-      setDiscoverNotice(t('telegramSettings.chatIds.discover.added'));
-      return;
-    }
-    setDiscoverNotice(null);
-    setChatIds((previous) => (previous.includes(chatId) ? previous : [...previous, chatId]));
+    void save({ allowedChatIds: current.allowedChatIds.filter((value) => value !== id) });
   };
 
   const handleDiscover = async () => {
     setIsDiscovering(true);
     setDiscovery(null);
     setDiscoverError(null);
-    setDiscoverNotice(null);
     try {
-      const response = await api.telegram.discoverChats();
-      const payload = await readApiJson<TelegramChatDiscovery>(response);
+      const payload = await readApiJson<TelegramChatDiscovery>(await api.telegram.discoverChats());
       setDiscovery({
         chats: Array.isArray(payload?.chats) ? payload.chats : [],
         bridgeRunning: payload?.bridgeRunning === true,
@@ -230,393 +274,279 @@ export default function TelegramTab() {
     }
   };
 
-  const handleSave = () => {
-    const updates: TelegramSettingsUpdate = {};
-    // 토큰 입력칸을 건드린 경우에만 담는다.
-    if (isTokenDirty) {
-      updates.botToken = tokenDraft.trim();
-    }
-    if (!sameIds(chatIds, current.allowedChatIds)) {
-      updates.allowedChatIds = chatIds;
-    }
-    if (permissionMode !== current.permissionMode) {
-      updates.permissionMode = permissionMode;
-    }
-    if (Object.keys(updates).length === 0) {
-      return;
-    }
-    // chat id 를 새로 등록했다는 건 이제 쓰겠다는 뜻이다. "내 chat id 찾기"를
-    // 하려고 꺼 둔 브리지를 다시 켜는 걸 잊으면, 연결은 다 해 놓고도 아무것도
-    // 오지 않는다. 그래서 같이 켜고, 켰다고 알린다.
-    const hasNewChatId = chatIds.some((id) => !current.allowedChatIds.includes(id));
-    const willEnableBridge = hasNewChatId && !current.enabled && (current.hasToken || isTokenDirty);
-    if (willEnableBridge) {
-      updates.enabled = true;
-    }
-    void save(updates, willEnableBridge ? t('telegramSettings.bridgeAutoEnabled') : null);
-  };
-
-  const handleClearToken = () => {
-    setTokenDraft('');
-    setIsTokenDirty(false);
-    setTestResult(null);
-    void save({ botToken: '' });
-  };
-
-  const handleTest = async () => {
-    setIsTesting(true);
-    setTestResult(null);
-    try {
-      // 방금 입력한 토큰이 있으면 저장 전에 그 값으로 확인한다.
-      const typedToken = isTokenDirty ? tokenDraft.trim() : '';
-      const response = await api.telegram.test(typedToken || undefined);
-      const payload = await readApiJson<TelegramTestResult>(response);
-      setTestResult(payload);
-    } catch (err) {
-      setTestResult({
-        ok: false,
-        error: err instanceof Error ? err.message : t('telegramSettings.test.failed'),
-      });
-    } finally {
-      setIsTesting(false);
-    }
-  };
-
-  const canTest = current.hasToken || (isTokenDirty && tokenDraft.trim().length > 0);
-  // 서버는 *저장된* 토큰으로 텔레그램에 묻는다. 방금 입력만 해 둔 토큰으로는
-  // 찾을 수 없으므로 "연결 확인"과 달리 저장 여부까지 본다.
-  const canDiscover = current.hasToken;
-
-  const statusLabel = (): { text: string; tone: 'ok' | 'warn' | 'muted' } => {
-    if (!current.hasToken && !isTokenDirty) {
-      return { text: t('telegramSettings.status.noToken'), tone: 'muted' };
-    }
-    if (current.allowedChatIds.length === 0) {
-      return { text: t('telegramSettings.status.noChatIds'), tone: 'warn' };
-    }
-    if (!current.enabled) {
-      return { text: t('telegramSettings.status.disabled'), tone: 'muted' };
-    }
-    if (current.running) {
-      return { text: t('telegramSettings.status.running'), tone: 'ok' };
-    }
-    return { text: t('telegramSettings.status.stopped'), tone: 'warn' };
-  };
-
-  const status = statusLabel();
-  const statusToneClass = status.tone === 'ok'
-    ? 'text-green-600 dark:text-green-400'
-    : status.tone === 'warn'
-      ? 'text-amber-600 dark:text-amber-400'
-      : 'text-muted-foreground';
+  const statusText = (() => {
+    if (isLoading && !settings) return t('telegramSettings.status.checking');
+    if (!current.hasToken) return t('telegramSettings.status.noToken');
+    if (current.allowedChatIds.length === 0) return t('telegramSettings.status.noChatIds');
+    if (!current.enabled) return t('telegramSettings.status.disabled');
+    if (current.running) return t('telegramSettings.status.running', { count: current.allowedChatIds.length });
+    return t('telegramSettings.status.stopped');
+  })();
 
   return (
     <div className="space-y-8">
-      <SettingsSection
-        title={t('telegramSettings.sectionTitle')}
-        description={t('telegramSettings.sectionDescription')}
-      >
+      <SettingsSection title={t('telegramSettings.sectionTitle')} description={t('telegramSettings.sectionDescription')}>
         <SettingsCard divided>
           <SettingsRow
-            label={t('telegramSettings.enableLabel')}
-            description={t('telegramSettings.enableDescription')}
+            label={current.botUsername ? `@${current.botUsername}` : t('telegramSettings.status.prefix')}
+            description={statusText}
           >
             {isLoading && !settings ? (
               <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
-            ) : (
+            ) : connected ? (
               <SettingsToggle
                 checked={current.enabled}
                 onChange={(value) => void save({ enabled: value })}
                 ariaLabel={t('telegramSettings.enableAriaLabel')}
                 disabled={isSaving}
               />
-            )}
+            ) : null}
           </SettingsRow>
-
-          <SettingsRow
-            label={t('telegramSettings.notifyOnCompletionLabel')}
-            description={t('telegramSettings.notifyOnCompletionDescription')}
-          >
-            {isLoading && !settings ? (
-              <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
-            ) : (
-              <SettingsToggle
-                checked={current.notifyOnCompletion}
-                onChange={(value) => void save({ notifyOnCompletion: value })}
-                ariaLabel={t('telegramSettings.notifyOnCompletionAriaLabel')}
-                disabled={isSaving}
-              />
-            )}
-          </SettingsRow>
-
-          <div className="space-y-2 px-4 py-4">
-            <div className="flex flex-wrap items-center gap-2 text-xs">
-              <span className="rounded-md border border-border px-2 py-1 text-muted-foreground">
-                {t('telegramSettings.status.prefix')}:{' '}
-                <span className={statusToneClass}>
-                  {isLoading && !settings ? t('telegramSettings.status.checking') : status.text}
-                </span>
-              </span>
-              {current.botUsername && (
-                <span className="rounded-md border border-border px-2 py-1 text-muted-foreground">
-                  @{current.botUsername}
-                </span>
-              )}
-              {current.fromEnvironment && (
-                <span className="rounded-md border border-amber-300 bg-amber-50 px-2 py-1 text-amber-700 dark:border-amber-800 dark:bg-amber-900/20 dark:text-amber-300">
-                  {t('telegramSettings.fromEnvironment')}
-                </span>
-              )}
-            </div>
-          </div>
+          {connected && (
+            <div className="px-4 py-3 text-xs text-muted-foreground">{t('telegramSettings.enableDescription')}</div>
+          )}
+          {current.fromEnvironment && (
+            <div className="px-4 py-3 text-xs text-amber-700 dark:text-amber-300">{t('telegramSettings.fromEnvironment')}</div>
+          )}
         </SettingsCard>
       </SettingsSection>
 
-      <SettingsSection
-        title={t('telegramSettings.token.title')}
-        description={t('telegramSettings.token.description')}
-      >
+      <SettingsSection title={t('telegramSettings.token.title')} description={t('telegramSettings.token.description')}>
         <SettingsCard>
           <div className="space-y-3 px-4 py-4">
-            <label className="block space-y-1">
-              <span className="text-sm font-medium text-foreground">
-                {t('telegramSettings.token.label')}
-              </span>
+            <form onSubmit={(event) => void submitToken(event)} className="flex flex-col gap-2 sm:flex-row">
               <Input
                 type="password"
                 autoComplete="off"
+                aria-label={t('telegramSettings.token.label')}
                 value={tokenDraft}
                 placeholder={current.hasToken ? current.botToken : t('telegramSettings.token.placeholder')}
                 onChange={(event) => {
                   setTokenDraft(event.target.value);
-                  setIsTokenDirty(true);
-                  setTestResult(null);
-                }}
-                disabled={isSaving}
-              />
-            </label>
-
-            <div className="flex flex-wrap items-center gap-2">
-              {current.hasToken && !isTokenDirty && (
-                <span className="inline-flex items-center gap-1 text-xs text-green-600 dark:text-green-400">
-                  <CheckCircle2 className="h-3.5 w-3.5" />
-                  {t('telegramSettings.token.saved')}
-                </span>
-              )}
-
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => void handleTest()}
-                disabled={isTesting || !canTest}
-              >
-                {isTesting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plug className="h-4 w-4" />}
-                {isTesting ? t('telegramSettings.test.testing') : t('telegramSettings.test.button')}
-              </Button>
-
-              {current.hasToken && !current.fromEnvironment && (
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  onClick={handleClearToken}
-                  disabled={isSaving}
-                  className="text-red-600 hover:text-red-700 dark:text-red-400"
-                >
-                  <Trash2 className="h-4 w-4" />
-                  {t('telegramSettings.token.clear')}
-                </Button>
-              )}
-            </div>
-
-            {testResult?.ok && (
-              <p className="text-sm text-green-600 dark:text-green-400">
-                {t('telegramSettings.test.success')} @{testResult.botUsername}
-              </p>
-            )}
-            {testResult && !testResult.ok && (
-              <p className="text-sm text-red-600 dark:text-red-400">
-                {testResult.error || t('telegramSettings.test.failed')}
-              </p>
-            )}
-          </div>
-        </SettingsCard>
-      </SettingsSection>
-
-      <SettingsSection
-        title={t('telegramSettings.chatIds.title')}
-        description={t('telegramSettings.chatIds.description')}
-      >
-        <SettingsCard>
-          <div className="space-y-3 px-4 py-4">
-            <div className="flex flex-col gap-2 sm:flex-row">
-              <Input
-                value={chatIdDraft}
-                onChange={(event) => setChatIdDraft(event.target.value)}
-                placeholder={t('telegramSettings.chatIds.placeholder')}
-                onKeyDown={(event) => {
-                  if (event.key === 'Enter' || event.key === ',') {
-                    event.preventDefault();
-                    addChatIds(chatIdDraft);
-                  }
+                  setTokenError(null);
                 }}
                 className="h-10 flex-1"
-                inputMode="numeric"
+                disabled={isCheckingToken}
               />
-              <Button
-                type="button"
-                size="sm"
-                onClick={() => addChatIds(chatIdDraft)}
-                disabled={!chatIdDraft.trim()}
-                className="h-10 px-4"
-              >
-                <Plus className="h-4 w-4" />
-                {t('telegramSettings.chatIds.add')}
+              <Button type="submit" size="sm" className="h-10 px-4" disabled={isCheckingToken || !tokenDraft.trim()}>
+                {isCheckingToken && <Loader2 className="h-4 w-4 animate-spin" />}
+                {isCheckingToken ? t('telegramSettings.token.checking') : t('telegramSettings.token.submit')}
               </Button>
-              <Button
+            </form>
+
+            <div className="flex flex-wrap items-center gap-3 text-xs">
+              {current.hasToken && current.botUsername && (
+                <span className="inline-flex items-center gap-1 text-green-600 dark:text-green-400">
+                  <CheckCircle2 className="h-3.5 w-3.5" />
+                  {t('telegramSettings.token.verified', { bot: current.botUsername })}
+                </span>
+              )}
+              <button
                 type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => void handleDiscover()}
-                disabled={isDiscovering || !canDiscover}
-                className="h-10 px-4"
+                onClick={() => setGuideOpen((value) => !value)}
+                aria-expanded={guideOpen}
+                className="inline-flex items-center gap-1 text-primary hover:underline"
               >
-                {isDiscovering
-                  ? <Loader2 className="h-4 w-4 animate-spin" />
-                  : <Search className="h-4 w-4" />}
-                {isDiscovering
-                  ? t('telegramSettings.chatIds.discover.loading')
-                  : t('telegramSettings.chatIds.discover.button')}
-              </Button>
+                <BookOpen className="h-3.5 w-3.5" />
+                {t('telegramSettings.guide.toggle')}
+              </button>
+              {current.hasToken && !current.fromEnvironment && (
+                <button
+                  type="button"
+                  onClick={() => void save({ botToken: '' })}
+                  disabled={isSaving}
+                  className="ml-auto inline-flex items-center gap-1 text-red-600 hover:underline dark:text-red-400"
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                  {t('telegramSettings.token.clear')}
+                </button>
+              )}
             </div>
 
-            {!canDiscover && (
-              <p className="text-xs text-muted-foreground">
-                {t('telegramSettings.chatIds.discover.disabled')}
-              </p>
-            )}
-
-            {chatIdError && (
-              <p className="text-sm text-red-600 dark:text-red-400">{chatIdError}</p>
-            )}
-
-            {discoverError && (
-              <p className="text-sm text-red-600 dark:text-red-400">{discoverError}</p>
-            )}
-
-            {discovery && (
-              <div className="space-y-2 rounded-md border border-border bg-muted/30 px-3 py-3">
-                {/* 브리지가 폴링을 붙들고 있으면 목록을 읽을 수 없다. 이때의 빈
-                    목록은 "아무도 말을 걸지 않았다"는 뜻이 아니므로 안내가 다르다. */}
-                {discovery.bridgeRunning && (
-                  <p className="text-sm text-amber-600 dark:text-amber-400">
-                    {t('telegramSettings.chatIds.discover.bridgeRunning')}
-                  </p>
-                )}
-
-                {discovery.chats.length > 0 ? (
-                  <>
-                    <p className="text-xs font-medium text-foreground">
-                      {t('telegramSettings.chatIds.discover.resultsTitle')}
-                    </p>
-                    <ul className="space-y-1">
-                      {discovery.chats.map((chat) => (
-                        <li key={chat.chatId}>
-                          <button
-                            type="button"
-                            onClick={() => addDiscoveredChat(chat.chatId)}
-                            aria-label={t('telegramSettings.chatIds.discover.select', { id: chat.chatId })}
-                            className="w-full rounded-md border border-border bg-background px-3 py-2 text-left transition-colors hover:border-foreground/30 hover:bg-muted"
-                          >
-                            <span className="flex flex-wrap items-center gap-2">
-                              {chat.name && (
-                                <span className="text-sm text-foreground">{chat.name}</span>
-                              )}
-                              {chat.username && (
-                                <span className="text-xs text-muted-foreground">@{chat.username}</span>
-                              )}
-                              <span className="font-mono text-xs text-muted-foreground">
-                                {chat.chatId}
-                              </span>
-                              {chat.isGroup && (
-                                <span className="rounded border border-border px-1.5 py-0.5 text-[11px] text-muted-foreground">
-                                  {t('telegramSettings.chatIds.discover.group')}
-                                </span>
-                              )}
-                            </span>
-                            {chat.lastText && (
-                              <span className="mt-0.5 block truncate text-xs text-muted-foreground">
-                                {chat.lastText}
-                              </span>
-                            )}
-                          </button>
-                        </li>
-                      ))}
-                    </ul>
-                    <p className="text-xs text-muted-foreground">
-                      {t('telegramSettings.chatIds.discover.hint')}
-                    </p>
-                  </>
-                ) : (
-                  // 이 안내가 핵심이다 — 봇은 자기에게 말을 건 적이 있는
-                  // 사람만 알 수 있으므로, 먼저 한마디 보내야 목록이 생긴다.
-                  !discovery.bridgeRunning && (
-                    <p className="text-sm font-medium text-amber-600 dark:text-amber-400">
-                      {t('telegramSettings.chatIds.discover.empty')}
-                    </p>
-                  )
-                )}
-
-                {discoverNotice && (
-                  <p className="text-xs text-muted-foreground">{discoverNotice}</p>
-                )}
-              </div>
-            )}
-
-            {chatIds.length > 0 ? (
-              <div className="flex flex-wrap gap-2">
-                {chatIds.map((id) => (
-                  <span
-                    key={id}
-                    className="inline-flex items-center gap-1 rounded-md border border-border bg-muted/50 py-1 pl-2.5 pr-1 font-mono text-xs text-foreground"
-                  >
-                    {id}
-                    <button
-                      type="button"
-                      onClick={() => removeChatId(id)}
-                      aria-label={t('telegramSettings.chatIds.remove', { id })}
-                      className="rounded p-0.5 text-muted-foreground transition-colors hover:text-foreground"
-                    >
-                      <X className="h-3.5 w-3.5" />
-                    </button>
-                  </span>
-                ))}
-              </div>
-            ) : (
-              <p className="text-sm text-muted-foreground">{t('telegramSettings.chatIds.empty')}</p>
-            )}
-
-            <p className="text-xs text-muted-foreground">{t('telegramSettings.chatIds.help')}</p>
+            {tokenError && <p className="text-sm text-red-600 dark:text-red-400">{tokenError}</p>}
+            {guideOpen && <TelegramBotGuide />}
           </div>
         </SettingsCard>
       </SettingsSection>
 
-      <SettingsSection
-        title={t('telegramSettings.permissions.title')}
-        description={t('telegramSettings.permissions.description')}
-      >
+      <SettingsSection title={t('telegramSettings.pair.title')} description={t('telegramSettings.pair.description')}>
+        <SettingsCard>
+          <div className="space-y-3 px-4 py-4">
+            {pairing?.state === 'paired' && (
+              <p role="status" className="flex items-center gap-1 text-sm text-green-600 dark:text-green-400">
+                <CheckCircle2 className="h-4 w-4" />
+                {t('telegramSettings.pair.paired', { name: pairing.chat?.name ?? pairing.chat?.id ?? '' })}
+              </p>
+            )}
+
+            {pairing?.state === 'waiting' && pairing.link ? (
+              <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
+                {qrDataUrl && (
+                  <img
+                    src={qrDataUrl}
+                    alt={t('telegramSettings.pair.qrAlt')}
+                    className="h-44 w-44 flex-none rounded-md bg-white p-1"
+                  />
+                )}
+                <div className="space-y-2 text-sm">
+                  <p className="text-foreground">{t('telegramSettings.pair.instructions')}</p>
+                  <div className="flex flex-wrap gap-2">
+                    <Button type="button" size="sm" onClick={() => window.open(pairing.link ?? '', '_blank', 'noopener,noreferrer')}>
+                      <ExternalLink className="h-4 w-4" />
+                      {t('telegramSettings.pair.open')}
+                    </Button>
+                    <Button type="button" variant="ghost" size="sm" onClick={() => void startPairing()}>
+                      <RefreshCw className="h-4 w-4" />
+                      {t('telegramSettings.pair.renew')}
+                    </Button>
+                  </div>
+                  <p className="flex items-center gap-1 text-xs text-muted-foreground">
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    {t('telegramSettings.pair.waiting', { time: formatRemaining((pairing.expiresAt ?? now) - now) })}
+                  </p>
+                </div>
+              </div>
+            ) : (
+              <div className="space-y-2">
+                {pairing?.state === 'expired' && (
+                  <p className="text-sm text-amber-600 dark:text-amber-400">{t('telegramSettings.pair.expired')}</p>
+                )}
+                <Button
+                  type="button"
+                  size="sm"
+                  variant={connected ? 'outline' : 'default'}
+                  onClick={() => void startPairing()}
+                  disabled={!current.hasToken || isStartingPairing}
+                >
+                  {isStartingPairing ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}
+                  {connected ? t('telegramSettings.pair.addAnother') : t('telegramSettings.pair.start')}
+                </Button>
+                {!current.hasToken && (
+                  <p className="text-xs text-muted-foreground">{t('telegramSettings.pair.needToken')}</p>
+                )}
+              </div>
+            )}
+
+            {current.allowedChatIds.length > 0 && (
+              <div className="space-y-1">
+                <p className="text-xs font-medium text-muted-foreground">{t('telegramSettings.chatIds.connected')}</p>
+                <div className="flex flex-wrap gap-2">
+                  {current.allowedChatIds.map((id) => (
+                    <span
+                      key={id}
+                      className="inline-flex items-center gap-1 rounded-md border border-border bg-muted/50 py-1 pl-2.5 pr-1 font-mono text-xs text-foreground"
+                    >
+                      {id}
+                      <button
+                        type="button"
+                        onClick={() => removeChatId(id)}
+                        aria-label={t('telegramSettings.chatIds.remove', { id })}
+                        className="rounded p-0.5 text-muted-foreground transition-colors hover:text-foreground"
+                        disabled={isSaving}
+                      >
+                        <X className="h-3.5 w-3.5" />
+                      </button>
+                    </span>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            <details className="rounded-md border border-border/60 px-3 py-2">
+              <summary className="cursor-pointer text-xs text-muted-foreground">{t('telegramSettings.chatIds.advanced')}</summary>
+              <div className="mt-3 space-y-3">
+                <div className="flex flex-col gap-2 sm:flex-row">
+                  <Input
+                    value={chatIdDraft}
+                    onChange={(event) => setChatIdDraft(event.target.value)}
+                    placeholder={t('telegramSettings.chatIds.placeholder')}
+                    aria-label={t('telegramSettings.chatIds.title')}
+                    onKeyDown={(event) => {
+                      if (event.key === 'Enter') {
+                        event.preventDefault();
+                        addChatIds(chatIdDraft);
+                      }
+                    }}
+                    className="h-9 flex-1"
+                    inputMode="numeric"
+                  />
+                  <Button type="button" size="sm" variant="outline" onClick={() => addChatIds(chatIdDraft)} disabled={!chatIdDraft.trim()}>
+                    <Plus className="h-4 w-4" />
+                    {t('telegramSettings.chatIds.add')}
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => void handleDiscover()}
+                    disabled={isDiscovering || !current.hasToken}
+                  >
+                    {isDiscovering ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />}
+                    {isDiscovering ? t('telegramSettings.chatIds.discover.loading') : t('telegramSettings.chatIds.discover.button')}
+                  </Button>
+                </div>
+                {chatIdError && <p className="text-sm text-red-600 dark:text-red-400">{chatIdError}</p>}
+                {discoverError && <p className="text-sm text-red-600 dark:text-red-400">{discoverError}</p>}
+                {discovery && (
+                  <div className="space-y-2">
+                    {discovery.bridgeRunning && (
+                      <p className="text-xs text-amber-600 dark:text-amber-400">{t('telegramSettings.chatIds.discover.bridgeRunning')}</p>
+                    )}
+                    {discovery.chats.length > 0 ? (
+                      <ul className="space-y-1">
+                        {discovery.chats.map((chat) => (
+                          <li key={chat.chatId}>
+                            <button
+                              type="button"
+                              onClick={() => addChatIds(String(chat.chatId))}
+                              aria-label={t('telegramSettings.chatIds.discover.select', { id: chat.chatId })}
+                              className="w-full rounded-md border border-border bg-background px-3 py-2 text-left text-xs hover:bg-muted"
+                            >
+                              <span className="text-foreground">{chat.name ?? chat.username ?? chat.chatId}</span>
+                              <span className="ml-2 font-mono text-muted-foreground">{chat.chatId}</span>
+                            </button>
+                          </li>
+                        ))}
+                      </ul>
+                    ) : (
+                      !discovery.bridgeRunning && (
+                        <p className="text-xs text-amber-600 dark:text-amber-400">{t('telegramSettings.chatIds.discover.empty')}</p>
+                      )
+                    )}
+                  </div>
+                )}
+              </div>
+            </details>
+          </div>
+        </SettingsCard>
+      </SettingsSection>
+
+      <SettingsSection title={t('telegramSettings.options.title')}>
+        <SettingsCard divided>
+          <SettingsRow
+            label={t('telegramSettings.notifyOnCompletionLabel')}
+            description={t('telegramSettings.notifyOnCompletionDescription')}
+          >
+            <SettingsToggle
+              checked={current.notifyOnCompletion}
+              onChange={(value) => void save({ notifyOnCompletion: value })}
+              ariaLabel={t('telegramSettings.notifyOnCompletionAriaLabel')}
+              disabled={isSaving || !settings}
+            />
+          </SettingsRow>
+        </SettingsCard>
+      </SettingsSection>
+
+      <SettingsSection title={t('telegramSettings.permissions.title')} description={t('telegramSettings.permissions.description')}>
         <SettingsCard>
           <div className="space-y-2">
             {PERMISSION_MODES.map((mode) => {
-              const isSelected = permissionMode === mode;
+              const isSelected = current.permissionMode === mode;
               return (
                 <label
                   key={mode}
                   className={`flex cursor-pointer gap-3 rounded-lg border p-3 transition-colors ${
-                    isSelected
-                      ? 'border-primary bg-primary/5'
-                      : 'border-border hover:border-muted-foreground/40'
+                    isSelected ? 'border-primary bg-primary/5' : 'border-border hover:border-muted-foreground/40'
                   }`}
                 >
                   <input
@@ -624,7 +554,8 @@ export default function TelegramTab() {
                     name="telegram-permission-mode"
                     value={mode}
                     checked={isSelected}
-                    onChange={() => setPermissionMode(mode)}
+                    onChange={() => void save({ permissionMode: mode })}
+                    disabled={isSaving || !settings}
                     className="mt-1 h-4 w-4 shrink-0 accent-primary"
                   />
                   <span className="space-y-1">
@@ -638,38 +569,15 @@ export default function TelegramTab() {
                 </label>
               );
             })}
-
-            {permissionMode === 'full' && (
+            {current.permissionMode === 'full' && (
               <p className="rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-800 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-200">
                 {t('telegramSettings.permissions.fullWarning')}
               </p>
             )}
-
-            <p className="text-xs text-muted-foreground">
-              {t('telegramSettings.permissions.help')}
-            </p>
+            <p className="text-xs text-muted-foreground">{t('telegramSettings.permissions.help')}</p>
           </div>
         </SettingsCard>
       </SettingsSection>
-
-      <div className="flex flex-wrap items-center gap-3">
-        <Button type="button" onClick={handleSave} disabled={!isDirty || isSaving}>
-          {isSaving && <Loader2 className="h-4 w-4 animate-spin" />}
-          {isSaving ? t('telegramSettings.saving') : t('telegramSettings.save')}
-        </Button>
-        {isDirty && !isSaving && (
-          <span className="text-xs text-muted-foreground">{t('telegramSettings.unsaved')}</span>
-        )}
-      </div>
-
-      {saveNotice && (
-        <div
-          role="status"
-          className="rounded-md border border-green-200 bg-green-50 px-3 py-2 text-sm text-green-700 dark:border-green-900/50 dark:bg-green-950/30 dark:text-green-200"
-        >
-          {saveNotice}
-        </div>
-      )}
 
       {error && (
         <div className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 dark:border-red-900/50 dark:bg-red-950/30 dark:text-red-200">

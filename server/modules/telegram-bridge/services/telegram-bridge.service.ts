@@ -15,6 +15,7 @@ import type {
   TelegramUpdate,
 } from '@/modules/telegram-bridge/services/telegram-client.service.js';
 import { readTelegramSettings } from '@/modules/telegram-bridge/services/telegram-settings.service.js';
+import { claimTelegramPairing } from '@/modules/telegram-bridge/services/telegram-pairing.service.js';
 import {
   readTurnImageCandidates,
   relayTurnImages,
@@ -456,6 +457,15 @@ export function startTelegramBridge(config: BridgeConfig): BridgeHandle {
 
           const message = update.message;
           if (!message) {
+            continue;
+          }
+
+          // 설정 화면의 "텔레그램에서 열기" 링크로 온 `/start <코드>` 면 그 대화를 연결한다.
+          // 아직 허용 목록에 없는 대화에서 오는 것이 정상이라 화이트리스트 검사보다 먼저 본다.
+          if (claimTelegramPairing(message)) {
+            // 연결되면 브리지가 새 허용 목록으로 다시 뜬다. 이 루프는 여기서 멈추고,
+            // 남은 갱신은 새 브리지가 받는다.
+            if (stopped) return;
             continue;
           }
 

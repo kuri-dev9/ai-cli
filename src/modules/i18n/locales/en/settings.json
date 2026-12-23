@@ -161,12 +161,12 @@
     }
   },
   "telegramSettings": {
-    "sectionTitle": "Telegram bridge",
-    "sectionDescription": "Talk to your sessions from a Telegram bot. Set the bot token and the allowed chat ids here — no .env editing required.",
+    "sectionTitle": "Telegram",
+    "sectionDescription": "Send work to ai-cli from Telegram on your phone and get notified when it is done. Just follow ① and ② below.",
     "enableLabel": "Enable bridge",
-    "enableDescription": "Turn this off to stop polling Telegram without clearing the stored token.",
-    "enableAriaLabel": "Enable Telegram bridge",
-    "notifyOnCompletionLabel": "Completion notifications",
+    "enableDescription": "Turn the switch off to pause without losing the connection.",
+    "enableAriaLabel": "Use Telegram",
+    "notifyOnCompletionLabel": "Notify when each conversation finishes",
     "notifyOnCompletionDescription": "Also notify on Telegram when a 1:1 chat finishes, even without handoff turned on — sends the final answer. Rooms (multi-agent) have their own \"Telegram\" toggle inside the room view instead of this one.",
     "notifyOnCompletionAriaLabel": "Completion notifications",
     "fromEnvironment": "Configured from the environment (.env)",
@@ -179,19 +179,23 @@
     "status": {
       "prefix": "Status",
       "checking": "Checking...",
-      "noToken": "Enter a bot token",
-      "noChatIds": "Add a chat id to start the bridge",
-      "disabled": "Bridge is turned off",
-      "running": "Connected",
-      "stopped": "Not connected"
+      "noToken": "① Add a bot token.",
+      "noChatIds": "② Connect your Telegram.",
+      "disabled": "Paused.",
+      "running": "Connected · {{count}} chat(s)",
+      "stopped": "Could not connect. Check the token."
     },
     "token": {
-      "title": "Bot token",
-      "description": "The token Telegram's @BotFather gives you when you create a bot. A stored token is only ever shown masked.",
+      "title": "① Bot token",
+      "description": "Paste the token you get when creating a bot with @BotFather. A saved token is never shown again.",
       "label": "Bot token",
       "placeholder": "123456789:AA...",
       "saved": "Saved",
-      "clear": "Clear"
+      "clear": "Remove token",
+      "submit": "Check and save",
+      "checking": "Checking...",
+      "verified": "@{{bot}} verified",
+      "invalid": "That token did not work. Paste the value from BotFather again."
     },
     "test": {
       "button": "Test connection",
@@ -220,10 +224,12 @@
         "bridgeRunning": "The bridge is running, so the list cannot be read. Turn the toggle above off for a moment and try again.",
         "failed": "Could not look up chat ids",
         "select": "Add chat id {{id}}"
-      }
+      },
+      "connected": "Connected chats (chat id)",
+      "advanced": "Advanced: enter or find a chat id"
     },
     "permissions": {
-      "title": "Telegram task permissions",
+      "title": "Permissions for work sent from the phone",
       "description": "Choose what a task sent from your phone is allowed to do. Approval prompts only render in the browser, so a task arriving from Telegram can do exactly what you allow here.",
       "modes": {
         "ask": {
@@ -241,6 +247,51 @@
       },
       "fullWarning": "One line sent from your phone can delete files or deploy with nobody approving it. Only choose this on an install you alone use.",
       "help": "This applies to tasks sent from Telegram and to conversations you handed over. Turns you send from the browser in a conversation that was not handed over are unaffected."
+    },
+    "guide": {
+      "toggle": "How to create a bot",
+      "newUi": "If BotFather shows a button-style bot page, pick your bot and press Copy next to the key at the top. Do not press Revoke; it replaces the token.",
+      "official": "Official Telegram guide (BotFather)",
+      "steps": {
+        "open": {
+          "title": "Open BotFather",
+          "body": "Search for @BotFather in Telegram and open the official account with the blue check mark."
+        },
+        "newbot": {
+          "title": "Send /newbot",
+          "body": "Send /newbot. On the button-style page, press Create a New Bot."
+        },
+        "name": {
+          "title": "Choose a name",
+          "body": "The display name. Anything works, e.g. My ai-cli."
+        },
+        "username": {
+          "title": "Choose a username",
+          "body": "It must end with bot and be unique, e.g. my_aicli_bot."
+        },
+        "token": {
+          "title": "Copy the token into the field above",
+          "body": "Copy the 123456789:AA... token BotFather gives you, paste it and press Check and save. Treat it like a password. Then continue with ②."
+        }
+      }
+    },
+    "pair": {
+      "title": "② Connect your Telegram",
+      "description": "Press the button or scan the QR with your phone, then press START in Telegram. No chat id needed.",
+      "start": "Connect Telegram",
+      "addAnother": "Connect another phone or group",
+      "instructions": "Scan the QR with your phone camera or open the bot with the button below, then press START in Telegram.",
+      "open": "Open in Telegram",
+      "renew": "New link",
+      "waiting": "Waiting for START... ({{time}} left)",
+      "expired": "The link expired. Press again.",
+      "paired": "{{name}} is connected. A confirmation was sent in Telegram.",
+      "needToken": "Add a bot token in ① first.",
+      "qrAlt": "Telegram connection QR",
+      "failed": "Could not create the connection link."
+    },
+    "options": {
+      "title": "Notifications"
     }
   },
   "appearanceSettings": {

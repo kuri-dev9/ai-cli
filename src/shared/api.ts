@@ -709,6 +709,12 @@ export const api = {
     settings: () => get('/api/telegram/settings'),
     saveSettings: (settings: TelegramSettingsUpdate) => put('/api/telegram/settings', settings),
     test: (botToken?: string) => post('/api/telegram/test', botToken ? { botToken } : {}),
+    // 토큰을 확인하고, 맞으면 바로 저장한다.
+    saveToken: (botToken: string) => post('/api/telegram/token', { botToken }),
+    // "텔레그램에서 열기" 링크를 만들고, 시작을 눌렀는지 본다.
+    startPairing: () => post('/api/telegram/pairing', {}),
+    pairingStatus: () => get('/api/telegram/pairing'),
+    cancelPairing: () => del('/api/telegram/pairing'),
     // 저장된 토큰으로 봇이 받아 둔 메시지를 읽어 chat id 후보를 뽑는다.
     // 토큰은 보내지 않는다 — 서버가 저장된 것을 쓴다.
     discoverChats: () => get('/api/telegram/discover-chats'),

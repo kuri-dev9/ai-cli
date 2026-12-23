@@ -49,6 +49,8 @@ export type TelegramMessage = {
    * 한 턴으로 묶으려면 이 값으로 모아야 한다. 앨범이 아니면 null.
    */
   mediaGroupId: string | null;
+  /** 대화 이름. 그룹이면 그룹 이름, 1:1 이면 상대 이름이나 @아이디. 연결 화면에 보여 줄 때 쓴다. */
+  chatName?: string | null;
 };
 
 type TelegramApiResponse<T> = {
@@ -75,7 +77,7 @@ type RawMessage = {
   message_id?: number;
   text?: string;
   caption?: string;
-  chat?: { id?: number };
+  chat?: { id?: number; title?: string; first_name?: string; last_name?: string; username?: string };
   /** 같은 사진의 해상도별 사본. 작은 것부터 온다. */
   photo?: RawPhotoSize[];
   /** "파일로 보내기" 로 온 것. 압축되지 않은 원본 사진도 여기로 온다. */
@@ -233,7 +235,14 @@ function readMessage(message: RawMessage | undefined): TelegramMessage | null {
     mediaGroupId: typeof message.media_group_id === 'string' && message.media_group_id
       ? message.media_group_id
       : null,
+    chatName: readChatName(message.chat),
   };
+}
+
+function readChatName(chat: RawMessage['chat']): string | null {
+  if (!chat) return null;
+  const person = [chat.first_name, chat.last_name].filter(Boolean).join(' ');
+  return chat.title || person || (chat.username ? `@${chat.username}` : null);
 }
 
 /** 오류 문구에 토큰이 섞여 나가지 않도록 한 번 걸러 낸다. */
