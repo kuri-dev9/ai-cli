@@ -24,6 +24,7 @@ AI-CLI 에 따로 등록하지 않아도 설정 > 에이전트 > MCP 서버 카�
   "startedAt": "2026-12-16T07:29:00+09:00",
   "adminUrl": "/ui/",
   "pages": [{ "label": "AI 그림", "url": "http://127.0.0.1:20030/" }],
+  "proxyable": true,
   "actions": ["update", "restart"],
   "state": "idle",
   "step": null,
@@ -40,6 +41,7 @@ AI-CLI 에 따로 등록하지 않아도 설정 > 에이전트 > MCP 서버 카�
 | `latest` | 아니오 | 설치할 수 있는 새 버전. 없으면 `null` |
 | `startedAt` | `restart` 를 지원하면 예 | 프로세스가 뜬 시각. 재시작할 때마다 달라야 한다. 이 값이 바뀌면 재시작이 끝난 것으로 본다 |
 | `adminUrl` | 아니오 | 관리 화면. `/ui/` 처럼 상대 주소도, `http(s)://` 전체 주소도 된다 |
+| `proxyable` | 아니오 | `true` 면 관리 화면과 `pages` 를 ai-cli 를 거쳐(`/mcp-page`) 연다. 아래 "관리 화면 열기" 대로 접두사 아래에서 동작해야 한다. 없으면 주소를 그대로 연다 |
 | `pages` | 아니오 | 카드에 단추로 더 달 페이지. `[{ "label": "이름", "url": "주소" }]`, 8개까지. `label` 이 없거나 주소가 이 컴퓨터·사설망이 아니면 뺀다 |
 | `actions` | 예 | 지원하는 작업. 없는 것은 단추가 나오지 않는다. 관리 화면만 있으면 `[]` |
 | `state` | 예 | `idle`, `updating`, `restarting`, `failed` |
@@ -118,8 +120,9 @@ FastAPI 의 `HTTPException` 은 이유를 `detail` 에 담는다. 화면에 이�
 
 ## 관리 화면 열기 (`/mcp-page`)
 
-카드의 단추는 `adminUrl`·`pages` 주소를 직접 열지 않고 ai-cli 를 거쳐 연다. 터널로 밖에서
-들어와도 이 맥 안의 페이지가 열린다.
+`proxyable: true` 를 밝힌 서버는 카드의 단추가 `adminUrl`·`pages` 주소를 직접 열지 않고 ai-cli 를
+거쳐 연다. 터널로 밖에서 들어와도 이 맥 안의 페이지가 열린다. 밝히지 않은 서버는 주소를
+그대로 열므로, 밖에서는 열리지 않는다.
 
 - 경로: `/mcp-page/<열쇠>/<나머지 경로>`. 열쇠는 페이지 origin 의 SHA-256 앞 12자리다.
   `adminUrl`·`pages` 로 알려 준 origin 만 넘기고, 그 밖의 주소는 404 다.

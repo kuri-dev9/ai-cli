@@ -137,8 +137,10 @@ export function mcpPageKey(origin: string): string {
 }
 
 /**
- * 관리 화면과 추가 페이지를 ai-cli 를 거치는 경로로 바꾼다. 이 컴퓨터나 사설망 주소만 넘긴다 —
- * 아무 주소로나 넘기면 ai-cli 가 남의 사이트로 가는 열린 통로가 된다.
+ * 관리 화면과 추가 페이지의 단추 주소. 서버가 `proxyable: true` 로 접두사 아래에서도 동작한다고
+ * 밝혀야 ai-cli 를 거치는 경로로 바꾼다. 아니면 예전처럼 주소를 그대로 연다 — 페이지가
+ * `/api/…` 같은 절대 경로를 쓰면 접두사 아래에서 깨지기 때문이다.
+ * 거쳐 여는 것은 이 컴퓨터나 사설망 주소만이다. 아무 주소로나 넘기면 열린 통로가 된다.
  */
 function collectPages(status: Record<string, unknown>, origin: string) {
   const candidates: { label: string | null; value: unknown; isAdmin?: boolean }[] = [{ label: null, value: status.adminUrl, isAdmin: true }];
@@ -152,11 +154,17 @@ function collectPages(status: Record<string, unknown>, origin: string) {
   }
   const pages: McpManagedPage[] = [];
   const pageOrigins = new Map<string, string>();
+  const proxyable = status.proxyable === true;
   for (const candidate of candidates) {
     const url = resolvePageUrl(candidate.value, origin);
-    if (!url || !isPrivateHost(url.hostname)) continue;
+    if (!url) continue;
     // 이름 없는 추가 페이지는 무엇인지 알 수 없어 단추로 달지 않는다.
     if (!candidate.isAdmin && !candidate.label) continue;
+    if (!proxyable) {
+      pages.push({ label: candidate.label, url: url.href });
+      continue;
+    }
+    if (!isPrivateHost(url.hostname)) continue;
     const key = mcpPageKey(url.origin);
     pageOrigins.set(key, url.origin);
     pages.push({ label: candidate.label, url: `${MCP_PAGE_PREFIX}/${key}${url.pathname}${url.search}` });

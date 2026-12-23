@@ -41,7 +41,7 @@ test('여러 CLI 에 등록된 같은 서버를 하나로 묶고, 키가 있는 
   const { service, requests } = createService([server(), server({ provider: 'codex', bearerTokenEnvVar: 'EUM_TOKEN' })]);
   assert.deepEqual(await service.listManagedServers(), [{
     id: LOCAL, name: 'eumforge', description: '서버에 명령을 실행한다', version: '0.1.0', latest: '0.2.0', adminUrl: `${LOCAL}/ui/`,
-    pages: [{ label: null, url: `/mcp-page/${mcpPageKey(LOCAL)}/ui/` }],
+    pages: [{ label: null, url: `${LOCAL}/ui/` }],
     actions: ['update', 'restart'], state: 'idle', step: undefined, error: undefined, updateUnavailable: undefined, restartRequired: false,
   }]);
   assert.equal(requests.length, 1);
@@ -130,6 +130,7 @@ test('한 프로젝트에만 등록한 서버도 찾고, 읽지 못한 설정은
 test('추가 페이지는 이름이 있고 이 컴퓨터·사설망 주소인 것만 ai-cli 경로로 바꾸고, 그 origin 만 넘겨 준다', async () => {
   const { service, requests } = createService([server()], () => ({
     ...STATUS,
+    proxyable: true,
     pages: [
       { label: 'AI 그림', url: 'http://127.0.0.1:20030/?tab=new' },
       { label: '바깥', url: 'https://evil.example.com/' },
@@ -150,6 +151,15 @@ test('추가 페이지는 이름이 있고 이 컴퓨터·사설망 주소인 �
 });
 
 test('ai-cli 가 막 다시 떠 아무것도 모를 때도 열쇠를 찾는다', async () => {
-  const { service } = createService([server()]);
+  const { service } = createService([server()], () => ({ ...STATUS, proxyable: true }));
   assert.equal(await service.resolvePageOrigin(mcpPageKey(LOCAL)), LOCAL);
+});
+
+test('proxyable 을 밝히지 않은 서버의 페이지는 ai-cli 를 거치지 않고 주소 그대로 연다', async () => {
+  const { service } = createService([server()], () => ({ ...STATUS, pages: [{ label: 'AI 그림', url: 'http://127.0.0.1:20030/' }] }));
+  assert.deepEqual((await service.listManagedServers())[0]?.pages, [
+    { label: null, url: `${LOCAL}/ui/` },
+    { label: 'AI 그림', url: 'http://127.0.0.1:20030/' },
+  ]);
+  assert.equal(await service.resolvePageOrigin(mcpPageKey(LOCAL)), null);
 });
