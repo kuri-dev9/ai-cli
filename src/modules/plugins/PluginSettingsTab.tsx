@@ -639,7 +639,7 @@ export default function PluginSettingsTab() {
       </div>
 
       {/* git 주소로 설치하거나 로컬 폴더를 연결한다 */}
-      <div className="flex items-center gap-0 overflow-hidden rounded-lg border border-border bg-card">
+      <div className="flex flex-wrap items-center gap-0 overflow-hidden rounded-lg border border-border bg-card sm:flex-nowrap">
         <span className="flex-shrink-0 pl-3 pr-1 text-muted-foreground/40">
           <GitBranch className="h-3.5 w-3.5" />
         </span>
@@ -652,7 +652,7 @@ export default function PluginSettingsTab() {
           }}
           placeholder={t('pluginSettings.installPlaceholder')}
           aria-label={t('pluginSettings.installAriaLabel')}
-          className="flex-1 bg-transparent px-2 py-2.5 text-sm text-foreground placeholder:text-muted-foreground/40 focus:outline-none"
+          className="w-0 min-w-[calc(100%-2.5rem)] flex-1 bg-transparent px-2 py-2.5 sm:min-w-0 text-sm text-foreground placeholder:text-muted-foreground/40 focus:outline-none"
           onKeyDown={(e) => {
             if (e.key === 'Enter') void handleInstall();
           }}
@@ -660,7 +660,7 @@ export default function PluginSettingsTab() {
         <button
           onClick={() => setBrowsingFolders(true)}
           disabled={installing}
-          className="flex flex-shrink-0 items-center gap-1.5 border-l border-border px-3 py-2.5 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:opacity-40"
+          className="flex flex-1 items-center justify-center gap-1.5 border-t border-border px-3 py-2.5 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:opacity-40 sm:flex-none sm:border-l sm:border-t-0"
         >
           <FolderOpen className="h-3.5 w-3.5" />
           {t('pluginSettings.browseFolder')}
@@ -668,7 +668,7 @@ export default function PluginSettingsTab() {
         <button
           onClick={() => void handleInstall()}
           disabled={installing || !gitUrl.trim()}
-          className="flex-shrink-0 border-l border-border bg-foreground px-4 py-2.5 text-sm font-medium text-background transition-opacity hover:opacity-90 disabled:opacity-30"
+          className="flex flex-1 items-center justify-center border-l border-t border-border bg-foreground px-4 py-2.5 text-sm font-medium text-background transition-opacity hover:opacity-90 disabled:opacity-30 sm:flex-none sm:border-t-0"
         >
           {installing ? (
             <Loader2 className="h-4 w-4 animate-spin" />

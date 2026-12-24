@@ -40,10 +40,10 @@ export function ParticipantBadge({
         {participant?.displayName ?? '?'}
       </span>
       {!compact && participant?.roleName && (
-        <span className="truncate text-xs text-muted-foreground">{participant.roleName}</span>
+        <span className="min-w-0 shrink-[4] truncate text-xs text-muted-foreground">{participant.roleName}</span>
       )}
       {!compact && participant?.isHost && (
-        <span className="rounded bg-muted px-1 text-[10px] text-muted-foreground">{hostLabel}</span>
+        <span className="flex-shrink-0 whitespace-nowrap rounded bg-muted px-1 text-[10px] text-muted-foreground">{hostLabel}</span>
       )}
       {/*
         "대기" 는 아직 한 번도 불린 적 없다는 뜻이다. 불려서 일한 적 있는
@@ -51,12 +51,12 @@ export function ParticipantBadge({
         참가자에게 "대기" 가 붙으면 일을 안 한 것처럼 보인다.
       */}
       {standbyLabel && participant?.status === 'standby' && !participant.sessionId && (
-        <span className="rounded border border-dashed border-muted-foreground/40 px-1 text-[10px] text-muted-foreground">
+        <span className="flex-shrink-0 whitespace-nowrap rounded border border-dashed border-muted-foreground/40 px-1 text-[10px] text-muted-foreground">
           {standbyLabel}
         </span>
       )}
       {leftLabel && (
-        <span className="rounded bg-muted px-1 text-[10px] text-muted-foreground">{leftLabel}</span>
+        <span className="flex-shrink-0 whitespace-nowrap rounded bg-muted px-1 text-[10px] text-muted-foreground">{leftLabel}</span>
       )}
     </span>
   );

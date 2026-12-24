@@ -459,7 +459,7 @@ const markdownComponents = {
     <tr className="[&:last-child>td]:border-b-0">{children}</tr>
   ),
   th: ({ children }: { children?: React.ReactNode }) => (
-    <th className="border-b border-border px-3 py-1.5 text-left font-semibold text-foreground">{children}</th>
+    <th className="border-b border-border px-3 max-sm:whitespace-nowrap py-1.5 text-left font-semibold text-foreground">{children}</th>
   ),
   td: ({ children }: { children?: React.ReactNode }) => (
     <td className="border-b border-border/60 px-3 py-1.5 align-top">{children}</td>

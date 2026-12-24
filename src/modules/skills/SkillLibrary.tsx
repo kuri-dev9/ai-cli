@@ -147,7 +147,7 @@ export default function SkillLibrary() {
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
-        <div className="relative min-w-[12rem] flex-1">
+        <div className="relative min-w-[8rem] flex-1">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
           <Input value={search} onChange={(event) => setSearch(event.target.value)} placeholder={t('skillLibrary.search')} aria-label={t('skillLibrary.search')} className="h-9 pl-9" />
         </div>

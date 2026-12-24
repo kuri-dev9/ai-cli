@@ -138,9 +138,15 @@ export const ScheduledMessagesTrigger = forwardRef<HTMLButtonElement, ScheduledM
         onClick={onToggle}
         aria-expanded={open}
         aria-haspopup="dialog"
+        // 좁은 화면에서는 글자가 수만 남으므로 이름을 따로 준다.
+        aria-label={[
+          t('schedule.badge', { count: pending.length }),
+          next && t('schedule.next', { when: next.label }),
+          failed.length > 0 && t('schedule.failedCount', { count: failed.length }),
+        ].filter(Boolean).join(' ')}
         title={t('schedule.panelTitle', { count: pending.length })}
         className={cn(
-          'flex h-8 items-center gap-1.5 rounded-full border px-2.5 text-xs transition-colors',
+          'flex h-8 items-center gap-1.5 rounded-full border px-2 text-xs transition-colors sm:px-2.5',
           failed.length > 0
             ? 'border-red-500/50 bg-red-500/10 hover:bg-red-500/15'
             : 'border-primary/40 bg-primary/10 hover:bg-primary/15',
@@ -150,14 +156,16 @@ export const ScheduledMessagesTrigger = forwardRef<HTMLButtonElement, ScheduledM
         {failed.length > 0
           ? <AlertTriangle className="h-3.5 w-3.5 text-red-500" />
           : <Clock className="h-3.5 w-3.5 text-primary" />}
-        <span className="font-semibold text-foreground">{t('schedule.badge', { count: pending.length })}</span>
+        {/* 휴대폰의 입력창 아랫줄은 자리가 없어 수만 적는다. */}
+        <span className="font-semibold text-foreground sm:hidden">{pending.length}</span>
+        <span className="hidden font-semibold text-foreground sm:inline">{t('schedule.badge', { count: pending.length })}</span>
         {next && nextTone && (
           <span className={cn('hidden rounded-full px-1.5 py-0.5 text-[11px] font-medium sm:inline', nextTone.chip)}>
             {t('schedule.next', { when: next.label })}
           </span>
         )}
         {failed.length > 0 && (
-          <span className="text-[11px] font-medium text-red-600 dark:text-red-400">{t('schedule.failedCount', { count: failed.length })}</span>
+          <span className="hidden text-[11px] font-medium text-red-600 dark:text-red-400 sm:inline">{t('schedule.failedCount', { count: failed.length })}</span>
         )}
       </button>
     );

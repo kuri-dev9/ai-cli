@@ -60,3 +60,14 @@ test('a cramped trigger opens into the roomier side and fits inside it', () => {
   // 자리가 좁으면 메뉴도 그만큼만 높다. 넘쳐서 잘리는 대신 안에서 스크롤한다.
   assert.equal(anchor?.maxHeight, 150 - 8 - 8);
 });
+
+test('a trigger too far left on a phone moves the menu over instead of off the edge', () => {
+  window.innerHeight = 740;
+  window.innerWidth = 360;
+  // 입력창 가운데의 예약 단추쯤 되는 자리. 오른쪽 끝에 맞추면 왼쪽으로 넘친다.
+  const anchor = anchorFor({ top: 690, bottom: 722, right: 190 });
+
+  assert.ok(anchor);
+  assert.ok(360 - anchor.right - anchor.maxWidth >= 8, '왼쪽 가장자리를 넘지 않는다');
+  assert.ok(anchor.right >= 8, '오른쪽 가장자리를 넘지 않는다');
+});

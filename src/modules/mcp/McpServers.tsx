@@ -212,7 +212,7 @@ export default function McpServers({ selectedProvider, currentProjects }: McpSer
 
           return (
             <div key={getServerKey(server)} className="rounded-lg border border-border bg-card/50 p-4">
-              <div className="flex items-start justify-between">
+              <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between">
                 <div className="min-w-0 flex-1">
                   <div className="mb-2 flex flex-wrap items-center gap-2">
                     {!managed && getTransportIcon(server.transport)}
@@ -271,7 +271,7 @@ export default function McpServers({ selectedProvider, currentProjects }: McpSer
                 </div>
 
                 {!managed && (
-                  <div className="ml-2 flex shrink-0 items-center sm:ml-4 sm:gap-1">
+                  <div className="mt-2 flex shrink-0 items-center justify-end border-t border-border/50 pt-1 sm:ml-4 sm:mt-0 sm:gap-1 sm:border-t-0 sm:pt-0">
                     {manage && <McpManageIcons manage={manage} />}
                     <Button
                       onClick={() => openForm(server)}

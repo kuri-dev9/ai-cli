@@ -25,8 +25,8 @@ const MIN_MENU_HEIGHT = 80;
  * bottom of the window, so there is always room above and none below. Anchoring
  * with `right`/`bottom` rather than `left`/`top` lets the menu grow upward and
  * leftward without measuring itself first, so it never paints in the wrong spot
- * for a frame. The same anchor works on phones because `maxWidth` shrinks the
- * menu instead of letting it run off the left edge.
+ * for a frame. On phones `maxWidth` never exceeds the screen and `right` moves
+ * the menu over when the trigger is too far left to fit it.
  *
  * The same menus are also used by strips pinned near the top of the window —
  * the room's participant settings, for one — where opening upward would run the
@@ -48,7 +48,13 @@ export function useComposerMenuAnchor(
       return;
     }
 
-    const right = Math.max(VIEWPORT_MARGIN, window.innerWidth - rect.right);
+    // Right-aligned to the trigger, but slid rightwards when the trigger sits so
+    // far left that the menu would run off that edge (phones, mostly).
+    const usableWidth = Math.min(preferredWidth, window.innerWidth - 2 * VIEWPORT_MARGIN);
+    const right = Math.max(
+      VIEWPORT_MARGIN,
+      Math.min(window.innerWidth - rect.right, window.innerWidth - VIEWPORT_MARGIN - usableWidth),
+    );
     const spaceAbove = rect.top - MENU_GAP - VIEWPORT_MARGIN;
     const spaceBelow = window.innerHeight - rect.bottom - MENU_GAP - VIEWPORT_MARGIN;
     // Upward unless that would be cramped and downward is roomier.
@@ -61,7 +67,7 @@ export function useComposerMenuAnchor(
       // The space actually available on the chosen side. Capping it any higher
       // is what used to push the menu off the edge instead of scrolling it.
       maxHeight: Math.max(MIN_MENU_HEIGHT, opensDownward ? spaceBelow : spaceAbove),
-      maxWidth: Math.max(200, Math.min(preferredWidth, window.innerWidth - right - VIEWPORT_MARGIN)),
+      maxWidth: usableWidth,
     });
   }, [preferredWidth]);
 

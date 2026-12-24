@@ -338,6 +338,27 @@ describe('RoomInterface', () => {
     expect(top).toBe(2200);
   });
 
+  it('shows a participant\'s settings in place of the list on a phone, and returns to the list on close', async () => {
+    const originalWidth = window.innerWidth;
+    window.innerWidth = 360;
+    try {
+      await renderRoom();
+      fireEvent.click(screen.getByRole('button', { name: /^참가자 2/ }));
+      const invite = screen.getByText('참가자 초대').closest('div.w-72') as HTMLElement;
+      expect(invite.classList.contains('hidden')).toBe(false);
+
+      fireEvent.click(within(invite).getAllByRole('button', { name: /설정$/ })[0]);
+      const settings = screen.getByRole('region', { name: /설정$/ });
+      expect(invite.classList.contains('hidden')).toBe(true);
+
+      fireEvent.click(within(settings).getByRole('button', { name: '설정 닫기' }));
+      expect(screen.queryByRole('region', { name: /설정$/ })).toBeNull();
+      expect(invite.classList.contains('hidden')).toBe(false);
+    } finally {
+      window.innerWidth = originalWidth;
+    }
+  });
+
   it('opens the schedules from the toolbar above the input and closes them on an outside click', async () => {
     await renderRoom();
     const trigger = await screen.findByRole('button', { name: /^예약 1/ });

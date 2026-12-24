@@ -109,8 +109,9 @@ export default function WorkspaceHeader({
 
   return (
     <header className="pwa-header-safe flex-shrink-0 border-b border-border/60 bg-background/95 px-3 py-1.5 sm:px-4 sm:py-2">
-      <div className="flex min-w-0 flex-col gap-1.5 sm:flex-row sm:items-center sm:gap-3">
-        <div className="flex min-w-0 items-center gap-2 sm:max-w-[min(34%,24rem)] sm:flex-[1_1_18rem]">
+      {/* 휴대폰에서는 제목이 첫 줄, 참가자 단추와 탭이 둘째 줄이다. */}
+      <div className="flex min-w-0 flex-wrap items-center gap-1.5 sm:flex-nowrap sm:gap-3">
+        <div className="flex w-full min-w-0 items-center gap-2 sm:w-auto sm:max-w-[min(34%,24rem)] sm:flex-[1_1_18rem]">
           {isMobile && <MobileMenuButton onMenuClick={onMenuClick} />}
           <WorkspaceTitle
             activeTab={activeTab}
@@ -156,10 +157,10 @@ export default function WorkspaceHeader({
         */}
         <div
           id={ROOM_HEADER_SLOT_ID}
-          className={cn('flex min-w-0 justify-end sm:flex-1', activeTab !== 'chat' && 'hidden')}
+          className={cn('flex min-w-0 max-w-[60%] justify-end empty:hidden sm:max-w-none sm:flex-1 sm:empty:flex', activeTab !== 'chat' && 'hidden')}
         />
 
-        <div className="-mx-3 min-w-0 sm:mx-0 sm:flex-[0_1_auto]">
+        <div className="-mr-3 min-w-0 flex-[1_1_6rem] sm:mr-0 sm:flex-[0_1_auto]">
           <div className="relative ml-auto w-fit max-w-full">
             {canScrollLeft && (
               <div className="pointer-events-none absolute inset-y-0 left-0 z-10 w-12 bg-gradient-to-r from-background via-background/90 to-transparent" />

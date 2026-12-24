@@ -16,6 +16,7 @@ import { useVoiceInput } from '@/modules/chat/hooks/useVoiceInput';
 import { useVoiceAvailable } from '@/modules/chat/hooks/useVoiceAvailable';
 import { MCP_ELICITATION_TOOL_NAME } from '@/shared/constants';
 import type { CommandMenuKind, PendingSteer, QueuedDraft, ScheduledMessage, SlashCommand,SessionActivity,PendingPermissionRequest,PermissionMode,ProviderModelOption } from '@/shared/types';
+import { cn } from '@/shared/utils';
 import {
   PromptInput,
   PromptInputHeader,
@@ -538,8 +539,15 @@ export default function ChatComposer({
             />
         </PromptInputBody>
 
-        <PromptInputFooter className="flex-wrap gap-y-1">
-          <PromptInputTools className="min-w-0">
+        {/* 휴대폰에서는 늘 한 줄이다. 단추가 폭을 넘으면 줄을 바꾸지 않고 왼쪽 도구만 옆으로 넘긴다. */}
+        <PromptInputFooter className="gap-x-1 px-2 sm:gap-x-2 sm:px-3 lg:flex-wrap lg:gap-y-1">
+          <PromptInputTools
+            className={cn(
+              'min-w-0 gap-0 sm:gap-1 [&>*]:shrink-0',
+              // 음성 오류 말풍선은 줄 위로 뜬다. 넘기는 칸이면 잘리므로 그동안은 풀어 둔다.
+              !voiceError && 'scrollbar-hide max-sm:overflow-x-auto',
+            )}
+          >
             <PromptInputButton
               tooltip={{ content: t('input.attachFiles') }}
               onClick={openAttachmentPicker}
@@ -552,7 +560,7 @@ export default function ChatComposer({
               <VoiceInputButton state={voiceState} onToggle={voiceToggle} errorMsg={voiceError} />
             )}
 
-            <TokenUsageSummary usage={tokenBudget} onClick={onShowTokenUsage} />
+            <TokenUsageSummary usage={tokenBudget} onClick={onShowTokenUsage} compactOnMobile />
 
             {/* 메뉴는 바깥을 누르면 닫힌다. 단추까지 바깥으로 치면 닫혔다가 다시 열려 끌 수 없다. */}
             <PromptInputButton
@@ -593,7 +601,8 @@ export default function ChatComposer({
 
           </PromptInputTools>
 
-          <div className="ml-auto flex shrink-0 items-center gap-1.5 sm:gap-2">
+          {/* 자리가 모자라면 모델 이름부터 줄어든다. 그래도 모자라면 왼쪽 도구가 옆으로 넘어간다. */}
+          <div className="ml-auto flex items-center justify-end gap-1 max-sm:min-w-[9.25rem] max-sm:shrink-[100] sm:shrink-0 sm:gap-2">
             {onScheduleMessage && (
               <ScheduleMessagePopover
                 disabled={!input.trim()}
@@ -650,7 +659,7 @@ export default function ChatComposer({
               }
               aria-label={submitAriaLabel}
               title={submitAriaLabel}
-              className="h-10 w-10 sm:h-10 sm:w-10"
+              className="h-9 w-9 sm:h-10 sm:w-10"
             >
               {isTranscribing ? (
                 <Loader2 className="h-4 w-4 animate-spin" />

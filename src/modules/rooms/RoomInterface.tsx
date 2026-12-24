@@ -134,6 +134,13 @@ function TurnLimitInput({ value, label, onCommit }: { value: number; label: stri
   );
 }
 
+/** 참가자 메뉴가 화면 가장자리와 두는 간격. */
+const MEMBERS_MENU_MARGIN = 8;
+/** 참가자 설정 카드의 폭(w-80). */
+const MEMBERS_SETTINGS_WIDTH = 320;
+/** 설정 카드와 목록(w-72)을 간격(gap-1)까지 나란히 둘 때 드는 폭. */
+const MEMBERS_SIDE_BY_SIDE_WIDTH = MEMBERS_SETTINGS_WIDTH + 4 + 288;
+
 // MessageComponent draws a "Claude"/"Codex" header unless the previous row is
 // of the same type. Room rows carry their own name badge, so they are always
 // rendered as if grouped under this anchor.
@@ -661,13 +668,25 @@ export function RoomInterface({
   const membersRef = useRef<HTMLDivElement | null>(null);
   const membersMenuRef = useRef<HTMLDivElement | null>(null);
   // 목록은 body 로 portal 해 띄운다. 헤더 안에 두면 아래 대화 카드의 고정
-  // 머리줄이 그 위를 덮는다. 위치는 버튼 오른쪽 아래에 맞춘다.
-  const [membersMenuPos, setMembersMenuPos] = useState<{ top: number; right: number } | null>(null);
+  // 머리줄이 그 위를 덮는다. 위치는 버튼 오른쪽 아래에 맞추되 화면 밖으로 나가지 않게 한다.
+  // `stacked` 는 설정과 목록을 나란히 둘 폭이 없다는 뜻이다 — 설정이 목록 자리를 대신한다.
+  const [membersMenuPos, setMembersMenuPos] = useState<{ top: number; right: number; maxHeight: number; stacked: boolean } | null>(null);
   useEffect(() => {
     if (!membersOpen) return;
     const place = () => {
       const rect = membersRef.current?.getBoundingClientRect();
-      if (rect) setMembersMenuPos({ top: rect.bottom + 4, right: window.innerWidth - rect.right });
+      if (!rect) return;
+      const top = rect.bottom + 4;
+      const right = Math.max(
+        MEMBERS_MENU_MARGIN,
+        Math.min(window.innerWidth - rect.right, window.innerWidth - MEMBERS_SETTINGS_WIDTH - MEMBERS_MENU_MARGIN),
+      );
+      setMembersMenuPos({
+        top,
+        right,
+        maxHeight: window.innerHeight - top - MEMBERS_MENU_MARGIN,
+        stacked: window.innerWidth - right - MEMBERS_MENU_MARGIN < MEMBERS_SIDE_BY_SIDE_WIDTH,
+      });
     };
     place();
     window.addEventListener('resize', place);
@@ -787,14 +806,14 @@ export function RoomInterface({
               hostLabel={t('rooms.leader')}
               leftLabel={formerParticipantIds.has(message.speaker) ? t('rooms.formerParticipant') : undefined}
             />
-            {kindLabel && <span className="rounded bg-muted px-1.5 text-[10px] text-muted-foreground">{kindLabel}</span>}
+            {kindLabel && <span className="flex-shrink-0 whitespace-nowrap rounded bg-muted px-1.5 text-[10px] text-muted-foreground">{kindLabel}</span>}
             {message.task && (
-              <span className="rounded bg-muted px-1.5 text-[10px] text-muted-foreground">
+              <span className="flex-shrink-0 whitespace-nowrap rounded bg-muted px-1.5 text-[10px] text-muted-foreground">
                 {message.task.canEdit ? t('rooms.taskCanEdit') : t('rooms.taskReadOnly')}
               </span>
             )}
             {message.status !== 'complete' && (
-              <span className="rounded bg-red-500/10 px-1.5 text-[10px] text-red-600 dark:text-red-400">
+              <span className="flex-shrink-0 whitespace-nowrap rounded bg-red-500/10 px-1.5 text-[10px] text-red-600 dark:text-red-400">
                 {message.status === 'aborted' ? t('rooms.aborted') : t('rooms.error')}
               </span>
             )}
@@ -996,14 +1015,18 @@ export function RoomInterface({
 
       {membersOpen && membersMenuPos && createPortal(
         // 설정은 하위 메뉴처럼 목록 왼쪽에 붙는다. 버튼이 헤더 오른쪽 끝에 있어
-        // 오른쪽에는 자리가 없다.
+        // 오른쪽에는 자리가 없다. 휴대폰처럼 왼쪽에도 자리가 없으면 목록을 대신해 뜨고,
+        // 닫으면 목록으로 돌아온다.
         <div
           ref={membersMenuRef}
           style={{ top: membersMenuPos.top, right: membersMenuPos.right }}
           className="fixed z-50 flex items-start gap-1"
         >
           {settingsParticipant && (
-            <div className="max-h-[80vh] w-80 overflow-y-auto rounded-xl border border-border/50 bg-card/95 shadow-lg backdrop-blur-md">
+            <div
+              style={{ maxHeight: membersMenuPos.maxHeight }}
+              className="w-80 max-w-[calc(100vw-1rem)] overflow-y-auto overscroll-contain rounded-xl border border-border/50 bg-card/95 shadow-lg backdrop-blur-md"
+            >
               <ParticipantSettingsPanel
                 key={settingsParticipant.participantId}
                 participant={settingsParticipant}
@@ -1027,7 +1050,12 @@ export function RoomInterface({
               />
             </div>
           )}
-        <div className="w-72 overflow-hidden rounded-xl border border-border/50 bg-card/95 py-1 shadow-lg backdrop-blur-md">
+        <div
+          className={cn(
+            'w-72 max-w-[calc(100vw-1rem)] overflow-hidden rounded-xl border border-border/50 bg-card/95 py-1 shadow-lg backdrop-blur-md',
+            settingsParticipant && membersMenuPos.stacked && 'hidden',
+          )}
+        >
           <ul className="max-h-[60vh] overflow-y-auto">
             {participants.map((participant) => {
               const settingsOpen = settingsParticipantId === participant.participantId;
@@ -1153,15 +1181,14 @@ export function RoomInterface({
         onUpdateSettings={updateSettings}
       />
       {/*
-        Participant strip and room status, kept to one line. The strip scrolls
-        sideways once the room has more members than fit: wrapping onto a second
-        line pushed the timeline down and moved the controls every time someone
-        joined.
+        Participant strip and room status, kept to one line. The status row
+        scrolls sideways where it does not fit (phones, a narrow pane): wrapping
+        onto a second line would push the timeline down.
       */}
       <div className="flex flex-shrink-0 items-center gap-2 border-b border-border/60 px-3 py-2">
         {headerSlot ? createPortal(participantStrip, headerSlot) : participantStrip}
 
-        <div className="flex flex-shrink-0 items-center gap-2 text-xs text-muted-foreground">
+        <div className="scrollbar-hide flex min-w-0 items-center gap-2 overflow-x-auto whitespace-nowrap text-xs text-muted-foreground [&>*]:flex-shrink-0">
           <span className="inline-flex items-center gap-1" role="status">
             {isRunning && <Loader2 className="h-3 w-3 animate-spin" />}
             {isRunning ? statusLabel : t('rooms.statusIdle')}
@@ -1239,18 +1266,19 @@ export function RoomInterface({
             <Minimize2 className="h-3.5 w-3.5" />
             {t('rooms.compactAll')}
           </Button>
-          {isRunning && (
-            <Button
-              variant="outline"
-              size="sm"
-              className="h-7 flex-shrink-0 gap-1 border-red-500/40 px-2 text-xs text-red-600 hover:bg-red-500/10 hover:text-red-600 dark:text-red-400"
-              onClick={() => void runAction(stop)}
-            >
-              <Square className="h-3 w-3 fill-current" />
-              {t('rooms.stop')}
-            </Button>
-          )}
         </div>
+        {/* 멈춤은 설정 줄을 넘기지 않아도 늘 보이게 밖에 둔다. */}
+        {isRunning && (
+          <Button
+            variant="outline"
+            size="sm"
+            className="h-7 flex-shrink-0 gap-1 border-red-500/40 px-2 text-xs text-red-600 hover:bg-red-500/10 hover:text-red-600 dark:text-red-400"
+            onClick={() => void runAction(stop)}
+          >
+            <Square className="h-3 w-3 fill-current" />
+            {t('rooms.stop')}
+          </Button>
+        )}
       </div>
 
       {/* Shared timeline */}
@@ -1361,7 +1389,7 @@ export function RoomInterface({
                   header={(
                     <>
                       <ParticipantBadge participant={participant} hostLabel={t('rooms.leader')} />
-                      {phaseChip && <span className="rounded bg-muted px-1.5 text-[10px] text-muted-foreground">{phaseChip}</span>}
+                      {phaseChip && <span className="flex-shrink-0 whitespace-nowrap rounded bg-muted px-1.5 text-[10px] text-muted-foreground">{phaseChip}</span>}
                       {isRunning && (
                         <span className="inline-flex items-center gap-1 text-[11px] text-muted-foreground">
                           <Loader2 className="h-3 w-3 animate-spin" />

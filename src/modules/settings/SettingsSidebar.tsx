@@ -1,4 +1,5 @@
 import { ArrowUpCircle, Bell, Bot, Gauge, GitBranch, Globe, Palette, Puzzle, Send, Sparkles } from 'lucide-react';
+import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { cn } from '@/shared/utils';
@@ -33,6 +34,16 @@ const NAV_ITEMS: NavItem[] = [
 /** Rendered by Settings to switch between the settings dialog's main sections. */
 export default function SettingsSidebar({ activeTab, onChange }: SettingsSidebarProps) {
   const { t } = useTranslation('settings');
+  const mobileNavRef = useRef<HTMLDivElement>(null);
+
+  // 휴대폰의 탭 줄은 옆으로 넘긴다. 고른 탭이 화면 밖에 있으면 어디에 있는지 알 수 없어 끌어온다.
+  useEffect(() => {
+    const nav = mobileNavRef.current;
+    const active = nav?.querySelector<HTMLElement>('[aria-current="page"]');
+    if (!nav || !active) return;
+    const bar = active.parentElement;
+    if (bar) bar.scrollLeft = active.offsetLeft - bar.offsetLeft - (bar.clientWidth - active.offsetWidth) / 2;
+  }, [activeTab]);
 
   return (
     <>
@@ -63,7 +74,7 @@ export default function SettingsSidebar({ activeTab, onChange }: SettingsSidebar
       </aside>
 
       {/* Mobile horizontal nav — pill bar */}
-      <div className="flex-shrink-0 border-b border-border px-3 py-2 md:hidden">
+      <div ref={mobileNavRef} className="flex-shrink-0 border-b border-border px-3 py-2 md:hidden">
         <PillBar className="scrollbar-hide w-full overflow-x-auto">
           {NAV_ITEMS.map((item) => {
             const Icon = item.icon;
@@ -72,6 +83,7 @@ export default function SettingsSidebar({ activeTab, onChange }: SettingsSidebar
               <Pill
                 key={item.id}
                 isActive={activeTab === item.id}
+                aria-current={activeTab === item.id ? 'page' : undefined}
                 onClick={() => onChange(item.id)}
                 className="flex-shrink-0"
               >

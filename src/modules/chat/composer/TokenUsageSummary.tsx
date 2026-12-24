@@ -2,9 +2,13 @@ import { memo } from 'react';
 import { ActivityIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
+import { cn } from '@/shared/utils';
+
 type TokenUsageSummaryProps = {
   usage: Record<string, unknown> | null;
   onClick?: () => void;
+  /** 휴대폰 폭에서 쓴 양만 남긴다. 입력창 아랫줄은 단추가 많아 전체를 둘 자리가 없다. */
+  compactOnMobile?: boolean;
 };
 
 const formatTokenCount = (value: number) => {
@@ -37,7 +41,7 @@ const readUsageNumber = (value: unknown) => {
  * and open the detailed token breakdown on click, and by the rooms module's
  * participant settings to show each participant session's usage.
  */
-function TokenUsageSummary({ usage, onClick }: TokenUsageSummaryProps) {
+function TokenUsageSummary({ usage, onClick, compactOnMobile = false }: TokenUsageSummaryProps) {
   const { t } = useTranslation();
   const breakdown =
     usage?.breakdown && typeof usage.breakdown === 'object'
@@ -56,7 +60,7 @@ function TokenUsageSummary({ usage, onClick }: TokenUsageSummaryProps) {
     <button
       type="button"
       onClick={onClick}
-      className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-border/70 bg-background/70 px-2 text-xs text-muted-foreground shadow-sm transition-colors hover:border-primary/25 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 sm:gap-2 sm:px-2.5"
+      className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-border/70 bg-background/70 px-1.5 text-xs text-muted-foreground shadow-sm transition-colors hover:border-primary/25 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 sm:gap-2 sm:px-2.5"
       title={
         hasWindow
           ? `${t('chat:misc.tokensRemainingHint', {
@@ -70,12 +74,12 @@ function TokenUsageSummary({ usage, onClick }: TokenUsageSummaryProps) {
       }
       aria-label={t('chat:misc.showTokenUsage')}
     >
-      <span className="grid h-5 w-5 place-items-center rounded-md bg-primary/10 text-primary">
+      <span className={cn('h-5 w-5 place-items-center rounded-md bg-primary/10 text-primary', compactOnMobile ? 'hidden sm:grid' : 'grid')}>
         <ActivityIcon className="h-3.5 w-3.5" />
       </span>
       <span className="font-medium text-foreground">{formatTokenCount(usedTokens)}</span>
       {hasWindow && (
-        <span className="text-muted-foreground/70">/ {formatTokenCount(contextWindow)}</span>
+        <span className={cn('text-muted-foreground/70', compactOnMobile && 'hidden sm:inline')}>/ {formatTokenCount(contextWindow)}</span>
       )}
       <span className="hidden text-muted-foreground/70 sm:inline">
         {t('chat:misc.tokensLabel', { count: usedTokens })}

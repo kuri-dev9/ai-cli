@@ -241,7 +241,7 @@ function SidebarProjectItem({
               <div className="flex min-w-0 flex-1 items-center gap-3">
                 <button
                   className={cn(
-                    'w-8 h-8 rounded-lg flex items-center justify-center active:scale-90 transition-all duration-150 border',
+                    'w-8 h-8 shrink-0 rounded-lg flex items-center justify-center active:scale-90 transition-all duration-150 border',
                     isStarred
                       ? 'bg-yellow-500/10 dark:bg-yellow-900/30 border-yellow-200 dark:border-yellow-800'
                       : 'bg-gray-500/10 dark:bg-gray-900/30 border-gray-200 dark:border-gray-800',
@@ -314,7 +314,8 @@ function SidebarProjectItem({
                           />
                         )}
                       </div>
-                      <p className="text-xs text-muted-foreground">
+                      {/* 정확한 시각은 좁은 줄을 세 줄로 꺾어 놓는다. 지난 시간만 두고 title 로 남긴다. */}
+                      <p className="truncate text-xs text-muted-foreground">
                         {sessionCountLabel}
                         {lastActivityAge && (
                           <>
@@ -324,21 +325,13 @@ function SidebarProjectItem({
                             </span>
                           </>
                         )}
-                        {lastActivityAt && (
-                          <>
-                            <span aria-hidden> · </span>
-                            <span className="tabular-nums" title={lastActivityTooltip}>
-                              {lastActivityAt}
-                            </span>
-                          </>
-                        )}
                       </p>
                     </>
                   )}
                 </div>
               </div>
 
-              <div className="flex items-center gap-1">
+              <div className="ml-2 flex shrink-0 items-center gap-1">
                 {isEditing ? (
                   <>
                     <button
