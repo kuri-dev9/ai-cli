@@ -13,6 +13,8 @@ function createFakeTunnel() {
   let status: ShareTunnelStatus = { state: 'off', url: null, error: null };
   const listeners = new Set<(next: ShareTunnelStatus) => void>();
   const starts: string[] = [];
+  /** 앞서 뜬 서버가 남긴 터널. 있으면 이어받는다. */
+  const left: { url: string | null } = { url: null };
   const emit = (next: ShareTunnelStatus) => {
     status = next;
     for (const listener of listeners) listener(status);
@@ -20,7 +22,13 @@ function createFakeTunnel() {
   return {
     starts,
     emit,
+    left,
     port: {
+      adopt: () => {
+        if (!left.url) return false;
+        emit({ state: 'on', url: left.url, error: null });
+        return true;
+      },
       getStatus: () => status,
       start: async (target: string) => {
         starts.push(target);
@@ -74,6 +82,15 @@ describe('remote access', () => {
 
     tunnel.emit({ state: 'on', url: 'https://new.trycloudflare.com', error: null });
     assert.deepEqual(notices, [formatRemoteAccessNotice('https://new.trycloudflare.com')]);
+  });
+
+  it('takes over the tunnel a previous server left running, keeping the address and sending nothing', () => {
+    const { service, tunnel, notices } = setup({ 'remoteAccess.enabled': 'true', 'remoteAccess.lastUrl': 'https://same.trycloudflare.com' });
+    tunnel.left.url = 'https://same.trycloudflare.com';
+    service.initialize('http://localhost:18200');
+    assert.deepEqual(tunnel.starts, []);
+    assert.equal(service.getState().tunnel.url, 'https://same.trycloudflare.com');
+    assert.deepEqual(notices, []);
   });
 
   it('stays off on server start when it was not left on', () => {

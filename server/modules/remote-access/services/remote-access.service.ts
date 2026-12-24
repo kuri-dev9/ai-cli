@@ -8,8 +8,9 @@ import type { RemoteAccessState } from '@/shared/types.js';
  * ai-cli 전체를 바깥에서 열 수 있게 cloudflared 임시 터널을 켜 둔다.
  *
  * 세션 공유와 같은 터널을 쓴다 — 그 터널도 원래 서버 전체로 이어지고, 로그인이 문을 지킨다.
- * 임시 터널은 켤 때마다 주소가 바뀌므로, 켜 두기로 했으면 서버를 다시 띄울 때 다시 열고,
- * 끊기면 조금 기다렸다 다시 연다. 새 주소가 나오면 텔레그램 봇으로 알린다.
+ * 터널은 서버와 따로 살아서, 서버를 다시 띄우면 돌던 것을 이어받아 주소가 그대로다.
+ * 켜 두기로 했는데 터널이 없으면(재부팅 등) 새로 열고, 끊기면 조금 기다렸다 다시 연다.
+ * 그때는 주소가 바뀌므로 새 주소를 텔레그램 봇으로 알린다.
  */
 
 const ENABLED_KEY = 'remoteAccess.enabled';
@@ -21,6 +22,7 @@ export const REMOTE_ACCESS_RETRY_DELAYS_MS = [10_000, 30_000, 60_000, 120_000, 3
 
 type TunnelPort = {
   getStatus(): ShareTunnelStatus;
+  adopt(target: string): boolean;
   start(target: string): Promise<ShareTunnelStatus>;
   stop(): ShareTunnelStatus;
   subscribe(listener: (next: ShareTunnelStatus) => void): () => void;
@@ -133,12 +135,13 @@ export function createRemoteAccessService(overrides: Partial<RemoteAccessDepende
   };
 
   return {
-    /** 서버가 뜬 뒤 한 번 부른다. 켜 두기로 했으면 터널을 다시 연다. */
+    /** 서버가 뜬 뒤 한 번 부른다. 돌던 터널을 이어받고, 없는데 켜 두기로 했으면 새로 연다. */
     initialize(serverTarget: string): void {
       target = serverTarget;
       unsubscribe?.();
       unsubscribe = deps.tunnel.subscribe(onTunnelStatus);
-      if (isEnabled()) open();
+      // 세션 공유로만 켠 터널도 이어받는다. 화면에 꺼진 것으로 보이면 끌 방법이 없다.
+      if (!deps.tunnel.adopt(serverTarget) && isEnabled()) open();
     },
 
     getState,

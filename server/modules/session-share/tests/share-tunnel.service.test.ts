@@ -1,84 +1,134 @@
 import assert from 'node:assert/strict';
-import { EventEmitter } from 'node:events';
-import type { ChildProcess } from 'node:child_process';
-import test from 'node:test';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import test, { type TestContext } from 'node:test';
 
 import { createShareTunnelService } from '@/modules/session-share/services/share-tunnel.service.js';
 
-/** cloudflared 대신 로그를 흘려 주는 가짜 프로세스. */
-function fakeTunnel() {
-  const child = Object.assign(new EventEmitter(), {
-    stdout: new EventEmitter(),
-    stderr: new EventEmitter(),
-    killed: false,
-    kill() {
-      child.killed = true;
-      child.emit('exit', null);
-      return true;
-    },
-  });
-  return child;
+const TARGET = 'http://localhost:18200';
+const URL_LINE = 'console.error("INF |  https://quiet-river-" + process.pid + ".trycloudflare.com  |");';
+const READY_LINE = 'console.error("INF Registered tunnel connection connIndex=0");';
+const STAY = 'setInterval(() => {}, 1000);';
+
+const isAlive = (pid: number) => {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch {
+    return false;
+  }
+};
+
+async function until(condition: () => boolean) {
+  for (let attempt = 0; attempt < 200 && !condition(); attempt += 1) {
+    await new Promise((resolve) => setTimeout(resolve, 25));
+  }
+  assert.ok(condition(), '기다린 상태가 되지 않았다');
 }
 
-test('cloudflared 로그에서 trycloudflare 주소를 읽어 켜진 상태가 된다', async () => {
-  const child = fakeTunnel();
-  const targets: string[] = [];
-  const service = createShareTunnelService({
-    waitForDns: async () => {},
-    spawnTunnel: (target) => {
-      targets.push(target);
-      return child as unknown as ChildProcess;
-    },
+/** cloudflared 대신 진짜 프로세스로 도는 스크립트. 서버와 따로 사는지는 가짜 객체로 볼 수 없다. */
+function setup(t: TestContext, body: string) {
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'share-tunnel-'));
+  const command = path.join(directory, 'cloudflared');
+  fs.writeFileSync(command, `#!${process.execPath}\n${body}\n`, { mode: 0o755 });
+  const stateFile = path.join(directory, 'tunnel-18200.json');
+  const pids = new Set<number>();
+  const readRecord = () => {
+    const record = JSON.parse(fs.readFileSync(stateFile, 'utf8')) as { pid: number; target: string; url: string | null };
+    pids.add(record.pid);
+    return record;
+  };
+  t.after(() => {
+    for (const pid of pids) if (isAlive(pid)) process.kill(pid);
+    fs.rmSync(directory, { recursive: true, force: true });
   });
+  return {
+    stateFile,
+    readRecord,
+    /** 부를 때마다 새로 뜬 서버라고 본다. */
+    createServer: (startTimeoutMs = 10_000) => createShareTunnelService({
+      command, stateDirectory: directory, logDirectory: directory, waitForDns: async () => {}, startTimeoutMs, startPollMs: 20, alivePollMs: 40,
+    }),
+  };
+}
 
-  const starting = service.start('http://localhost:18200');
+test('주소와 연결 등록이 모두 나오면 켜지고, 두 번 눌러도 터널은 하나이며, 끄면 프로세스도 끝난다', async (t) => {
+  const { createServer, readRecord, stateFile } = setup(t, `${URL_LINE}${READY_LINE}${STAY}`);
+  const service = createServer();
+  const starting = service.start(TARGET);
   assert.equal(service.getStatus().state, 'starting');
-  // 같은 결과를 기다린다 — 두 번 눌러도 터널은 하나다.
-  const again = service.start('http://localhost:18200');
-  child.stderr.emit('data', Buffer.from('INF |  https://quiet-river-1234.trycloudflare.com  |\n'));
-  // 주소만 나온 상태로는 아직 켜지지 않았다.
-  await new Promise((resolve) => setImmediate(resolve));
-  assert.equal(service.getStatus().state, 'starting');
-  child.stderr.emit('data', Buffer.from('INF Registered tunnel connection connIndex=0\n'));
-  await new Promise((resolve) => setImmediate(resolve));
+  const again = service.start(TARGET);
 
   const status = await starting;
-  assert.deepEqual(status, { state: 'on', url: 'https://quiet-river-1234.trycloudflare.com', error: null });
+  const { pid } = readRecord();
+  assert.deepEqual(status, { state: 'on', url: `https://quiet-river-${pid}.trycloudflare.com`, error: null });
   assert.equal((await again).url, status.url);
-  assert.deepEqual(targets, ['http://localhost:18200']);
 
   service.stop();
-  assert.equal(child.killed, true);
+  assert.equal(service.getStatus().state, 'off');
+  assert.equal(fs.existsSync(stateFile), false);
+  await until(() => !isAlive(pid));
+});
+
+test('다시 뜬 서버는 돌던 터널을 같은 주소로 이어받고, 끌 수도 있다', async (t) => {
+  const { createServer, readRecord } = setup(t, `${URL_LINE}${READY_LINE}${STAY}`);
+  const { url } = await createServer().start(TARGET);
+  const { pid } = readRecord();
+
+  const next = createServer();
+  assert.equal(next.adopt(TARGET), true);
+  assert.deepEqual(next.getStatus(), { state: 'on', url, error: null });
+  assert.equal((await next.start(TARGET)).url, url);
+  assert.equal(readRecord().pid, pid);
+
+  next.stop();
+  await until(() => !isAlive(pid));
+});
+
+test('이어받은 터널이 죽으면 오류로 바뀐다', async (t) => {
+  const { createServer, readRecord, stateFile } = setup(t, `${URL_LINE}${READY_LINE}${STAY}`);
+  await createServer().start(TARGET);
+  const next = createServer();
+  next.adopt(TARGET);
+  process.kill(readRecord().pid);
+  await until(() => next.getStatus().state === 'error');
+  assert.equal(fs.existsSync(stateFile), false);
+});
+
+test('주소를 받기 전에 서버가 내려갔으면 남은 프로세스를 끝내고 새로 연다', async (t) => {
+  const { createServer, readRecord } = setup(t, STAY);
+  void createServer().start(TARGET);
+  const { pid } = readRecord();
+  assert.equal(createServer().adopt(TARGET), false);
+  await until(() => !isAlive(pid));
+});
+
+test('같은 번호를 다른 프로그램이 쓰고 있으면 이어받지도 끝내지도 않는다', (t) => {
+  const { createServer, stateFile } = setup(t, STAY);
+  // 이 테스트 자신의 번호. 잘못 끝내면 테스트가 죽는다.
+  fs.writeFileSync(stateFile, JSON.stringify({ pid: process.pid, target: TARGET, url: 'https://old.trycloudflare.com' }));
+  const service = createServer();
+  assert.equal(service.adopt(TARGET), false);
   assert.equal(service.getStatus().state, 'off');
 });
 
-test('cloudflared 가 없으면 설치 방법을 담은 오류가 된다', async () => {
-  const child = fakeTunnel();
-  const service = createShareTunnelService({ waitForDns: async () => {}, spawnTunnel: () => child as unknown as ChildProcess });
-
-  const starting = service.start('http://localhost:18200');
-  child.emit('error', Object.assign(new Error('spawn cloudflared ENOENT'), { code: 'ENOENT' }));
-
-  const status = await starting;
+test('cloudflared 가 없으면 설치 방법을 담은 오류가 된다', async (t) => {
+  const { stateFile } = setup(t, STAY);
+  const directory = path.dirname(stateFile);
+  const service = createShareTunnelService({ command: path.join(directory, 'none'), stateDirectory: directory, logDirectory: directory });
+  const status = await service.start(TARGET);
   assert.equal(status.state, 'error');
   assert.match(status.error ?? '', /brew install cloudflared/);
 });
 
-test('주소가 나오기 전에 끝나면 오류로 남고, 켜진 뒤 죽어도 오류로 바뀐다', async () => {
-  const first = fakeTunnel();
-  const second = fakeTunnel();
-  const children = [first, second];
-  const service = createShareTunnelService({ waitForDns: async () => {}, spawnTunnel: () => children.shift() as unknown as ChildProcess });
+test('주소가 나오기 전에 끝나거나 제때 나오지 않으면 오류로 남는다', async (t) => {
+  const exits = setup(t, 'process.exit(1);');
+  assert.match((await exits.createServer().start(TARGET)).error ?? '', /code 1/);
 
-  const failed = service.start('http://localhost:18200');
-  first.emit('exit', 1);
-  assert.equal((await failed).state, 'error');
-
-  const ok = service.start('http://localhost:18200');
-  second.stdout.emit('data', Buffer.from('https://a-b.trycloudflare.com'));
-  second.stdout.emit('data', Buffer.from('Registered tunnel connection'));
-  await new Promise((resolve) => setImmediate(resolve));
-  assert.equal((await ok).state, 'on');
-  second.emit('exit', 1);
-  assert.equal(service.getStatus().state, 'error');
+  const silent = setup(t, URL_LINE + STAY);
+  const starting = silent.createServer(300).start(TARGET);
+  const { pid } = silent.readRecord();
+  assert.match((await starting).error ?? '', /in time/);
+  await until(() => !isAlive(pid));
 });

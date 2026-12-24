@@ -40,7 +40,7 @@
     },
     "tunnel": {
       "title": "Public tunnel (cloudflared)",
-      "description": "Creates a temporary address reachable from anywhere. The address changes when the server restarts.",
+      "description": "Creates a temporary address reachable from anywhere. It survives ai-cli restarts and closes when the computer reboots.",
       "start": "Start tunnel",
       "stop": "Stop",
       "starting": "Opening tunnel... (up to 45s)",

@@ -82,6 +82,29 @@ health_url() {
   printf '%s://127.0.0.1:%s/health' "$scheme" "$(server_port)"
 }
 
+# ---------------------------------------------------------------- 외부 터널
+#
+# cloudflared 는 서버와 따로 산다. 서버를 재시작하거나 꺼도 주소가 그대로여야 해서다.
+# 기록은 서버(share-tunnel.service.ts)가 쓰고 여기서는 읽기만 한다.
+tunnel_record() { printf '%s/tunnel-%s.json' "$RUN_DIR" "$(server_port)"; }
+tunnel_log()    { printf '%s/tunnel-%s.log' "$LOG_DIR" "$(server_port)"; }
+
+tunnel_field() {
+  sed -nE "s/.*\"$1\":\"?([^\",}]*).*/\1/p" "$(tunnel_record)" 2>/dev/null
+}
+
+# 도는 터널의 PID. 재부팅 뒤 같은 번호를 다른 프로그램이 쓸 수 있어 명령줄까지 본다.
+tunnel_pid() {
+  local pid target
+  pid="$(tunnel_field pid)"; target="$(tunnel_field target)"
+  case "$pid" in ''|*[!0-9]*) return 1 ;; esac
+  [ -n "$target" ] || return 1
+  case "$(ps -ww -o command= -p "$pid" 2>/dev/null) " in
+    *" tunnel "*"--url $target "*) printf '%s' "$pid" ;;
+    *) return 1 ;;
+  esac
+}
+
 # ---------------------------------------------------------------- 로그 회전
 #
 # mv 가 아니라 복사 후 비우기(copytruncate)로 돌린다. 서버가 이미 열어 둔
@@ -113,6 +136,7 @@ file_size() {
 rotate_all_logs() {
   rotate_log "$SERVER_LOG"
   rotate_log "$WATCHDOG_LOG"
+  rotate_log "$(tunnel_log)"
 }
 
 log_line() {

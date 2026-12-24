@@ -797,7 +797,7 @@
     "copy": "Copy",
     "copied": "Copied",
     "open": "Open",
-    "warning": "Anyone with this address reaches the sign-in page. Once signed in, commands can run on this Mac, so use a strong password and turn this off when not in use. While on, it reopens automatically after a server restart or a drop, and the address changes each time.",
+    "warning": "Anyone with this address reaches the sign-in page. Once signed in, commands can run on this Mac, so use a strong password and turn this off when not in use. The address stays the same when ai-cli restarts or stops. If the computer reboots or the tunnel drops, it reopens automatically with a new address.",
     "notifyTitle": "Address alerts",
     "notifyDescription": "A temporary tunnel gets a new address each time it reopens. Receive the new address through your Telegram bot.",
     "notifyTelegram": "Send the new address to Telegram",

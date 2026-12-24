@@ -24,6 +24,9 @@ usage() {
   fg                   터미널을 잡고 실행 (watchdog 없음, 디버깅용)
   autostart [on|off|status]  로그인하면 저절로 켜지게 한다 (macOS)
 
+터널   ※ ai-cli 를 재시작하거나 꺼도 외부 주소는 그대로다
+  tunnel [status|off]  외부 터널을 보거나 닫는다. 켜는 것은 화면의 설정 > 외부 연결에서
+
 MCP    ※ ai-cli 를 켜고 꺼도 MCP 는 그대로다
   mcp status           상태를 본다
   mcp start|stop|restart [이름...]  이름이 없으면 전부
@@ -211,7 +214,41 @@ cmd_stop() {
   if [ "$stopped" -eq 0 ]; then
     info "돌고 있는 프로세스가 없습니다"
   fi
+  if tunnel_pid >/dev/null; then
+    info "외부 터널은 열어 두었습니다. 닫으려면 ./ac.sh tunnel off"
+  fi
   return 0
+}
+
+cmd_tunnel() {
+  local pid
+  pid="$(tunnel_pid)" || pid=''
+  case "${1:-status}" in
+    status)
+      if [ -n "$pid" ]; then
+        ok "외부 터널이 열려 있습니다 (pid $pid)"
+        printf "  %s%s%s\n" "$C_BLUE" "$(tunnel_field url)" "$C_OFF"
+      else
+        info "외부 터널이 닫혀 있습니다"
+      fi
+      ;;
+    off)
+      if [ -z "$pid" ]; then
+        info "외부 터널이 닫혀 있습니다"
+        return 0
+      fi
+      # 서버가 돌고 있으면 끊긴 것으로 보고 새 주소로 다시 연다. 화면에서 꺼야 한다.
+      if process_running "$SERVER_PID_FILE"; then
+        fail "서버가 돌고 있습니다. 화면의 설정 > 외부 연결에서 꺼 주세요"
+        return 1
+      fi
+      kill "$pid" 2>/dev/null
+      rm -f "$(tunnel_record)"
+      ok "외부 터널을 닫았습니다"
+      info "외부 연결을 켜 둔 상태라면 다음에 ai-cli 를 켤 때 새 주소로 다시 열립니다"
+      ;;
+    *) fail "쓰는 법: ./ac.sh tunnel [status|off]"; return 2 ;;
+  esac
 }
 
 cmd_status() {
@@ -254,6 +291,13 @@ cmd_status() {
 
   printf "  %-12s%s  (HOST=%s, HTTPS=%s)\n" "설정" "$port" "$(server_host)" \
     "$(https_enabled && echo on || echo off)"
+
+  printf "  %-12s" "외부 터널"
+  if tunnel_pid >/dev/null; then
+    printf "%s열림%s  %s%s%s\n" "$C_GREEN" "$C_OFF" "$C_DIM" "$(tunnel_field url)" "$C_OFF"
+  else
+    printf "닫힘\n"
+  fi
 
   "$PROJECT_ROOT/bin/mcp.sh" summary
 
@@ -354,6 +398,7 @@ case "${1:-help}" in
   status)     cmd_status ;;
   logs)       cmd_logs "${2:-all}" ;;
   mcp)        shift; "$PROJECT_ROOT/bin/mcp.sh" "$@" ;;
+  tunnel)     cmd_tunnel "${2:-status}" ;;
   autostart)  shift; "$PROJECT_ROOT/bin/autostart.sh" "$@" ;;
   foreground|fg) cmd_foreground ;;
   -h|--help|help) usage ;;

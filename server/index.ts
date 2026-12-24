@@ -483,7 +483,7 @@ async function startServer() {
             // 설정이 있을 때만 켜진다. 텔레그램 쪽으로 나가는 연결만 쓰므로
             // 인바운드 포트는 열지 않는다.
             initializeTelegramBridge(providerRuntimeService);
-            // 외부 연결을 켜 두었으면 터널을 다시 연다. 새 주소는 위 텔레그램 봇으로 알린다.
+            // 돌던 터널을 이어받는다. 없는데 외부 연결을 켜 두었으면 새로 열고, 새 주소는 위 텔레그램 봇으로 알린다.
             remoteAccessService.initialize(`${SERVER_PROTOCOL}://localhost:${SERVER_PORT}`);
             // 룸의 차례는 소켓 없이 도는 턴이라 런타임을 직접 받아 둔다.
             roomTurnEngine.initialize(providerRuntimeService);
